@@ -166,7 +166,7 @@ server/index.js
 3. 单独提交拆分。
 4. 再在新的子模块里做功能改动。
 
-仓库已 `git init`（分支 `master`，**目前 0 个 commit**，全部文件仍是 untracked）。首次提交前先按 §9 确认 `.env*` 已排除、`.env.example` 已放行；之后严格执行“拆分单独 commit”。
+仓库已 `git init` 并有首次提交（`master`，root commit `26366ac`，2108 个文件）。之后严格执行“拆分单独 commit”，不要在同一个提交里混拆分与功能。
 
 ---
 
@@ -310,7 +310,7 @@ curl http://localhost:4344/api/health
 注意：
 
 - Vite 代理写死 `http://127.0.0.1:7860`；服务端换端口时 NPC 会静默回退本地提示。
-- git 已初始化但仍是 0 commit；`.gitignore` 已加 `!.env.example` 放行示例文件（改动前 `.env.*` 会把 `.env.example` 一起忽略掉）。
+- git 已有首次提交（`26366ac`）；`.gitignore` 已加 `!.env.example` 放行示例文件，并忽略 `.agnes/`（IDE 数据）与 Windows 产生的 `NUL` 垃圾文件。
 - Docker 镜像尚未实际构建过；上线前必须补一次真实 `docker build` 与容器内验收。
 
 ---
@@ -334,7 +334,7 @@ curl http://localhost:4344/api/health
 
 ## 9. 提交纪律
 
-仓库已初始化但尚无首次提交（`master`，0 commit）；开始提交后执行：
+仓库已有首次提交（`master`，`26366ac`）；此后每个提交执行：
 
 - 一个 commit 只做一件逻辑上的事。
 - 纯拆分、纯格式化、纯重命名与功能改动分开。

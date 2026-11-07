@@ -15,7 +15,7 @@
 
 **2026-11-07 修复「声调冒险」画面卡在「加载闯关画布…」**：根因是 `Adventure.tsx` 在 `new Phaser.Game()` 之后立刻 `instance.scene.start('platformer', data)`，而 Phaser 4 的场景队列要到 boot 结束（`postBoot`）才真正建实例，`_data` 里的 data 没能传进 `PlatformerScene.init`，`data.level` 为 `undefined` 直接抛 `TypeError: Cannot read properties of undefined (reading 'spawn')`，异常被吞掉、`ready` 永远是 false。改为在 config 的 `callbacks.postBoot` 里 `scene.add('platformer', Scene, true, { level, cb })`；同时补了启动失败的可视提示 + 「重新加载」按钮（带错误态样式 `.adventure-error`），并把游戏画布改成 400×520、容器用 `aspect-ratio: 400 / 520`，不再出现上下大片黑边。已在生产构建上用 headless 浏览器实跑：画布渲染、左右移动、跳跃、走进音叉门弹出答题叠层、答对开门全部正常，360px 宽度无横向滚动。**同批还修了三处**：答对后门的残骸（内层矩形 + 「听音开门」文字）没隐藏；掉坑重生点正好是平台边缘导致连掉血尽（新增 `safeRespawnPoint`，边缘内收 24px 并清零方向）；血尽后场景侧又调了一次重生把 `frozen` 解开、死亡画面没冻住。新增 10 个测试（`platform.test.ts` 8 个 + `Adventure.test.tsx` 2 个），基线 38 文件 / 310 测试全绿。**另修「跳着过门不触发」**：门原本只在贴地 44px 内判定，跳跃最高点离地约 92px，跳着穿门完全不触发；改为 `gateTriggerRect` 把判定区向上延伸 100px（`GATE_TRIGGER_LIFT`），走路、跳跃穿过都算进门，但够不到门上方的浮台。修完用 headless 脚本从出生点一路跳到终点旗，**通关链路首次在浏览器里跑通**（100% / 3 星 / 40 分 / 3 条 attempt 与徽章已写入 `tone-detective-v1`）。
 
-**2026-11-07 收尾全量校验**：`tsc` 通过；`vitest` 38 文件 / 310 测试全绿；HTTP 层 `/`、`/parent`、`/api/health`、新 chunk、`/audio/manifest.json`、`/sw.js` 全部 200；浏览器实测（重建后的 `dist`）控制台 0 错误、360px 无横滚、完整通关到结算页；`dist` 产物里没有 `MODELSCOPE_API_KEY`、没有 `VITE_` 变量、没有 `.env`。同时按规定修正了文档与实际不符的地方：AGENTS 的文件行数表（`play.css` 已到 599，贴 600 预警线）、git 状态（已 init、0 commit）、`.gitignore` 放行 `.env.example`。本机唯一环境坑见 §10.51（`npm run build` 被安全删除守卫拦下且会清空 `dist/assets`）。
+**2026-11-07 收尾全量校验**：`tsc` 通过；`vitest` 38 文件 / 310 测试全绿；HTTP 层 `/`、`/parent`、`/api/health`、新 chunk、`/audio/manifest.json`、`/sw.js` 全部 200；浏览器实测（重建后的 `dist`）控制台 0 错误、360px 无横滚、完整通关到结算页；`dist` 产物里没有 `MODELSCOPE_API_KEY`、没有 `VITE_` 变量、没有 `.env`。同时按规定修正了文档与实际不符的地方：AGENTS 的文件行数表（`play.css` 已到 599，贴 600 预警线）、git 状态、`.gitignore` 放行 `.env.example`。同日完成首次提交 `26366ac`（2108 文件 / 25227 行），提交前自检：无 `.env`、无 `node_modules`/`dist`、无 `.agnes`、无真实 Key（`ms-`/`sk-` 长串命中 0）。本机唯一环境坑见 §10.51（`npm run build` 被安全删除守卫拦下且会清空 `dist/assets`）。
 
 离线缓存已接入：[public/sw.js](public/sw.js) 在安装时预缓存应用外壳、JS、CSS 与音频清单，导航走网络优先并回退缓存，静态资源缓存优先，`/api` 永不缓存；[src/game/offline.ts](src/game/offline.ts) 只在生产构建注册，失败静默降级。2026-11-05 已在生产构建中实际停服验证：断网重载可进入首页、开始案件、答题并进入下一题，`/parent` 深链也能打开。
 
@@ -607,7 +607,7 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 7. **整体认读题的声调不能丢**。`spellComplete` / `spellText` / `spellCorrect` 都要求声调（[spell.ts:27](src/game/spell.ts#L27)）；改这块要回归 `yin + 一声` 应判错。
 8. **词语关的 `syllableId` 是 `word_${id}_${i}`**，不是音节 ID；统计/报告若按音节聚合，要用 `base` 而不是 `syllableId`。
 9. **localStorage schema 没有迁移层**。`Progress.caseStars` 是新增必填字段，`loadProgress` 对旧数据补 `{}`，所以没有升级 key；改 `Attempt` 字段或其它结构时，要么兼容旧数据，要么把 key 升到 `tone-detective-v2`。
-10. **`.gitignore` 当前包含 `.env.*`**，会把 `.env.example` 也忽略。若日后 `git init`，应改为忽略 `.env` 并加 `!.env.example`。
+10. **`.gitignore` 已放行 `.env.example`**（2026-11-07：`.env.*` 会把 `.env.example` 一起忽略，已加 `!.env.example`；同时忽略 `.agnes/` 与 Windows 的 `NUL` 垃圾文件）。仓库已在同日完成首次提交 `26366ac`（2108 文件 / 25227 行），此前所有"未初始化 git"的描述均已过期。
 11. **NPC 缓存 key 不含 questionId**，相同错误类型/声调/层级会复用同一句话；如果需要按题多样化，改 key 或加随机温度。
 12. **限流是内存计数**，重启即清零；多实例部署不共享。
 13. **`dist/` 是构建产物**，`.gitignore` 已忽略；部署时必须在容器内重新构建或先本地构建。
