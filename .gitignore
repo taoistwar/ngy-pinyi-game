@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+scripts/audio-plan.json
+__pycache__/
+scripts/audio-review.json
+.agnes/
+NUL

@@ -1,0 +1,128 @@
+{
+ "generatedAt": "2026-11-06",
+ "threshold": 0.99,
+ "files": 1970,
+ "words": 770,
+ "singles": 1200,
+ "groups": [
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "d_ou_3.mp3",
+    "text": "抖",
+    "label": "dǒu",
+    "base": "d_ou",
+    "tone": 3
+   },
+   "b": {
+    "file": "t_ou_3.mp3",
+    "text": "钭",
+    "label": "tǒu",
+    "base": "t_ou",
+    "tone": 3
+   }
+  },
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "t_ai_1.mp3",
+    "text": "胎",
+    "label": "tāi",
+    "base": "t_ai",
+    "tone": 1
+   },
+   "b": {
+    "file": "h_ai_1.mp3",
+    "text": "咍",
+    "label": "hāi",
+    "base": "h_ai",
+    "tone": 1
+   }
+  },
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "t_ong_2.mp3",
+    "text": "同",
+    "label": "tóng",
+    "base": "t_ong",
+    "tone": 2
+   },
+   "b": {
+    "file": "j_iong_1.mp3",
+    "text": "冂",
+    "label": "jiōng",
+    "base": "j_iong",
+    "tone": 1
+   }
+  },
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "n_a_3.mp3",
+    "text": "哪",
+    "label": "nǎ",
+    "base": "n_a",
+    "tone": 3
+   },
+   "b": {
+    "file": "n_ei_3.mp3",
+    "text": "馁",
+    "label": "něi",
+    "base": "n_ei",
+    "tone": 3
+   }
+  },
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "g_e_2.mp3",
+    "text": "阁",
+    "label": "gé",
+    "base": "g_e",
+    "tone": 2
+   },
+   "b": {
+    "file": "h_a_2.mp3",
+    "text": "蛤",
+    "label": "há",
+    "base": "h_a",
+    "tone": 2
+   }
+  },
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "x_v_1.mp3",
+    "text": "需",
+    "label": "xū",
+    "base": "x_v",
+    "tone": 1
+   },
+   "b": {
+    "file": "ch_ua_1.mp3",
+    "text": "欻",
+    "label": "chuā",
+    "base": "ch_ua",
+    "tone": 1
+   }
+  },
+  {
+   "sim": 1.0,
+   "a": {
+    "file": "zh_ao_3.mp3",
+    "text": "找",
+    "label": "zhǎo",
+    "base": "zh_ao",
+    "tone": 3
+   },
+   "b": {
+    "file": "zh_ua_3.mp3",
+    "text": "爪",
+    "label": "zhuǎ",
+    "base": "zh_ua",
+    "tone": 3
+   }
+  }
+ ]
+}

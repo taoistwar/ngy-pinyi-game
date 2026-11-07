@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声调录音复听清单 · 声调侦探</title>
+<style>
+  :root { --ink:#1d2433; --muted:#68717f; --line:#dfe3ea; --bad:#c0392b; --ok:#1e7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 20px 60px; background:#f5f6f8; color:var(--ink);
+         font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  h2 { font-size:16px; margin:26px 0 10px; }
+  .wrap { max-width:940px; margin:0 auto; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .stats { display:flex; flex-wrap:wrap; gap:8px 20px; margin:12px 0 4px; }
+  .stats div { text-align:center; }
+  .stats b { font-size:20px; display:block; }
+  .stats span { color:var(--muted); font-size:12px; }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+  button { font:inherit; padding:6px 12px; border:1px solid var(--line); border-radius:8px;
+           background:#fff; cursor:pointer; }
+  button:hover:not(:disabled) { background:#eef1f6; }
+  button.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button:disabled { opacity:.5; cursor:default; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; }
+  .card h3 { margin:0; font-size:17px; }
+  .card h3 code { font-size:14px; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 0;
+         border-top:1px dashed var(--line); }
+  .row.flagged { background:#fff8e6; }
+  .tone { font-weight:600; min-width:48px; }
+  .char { font-size:19px; min-width:24px; }
+  .num { color:var(--muted); font-size:13px; min-width:120px; font-variant-numeric:tabular-nums; }
+  .chip { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px;
+          background:#fdecea; color:var(--bad); border:1px solid #f6c9c2; }
+  .why { flex-basis:100%; color:var(--muted); font-size:13px; padding-left:56px; }
+  .verdict { margin-left:auto; display:flex; gap:6px; }
+  .verdict button { padding:3px 10px; font-size:13px; }
+  .verdict button.keep.on { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .verdict button.retake.on { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .hidden { display:none; }
+  .note { color:var(--muted); font-size:13px; }
+  textarea { width:100%; min-height:140px; font:13px/1.5 Consolas,monospace; margin-top:10px; }
+  #playing { position:fixed; right:16px; bottom:16px; background:var(--ink); color:#fff;
+             padding:6px 12px; border-radius:999px; font-size:13px; opacity:.88; }
+  ol.note, ul.note { margin:6px 0 0; padding-left:22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>声调录音复听清单</h1>
+
+  <div class="panel">
+    <div id="summary"></div>
+    <div class="bar">
+      <button id="filter-all" class="active">全部</button>
+      <button id="filter-open">未判定</button>
+      <button id="filter-keep">已保留</button>
+      <button id="filter-retake">需重录</button>
+      <label class="note"><input type="checkbox" id="tight" checked> 连听时截掉尾部静音</label>
+    </div>
+    <div class="bar">
+      <button id="export">导出判定清单</button>
+      <button id="reset">清空本页判定</button>
+    </div>
+    <textarea id="export-box" class="hidden" readonly></textarea>
+    <p class="note">判定只存本浏览器 localStorage（<code>tone-detective-audio-review-v1</code>）；导出按钮生成可粘贴的文本。复听方法：同组连听两遍，先单独听可疑那条，再和相邻声调对比；听不出差别就判保留，明显怪就判重录。</p>
+    <p class="note">打开方式：在项目根目录起一个静态服务（<code>python -m http.server 4399</code>）后访问 <code>http://127.0.0.1:4399/docs/audio-review.html</code>，或直接双击本文件；录音走相对路径 <code>../public/audio/</code>，不要单独拷走这个 HTML。</p>
+  </div>
+
+  <h2>逐组清单</h2>
+  <div id="cards"></div>
+
+  <h2>判成“重录”之后怎么做</h2>
+  <div class="panel note">
+    <p>已实测（CURRENT_STATE §7 录音质检、第 10 节第 43 与 49 条）：同一音节同一声调换任何同音字，edge-tts 的音高轨迹完全一致；改语速（<code>-20%</code> / <code>+20%</code>）也修不了下降的一声乐尾（如 <code>w_o_1</code> 的 span −5.09 → −5.31 / −5.75）。所以<span class="chip">轮廓类可疑不能靠重新合成修</span>。可选路径只有三条：</p>
+    <ol>
+      <li>真人录音替换 <code>public/audio/&lt;file&gt;.mp3</code>，文件名保持不变，然后跑 <code>npm test</code> 让清单一致性测试确认。</li>
+      <li>接受现状，在参赛说明里注明这些声调的自然度待优化。</li>
+      <li>把这几种音节从 <code>manifest.json</code> 与磁盘移除，改走浏览器语音合成兜底；设备音色不可控，需要先实听对比。</li>
+    </ol>
+    <p><code>python scripts/generate_audio.py --only 清单文件</code> 只适合“合成器把某个字读错了调”那一类（换字能修的那种）：它强制覆盖列出的文件并刷新清单，不用手工删 mp3。对纯轮廓可疑的那几条跑了也是白跑。整体换音色会引入另一套听感，男声在本 F0 追踪器上不稳定，已确认不换。改了词库或选字仍要 <code>npm run audio:plan &amp;&amp; npm run audio:gen</code>。</p>
+    <p>2026-11-06 那一轮的判定已交回仓库：32 条需重录记在 <code>scripts/audio-retake.txt</code>，27 条保留记在 CURRENT_STATE §7。本页清掉判定后可以从头复听。</p>
+  </div>
+</div>
+<div id="playing" class="hidden"></div>
+<script>
+const DATA = {"generatedAt": "2026-11-06", "summary": {"scope": "full", "planBases": 399, "analyzedBases": 365, "flaggedBases": 51, "checks": 58, "files": 59, "byKind": {"falling-tone": 6, "flat-tone": 19, "rising-tone": 25, "same-reading": 8}, "medianSpan": {"1": 0.37, "2": 2.74, "3": 0.22, "4": -5.46}}, "groups": [{"base": "ch_ou", "tones": [{"tone": 1, "file": "ch_ou_1.mp3", "text": "抽", "label": "chōu", "span": 0.46, "mean": 29.96, "flagged": false, "reasons": []}, {"tone": 2, "file": "ch_ou_2.mp3", "text": "绸", "label": "chóu", "span": 2.36, "mean": 23.01, "flagged": false, "reasons": []}, {"tone": 3, "file": "ch_ou_3.mp3", "text": "丑", "label": "chǒu", "span": -0.49, "mean": 21.94, "flagged": false, "reasons": []}, {"tone": 4, "file": "ch_ou_4.mp3", "text": "臭", "label": "chòu", "span": -1.06, "mean": 30.45, "flagged": true, "reasons": [{"tone": 4, "kind": "falling-tone", "listen": "四声应一路下降，脚本测到降幅不足，听是否收不住", "spans": {"1": 0.46, "2": 2.36, "3": -0.49, "4": -1.06}, "means": {"1": 29.96, "2": 23.01, "3": 21.94, "4": 30.45}}]}]}, {"base": "d_i", "tones": [{"tone": 1, "file": "d_i_1.mp3", "text": "滴", "label": "dī", "span": -2.3, "mean": 28.52, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -2.3, "2": 5.55, "3": 0.31, "4": -5.38}, "means": {"1": 28.52, "2": 25.75, "3": 23.4, "4": 28.4}}]}, {"tone": 2, "file": "d_i_2.mp3", "text": "敌", "label": "dí", "span": 5.55, "mean": 25.75, "flagged": false, "reasons": []}, {"tone": 3, "file": "d_i_3.mp3", "text": "抵", "label": "dǐ", "span": 0.31, "mean": 23.4, "flagged": false, "reasons": []}, {"tone": 4, "file": "d_i_4.mp3", "text": "弟", "label": "dì", "span": -5.38, "mean": 28.4, "flagged": false, "reasons": []}]}, {"base": "f_an", "tones": [{"tone": 1, "file": "f_an_1.mp3", "text": "帆", "label": "fān", "span": 0.0, "mean": 30.14, "flagged": false, "reasons": []}, {"tone": 2, "file": "f_an_2.mp3", "text": "凡", "label": "fán", "span": 1.26, "mean": 22.73, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.0, "2": 1.26, "3": -0.26, "4": -6.72}, "means": {"1": 30.14, "2": 22.73, "3": 22.0, "4": 28.36}}]}, {"tone": 3, "file": "f_an_3.mp3", "text": "反", "label": "fǎn", "span": -0.26, "mean": 22.0, "flagged": false, "reasons": []}, {"tone": 4, "file": "f_an_4.mp3", "text": "饭", "label": "fàn", "span": -6.72, "mean": 28.36, "flagged": false, "reasons": []}]}, {"base": "f_eng", "tones": [{"tone": 1, "file": "f_eng_1.mp3", "text": "蜂", "label": "fēng", "span": 0.41, "mean": 30.25, "flagged": false, "reasons": []}, {"tone": 2, "file": "f_eng_2.mp3", "text": "逢", "label": "féng", "span": 1.02, "mean": 22.43, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.41, "2": 1.02, "3": 0.35, "4": -6.34}, "means": {"1": 30.25, "2": 22.43, "3": 21.78, "4": 28.74}}]}, {"tone": 3, "file": "f_eng_3.mp3", "text": "讽", "label": "fěng", "span": 0.35, "mean": 21.78, "flagged": false, "reasons": []}, {"tone": 4, "file": "f_eng_4.mp3", "text": "凤", "label": "fèng", "span": -6.34, "mean": 28.74, "flagged": false, "reasons": []}]}, {"base": "g_a", "tones": [{"tone": 1, "file": "g_a_1.mp3", "text": "旮", "label": "gā", "span": -3.09, "mean": 29.03, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -3.09, "2": 2.29, "3": -0.06, "4": -5.82}, "means": {"1": 29.03, "2": 24.4, "3": 23.26, "4": 28.8}}]}, {"tone": 2, "file": "g_a_2.mp3", "text": "噶", "label": "gá", "span": 2.29, "mean": 24.4, "flagged": false, "reasons": []}, {"tone": 3, "file": "g_a_3.mp3", "text": "尕", "label": "gǎ", "span": -0.06, "mean": 23.26, "flagged": false, "reasons": []}, {"tone": 4, "file": "g_a_4.mp3", "text": "尬", "label": "gà", "span": -5.82, "mean": 28.8, "flagged": false, "reasons": []}]}, {"base": "g_u", "tones": [{"tone": 1, "file": "g_u_1.mp3", "text": "姑", "label": "gū", "span": -2.23, "mean": 26.99, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -2.23, "3": 0.05, "4": -4.92}, "means": {"1": 26.99, "3": 22.26, "4": 27.77}}]}, {"tone": 3, "file": "g_u_3.mp3", "text": "谷", "label": "gǔ", "span": 0.05, "mean": 22.26, "flagged": false, "reasons": []}, {"tone": 4, "file": "g_u_4.mp3", "text": "故", "label": "gù", "span": -4.92, "mean": 27.77, "flagged": false, "reasons": []}]}, {"base": "g_uai", "tones": [{"tone": 1, "file": "g_uai_1.mp3", "text": "乖", "label": "guāi", "span": -2.5, "mean": 28.92, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -2.5, "3": -0.02, "4": -5.3}, "means": {"1": 28.92, "3": 22.69, "4": 29.05}}]}, {"tone": 3, "file": "g_uai_3.mp3", "text": "拐", "label": "guǎi", "span": -0.02, "mean": 22.69, "flagged": false, "reasons": []}, {"tone": 4, "file": "g_uai_4.mp3", "text": "怪", "label": "guài", "span": -5.3, "mean": 29.05, "flagged": false, "reasons": []}]}, {"base": "h_a", "tones": [{"tone": 1, "file": "h_a_1.mp3", "text": "哈", "label": "hā", "span": -2.56, "mean": 29.62, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -2.56, "2": 3.0}, "means": {"1": 29.62, "2": 24.75}}]}, {"tone": 2, "file": "h_a_2.mp3", "text": "蛤", "label": "há", "span": 3.0, "mean": 24.75, "flagged": false, "reasons": []}]}, {"base": "h_eng", "tones": [{"tone": 1, "file": "h_eng_1.mp3", "text": "哼", "label": "hēng", "span": -4.87, "mean": 30.0, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -4.87, "2": 1.56}, "means": {"1": 30.0, "2": 23.52}}]}, {"tone": 2, "file": "h_eng_2.mp3", "text": "横", "label": "héng", "span": 1.56, "mean": 23.52, "flagged": false, "reasons": []}]}, {"base": "h_ou", "tones": [{"tone": 2, "file": "h_ou_2.mp3", "text": "猴", "label": "hóu", "span": 1.16, "mean": 23.54, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 1.16, "3": -0.44, "4": -5.74}, "means": {"2": 23.54, "3": 22.5, "4": 27.88}}]}, {"tone": 3, "file": "h_ou_3.mp3", "text": "吼", "label": "hǒu", "span": -0.44, "mean": 22.5, "flagged": false, "reasons": []}, {"tone": 4, "file": "h_ou_4.mp3", "text": "后", "label": "hòu", "span": -5.74, "mean": 27.88, "flagged": false, "reasons": []}]}, {"base": "h_ui", "tones": [{"tone": 1, "file": "h_ui_1.mp3", "text": "挥", "label": "huī", "span": 0.25, "mean": 29.21, "flagged": false, "reasons": []}, {"tone": 2, "file": "h_ui_2.mp3", "text": "回", "label": "huí", "span": 0.94, "mean": 22.98, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.25, "2": 0.94, "3": -0.16, "4": -4.34}, "means": {"1": 29.21, "2": 22.98, "3": 22.43, "4": 28.73}}]}, {"tone": 3, "file": "h_ui_3.mp3", "text": "悔", "label": "huǐ", "span": -0.16, "mean": 22.43, "flagged": false, "reasons": []}, {"tone": 4, "file": "h_ui_4.mp3", "text": "汇", "label": "huì", "span": -4.34, "mean": 28.73, "flagged": false, "reasons": []}]}, {"base": "k_ui", "tones": [{"tone": 1, "file": "k_ui_1.mp3", "text": "亏", "label": "kuī", "span": -0.41, "mean": 29.7, "flagged": false, "reasons": []}, {"tone": 2, "file": "k_ui_2.mp3", "text": "葵", "label": "kuí", "span": 1.03, "mean": 23.31, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": -0.41, "2": 1.03, "3": -0.89, "4": -5.16}, "means": {"1": 29.7, "2": 23.31, "3": 22.51, "4": 29.11}}]}, {"tone": 3, "file": "k_ui_3.mp3", "text": "跬", "label": "kuǐ", "span": -0.89, "mean": 22.51, "flagged": false, "reasons": []}, {"tone": 4, "file": "k_ui_4.mp3", "text": "愧", "label": "kuì", "span": -5.16, "mean": 29.11, "flagged": false, "reasons": []}]}, {"base": "l_an", "tones": [{"tone": 2, "file": "l_an_2.mp3", "text": "蓝", "label": "lán", "span": 1.07, "mean": 22.99, "flagged": true, "reasons": [{"tone": 2, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"2": 1.07, "3": -0.08, "4": -4.37}, "means": {"2": 22.99, "3": 22.86, "4": 28.63}, "withTone": 3, "distance": 0.277}, {"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 1.07, "3": -0.08, "4": -4.37}, "means": {"2": 22.99, "3": 22.86, "4": 28.63}}]}, {"tone": 3, "file": "l_an_3.mp3", "text": "览", "label": "lǎn", "span": -0.08, "mean": 22.86, "flagged": true, "reasons": [{"tone": 3, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"2": 1.07, "3": -0.08, "4": -4.37}, "means": {"2": 22.99, "3": 22.86, "4": 28.63}, "withTone": 2, "distance": 0.277}]}, {"tone": 4, "file": "l_an_4.mp3", "text": "烂", "label": "làn", "span": -4.37, "mean": 28.63, "flagged": false, "reasons": []}]}, {"base": "l_ang", "tones": [{"tone": 1, "file": "l_ang_1.mp3", "text": "啷", "label": "lāng", "span": 1.59, "mean": 29.93, "flagged": false, "reasons": []}, {"tone": 2, "file": "l_ang_2.mp3", "text": "螂", "label": "láng", "span": 2.21, "mean": 23.36, "flagged": true, "reasons": [{"tone": 2, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": 1.59, "2": 2.21, "3": 0.97, "4": -4.24}, "means": {"1": 29.93, "2": 23.36, "3": 23.25, "4": 28.96}, "withTone": 3, "distance": 0.288}]}, {"tone": 3, "file": "l_ang_3.mp3", "text": "朗", "label": "lǎng", "span": 0.97, "mean": 23.25, "flagged": true, "reasons": [{"tone": 3, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": 1.59, "2": 2.21, "3": 0.97, "4": -4.24}, "means": {"1": 29.93, "2": 23.36, "3": 23.25, "4": 28.96}, "withTone": 2, "distance": 0.288}]}, {"tone": 4, "file": "l_ang_4.mp3", "text": "浪", "label": "làng", "span": -4.24, "mean": 28.96, "flagged": false, "reasons": []}]}, {"base": "l_e", "tones": [{"tone": 1, "file": "l_e_1.mp3", "text": "嘞", "label": "lē", "span": -2.07, "mean": 28.28, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -2.07, "4": -3.83}, "means": {"1": 28.28, "4": 29.35}}]}, {"tone": 4, "file": "l_e_4.mp3", "text": "乐", "label": "lè", "span": -3.83, "mean": 29.35, "flagged": false, "reasons": []}]}, {"base": "l_iang", "tones": [{"tone": 2, "file": "l_iang_2.mp3", "text": "凉", "label": "liáng", "span": 0.88, "mean": 23.43, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 0.88, "3": -0.38, "4": -5.26}, "means": {"2": 23.43, "3": 23.17, "4": 29.36}}]}, {"tone": 3, "file": "l_iang_3.mp3", "text": "两", "label": "liǎng", "span": -0.38, "mean": 23.17, "flagged": false, "reasons": []}, {"tone": 4, "file": "l_iang_4.mp3", "text": "亮", "label": "liàng", "span": -5.26, "mean": 29.36, "flagged": false, "reasons": []}]}, {"base": "l_uan", "tones": [{"tone": 2, "file": "l_uan_2.mp3", "text": "峦", "label": "luán", "span": 1.47, "mean": 23.12, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 1.47, "3": -0.58, "4": -6.12}, "means": {"2": 23.12, "3": 22.83, "4": 28.69}}]}, {"tone": 3, "file": "l_uan_3.mp3", "text": "卵", "label": "luǎn", "span": -0.58, "mean": 22.83, "flagged": false, "reasons": []}, {"tone": 4, "file": "l_uan_4.mp3", "text": "乱", "label": "luàn", "span": -6.12, "mean": 28.69, "flagged": false, "reasons": []}]}, {"base": "m_an", "tones": [{"tone": 1, "file": "m_an_1.mp3", "text": "颟", "label": "mān", "span": 0.99, "mean": 29.97, "flagged": false, "reasons": []}, {"tone": 2, "file": "m_an_2.mp3", "text": "馒", "label": "mán", "span": 1.09, "mean": 23.02, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.99, "2": 1.09, "3": -0.07, "4": -3.72}, "means": {"1": 29.97, "2": 23.02, "3": 22.56, "4": 29.86}}]}, {"tone": 3, "file": "m_an_3.mp3", "text": "满", "label": "mǎn", "span": -0.07, "mean": 22.56, "flagged": false, "reasons": []}, {"tone": 4, "file": "m_an_4.mp3", "text": "漫", "label": "màn", "span": -3.72, "mean": 29.86, "flagged": false, "reasons": []}]}, {"base": "m_ao", "tones": [{"tone": 1, "file": "m_ao_1.mp3", "text": "猫", "label": "māo", "span": 1.6, "mean": 30.04, "flagged": false, "reasons": []}, {"tone": 2, "file": "m_ao_2.mp3", "text": "毛", "label": "máo", "span": 2.14, "mean": 22.92, "flagged": false, "reasons": []}, {"tone": 3, "file": "m_ao_3.mp3", "text": "铆", "label": "mǎo", "span": 0.01, "mean": 22.49, "flagged": false, "reasons": []}, {"tone": 4, "file": "m_ao_4.mp3", "text": "帽", "label": "mào", "span": -2.07, "mean": 30.31, "flagged": true, "reasons": [{"tone": 4, "kind": "falling-tone", "listen": "四声应一路下降，脚本测到降幅不足，听是否收不住", "spans": {"1": 1.6, "2": 2.14, "3": 0.01, "4": -2.07}, "means": {"1": 30.04, "2": 22.92, "3": 22.49, "4": 30.31}}]}]}, {"base": "m_eng", "tones": [{"tone": 2, "file": "m_eng_2.mp3", "text": "萌", "label": "méng", "span": 1.25, "mean": 22.89, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 1.25, "3": -0.47, "4": -3.7}, "means": {"2": 22.89, "3": 22.46, "4": 30.26}}]}, {"tone": 3, "file": "m_eng_3.mp3", "text": "猛", "label": "měng", "span": -0.47, "mean": 22.46, "flagged": false, "reasons": []}, {"tone": 4, "file": "m_eng_4.mp3", "text": "梦", "label": "mèng", "span": -3.7, "mean": 30.26, "flagged": false, "reasons": []}]}, {"base": "m_ian", "tones": [{"tone": 2, "file": "m_ian_2.mp3", "text": "绵", "label": "mián", "span": 0.81, "mean": 23.25, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 0.81, "3": -0.96, "4": -3.72}, "means": {"2": 23.25, "3": 22.81, "4": 30.29}}]}, {"tone": 3, "file": "m_ian_3.mp3", "text": "免", "label": "miǎn", "span": -0.96, "mean": 22.81, "flagged": false, "reasons": []}, {"tone": 4, "file": "m_ian_4.mp3", "text": "面", "label": "miàn", "span": -3.72, "mean": 30.29, "flagged": false, "reasons": []}]}, {"base": "m_o", "tones": [{"tone": 1, "file": "m_o_1.mp3", "text": "摸", "label": "mō", "span": 0.9, "mean": 30.82, "flagged": false, "reasons": []}, {"tone": 2, "file": "m_o_2.mp3", "text": "魔", "label": "mó", "span": 3.98, "mean": 24.3, "flagged": false, "reasons": []}, {"tone": 3, "file": "m_o_3.mp3", "text": "抹", "label": "mǒ", "span": 0.84, "mean": 23.67, "flagged": false, "reasons": []}, {"tone": 4, "file": "m_o_4.mp3", "text": "末", "label": "mò", "span": -2.25, "mean": 30.88, "flagged": true, "reasons": [{"tone": 4, "kind": "falling-tone", "listen": "四声应一路下降，脚本测到降幅不足，听是否收不住", "spans": {"1": 0.9, "2": 3.98, "3": 0.84, "4": -2.25}, "means": {"1": 30.82, "2": 24.3, "3": 23.67, "4": 30.88}}]}]}, {"base": "n_an", "tones": [{"tone": 1, "file": "n_an_1.mp3", "text": "囡", "label": "nān", "span": 0.81, "mean": 29.62, "flagged": false, "reasons": []}, {"tone": 2, "file": "n_an_2.mp3", "text": "男", "label": "nán", "span": 0.82, "mean": 23.26, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.81, "2": 0.82, "3": -0.16}, "means": {"1": 29.62, "2": 23.26, "3": 22.96}}]}, {"tone": 3, "file": "n_an_3.mp3", "text": "腩", "label": "nǎn", "span": -0.16, "mean": 22.96, "flagged": false, "reasons": []}]}, {"base": "n_ian", "tones": [{"tone": 1, "file": "n_ian_1.mp3", "text": "蔫", "label": "niān", "span": 0.62, "mean": 30.34, "flagged": false, "reasons": []}, {"tone": 2, "file": "n_ian_2.mp3", "text": "年", "label": "nián", "span": 1.2, "mean": 23.48, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.62, "2": 1.2, "3": -1.35, "4": -3.84}, "means": {"1": 30.34, "2": 23.48, "3": 23.1, "4": 30.18}}]}, {"tone": 3, "file": "n_ian_3.mp3", "text": "撵", "label": "niǎn", "span": -1.35, "mean": 23.1, "flagged": false, "reasons": []}, {"tone": 4, "file": "n_ian_4.mp3", "text": "念", "label": "niàn", "span": -3.84, "mean": 30.18, "flagged": false, "reasons": []}]}, {"base": "n_ong", "tones": [{"tone": 2, "file": "n_ong_2.mp3", "text": "农", "label": "nóng", "span": 1.27, "mean": 23.09, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 1.27, "4": -3.04}, "means": {"2": 23.09, "4": 30.65}}]}, {"tone": 4, "file": "n_ong_4.mp3", "text": "弄", "label": "nòng", "span": -3.04, "mean": 30.65, "flagged": false, "reasons": []}]}, {"base": "q_ie", "tones": [{"tone": 2, "file": "q_ie_2.mp3", "text": "茄", "label": "qié", "span": 3.44, "mean": 24.79, "flagged": false, "reasons": []}, {"tone": 3, "file": "q_ie_3.mp3", "text": "且", "label": "qiě", "span": -1.01, "mean": 22.94, "flagged": false, "reasons": []}, {"tone": 4, "file": "q_ie_4.mp3", "text": "切", "label": "qiè", "span": 0.46, "mean": 29.64, "flagged": true, "reasons": [{"tone": 4, "kind": "falling-tone", "listen": "四声应一路下降，脚本测到降幅不足，听是否收不住", "spans": {"2": 3.44, "3": -1.01, "4": 0.46}, "means": {"2": 24.79, "3": 22.94, "4": 29.64}}]}]}, {"base": "q_van", "tones": [{"tone": 1, "file": "q_van_1.mp3", "text": "悛", "label": "quān", "span": -0.34, "mean": 29.56, "flagged": false, "reasons": []}, {"tone": 2, "file": "q_van_2.mp3", "text": "泉", "label": "quán", "span": 1.3, "mean": 22.96, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": -0.34, "2": 1.3, "3": -0.66, "4": -8.39}, "means": {"1": 29.56, "2": 22.96, "3": 22.12, "4": 27.86}}]}, {"tone": 3, "file": "q_van_3.mp3", "text": "犬", "label": "quǎn", "span": -0.66, "mean": 22.12, "flagged": false, "reasons": []}, {"tone": 4, "file": "q_van_4.mp3", "text": "劝", "label": "quàn", "span": -8.39, "mean": 27.86, "flagged": false, "reasons": []}]}, {"base": "t_iao", "tones": [{"tone": 1, "file": "t_iao_1.mp3", "text": "佻", "label": "tiāo", "span": 0.23, "mean": 30.35, "flagged": false, "reasons": []}, {"tone": 2, "file": "t_iao_2.mp3", "text": "条", "label": "tiáo", "span": 2.42, "mean": 23.02, "flagged": false, "reasons": []}, {"tone": 3, "file": "t_iao_3.mp3", "text": "窕", "label": "tiǎo", "span": -0.17, "mean": 22.32, "flagged": false, "reasons": []}, {"tone": 4, "file": "t_iao_4.mp3", "text": "跳", "label": "tiào", "span": -1.91, "mean": 30.85, "flagged": true, "reasons": [{"tone": 4, "kind": "falling-tone", "listen": "四声应一路下降，脚本测到降幅不足，听是否收不住", "spans": {"1": 0.23, "2": 2.42, "3": -0.17, "4": -1.91}, "means": {"1": 30.35, "2": 23.02, "3": 22.32, "4": 30.85}}]}]}, {"base": "t_uan", "tones": [{"tone": 1, "file": "t_uan_1.mp3", "text": "湍", "label": "tuān", "span": -0.32, "mean": 30.37, "flagged": false, "reasons": []}, {"tone": 2, "file": "t_uan_2.mp3", "text": "团", "label": "tuán", "span": 1.05, "mean": 22.93, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": -0.32, "2": 1.05, "3": 0.27, "4": -6.9}, "means": {"1": 30.37, "2": 22.93, "3": 22.53, "4": 28.86}}]}, {"tone": 3, "file": "t_uan_3.mp3", "text": "疃", "label": "tuǎn", "span": 0.27, "mean": 22.53, "flagged": false, "reasons": []}, {"tone": 4, "file": "t_uan_4.mp3", "text": "彖", "label": "tuàn", "span": -6.9, "mean": 28.86, "flagged": false, "reasons": []}]}, {"base": "t_un", "tones": [{"tone": 1, "file": "t_un_1.mp3", "text": "吞", "label": "tūn", "span": -0.0, "mean": 30.49, "flagged": false, "reasons": []}, {"tone": 2, "file": "t_un_2.mp3", "text": "豚", "label": "tún", "span": 1.29, "mean": 23.04, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": -0.0, "2": 1.29, "3": 0.23}, "means": {"1": 30.49, "2": 23.04, "3": 22.48}}]}, {"tone": 3, "file": "t_un_3.mp3", "text": "氽", "label": "tǔn", "span": 0.23, "mean": 22.48, "flagged": false, "reasons": []}]}, {"base": "t_uo", "tones": [{"tone": 1, "file": "t_uo_1.mp3", "text": "脱", "label": "tuō", "span": -0.41, "mean": 30.25, "flagged": false, "reasons": []}, {"tone": 2, "file": "t_uo_2.mp3", "text": "驼", "label": "tuó", "span": 0.85, "mean": 23.39, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": -0.41, "2": 0.85, "3": -1.71, "4": -6.38}, "means": {"1": 30.25, "2": 23.39, "3": 22.84, "4": 28.65}}]}, {"tone": 3, "file": "t_uo_3.mp3", "text": "妥", "label": "tuǒ", "span": -1.71, "mean": 22.84, "flagged": false, "reasons": []}, {"tone": 4, "file": "t_uo_4.mp3", "text": "唾", "label": "tuò", "span": -6.38, "mean": 28.65, "flagged": false, "reasons": []}]}, {"base": "w_a", "tones": [{"tone": 1, "file": "w_a_1.mp3", "text": "蛙", "label": "wā", "span": -5.04, "mean": 29.45, "flagged": true, "reasons": [{"tone": 1, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -5.04, "2": 3.41, "3": 0.22, "4": -5.92}, "means": {"1": 29.45, "2": 25.72, "3": 23.79, "4": 29.27}, "withTone": 4, "distance": 0.277}, {"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -5.04, "2": 3.41, "3": 0.22, "4": -5.92}, "means": {"1": 29.45, "2": 25.72, "3": 23.79, "4": 29.27}}]}, {"tone": 2, "file": "w_a_2.mp3", "text": "娃", "label": "wá", "span": 3.41, "mean": 25.72, "flagged": false, "reasons": []}, {"tone": 3, "file": "w_a_3.mp3", "text": "佤", "label": "wǎ", "span": 0.22, "mean": 23.79, "flagged": false, "reasons": []}, {"tone": 4, "file": "w_a_4.mp3", "text": "腽", "label": "wà", "span": -5.92, "mean": 29.27, "flagged": true, "reasons": [{"tone": 4, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -5.04, "2": 3.41, "3": 0.22, "4": -5.92}, "means": {"1": 29.45, "2": 25.72, "3": 23.79, "4": 29.27}, "withTone": 1, "distance": 0.277}]}]}, {"base": "w_ai", "tones": [{"tone": 1, "file": "w_ai_1.mp3", "text": "竵", "label": "wāi", "span": -4.06, "mean": 28.63, "flagged": true, "reasons": [{"tone": 1, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -4.06, "3": 0.43, "4": -4.73}, "means": {"1": 28.63, "3": 23.32, "4": 28.8}, "withTone": 4, "distance": 0.258}, {"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -4.06, "3": 0.43, "4": -4.73}, "means": {"1": 28.63, "3": 23.32, "4": 28.8}}]}, {"tone": 3, "file": "w_ai_3.mp3", "text": "崴", "label": "wǎi", "span": 0.43, "mean": 23.32, "flagged": false, "reasons": []}, {"tone": 4, "file": "w_ai_4.mp3", "text": "外", "label": "wài", "span": -4.73, "mean": 28.8, "flagged": true, "reasons": [{"tone": 4, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -4.06, "3": 0.43, "4": -4.73}, "means": {"1": 28.63, "3": 23.32, "4": 28.8}, "withTone": 1, "distance": 0.258}]}]}, {"base": "w_an", "tones": [{"tone": 1, "file": "w_an_1.mp3", "text": "弯", "label": "wān", "span": -1.29, "mean": 29.75, "flagged": false, "reasons": []}, {"tone": 2, "file": "w_an_2.mp3", "text": "玩", "label": "wán", "span": 1.16, "mean": 23.62, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": -1.29, "2": 1.16, "3": 0.34, "4": -4.82}, "means": {"1": 29.75, "2": 23.62, "3": 22.95, "4": 29.42}}]}, {"tone": 3, "file": "w_an_3.mp3", "text": "晚", "label": "wǎn", "span": 0.34, "mean": 22.95, "flagged": false, "reasons": []}, {"tone": 4, "file": "w_an_4.mp3", "text": "腕", "label": "wàn", "span": -4.82, "mean": 29.42, "flagged": false, "reasons": []}]}, {"base": "w_o", "tones": [{"tone": 1, "file": "w_o_1.mp3", "text": "蜗", "label": "wō", "span": -5.09, "mean": 25.62, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -5.09, "3": -0.23, "4": -4.13}, "means": {"1": 25.62, "3": 24.86, "4": 27.68}}]}, {"tone": 3, "file": "w_o_3.mp3", "text": "我", "label": "wǒ", "span": -0.23, "mean": 24.86, "flagged": false, "reasons": []}, {"tone": 4, "file": "w_o_4.mp3", "text": "卧", "label": "wò", "span": -4.13, "mean": 27.68, "flagged": false, "reasons": []}]}, {"base": "w_u", "tones": [{"tone": 1, "file": "w_u_1.mp3", "text": "乌", "label": "wū", "span": -5.07, "mean": 25.13, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -5.07, "2": 4.17, "3": 0.62, "4": -4.96}, "means": {"1": 25.13, "2": 23.93, "3": 22.65, "4": 27.45}}]}, {"tone": 2, "file": "w_u_2.mp3", "text": "吴", "label": "wú", "span": 4.17, "mean": 23.93, "flagged": false, "reasons": []}, {"tone": 3, "file": "w_u_3.mp3", "text": "舞", "label": "wǔ", "span": 0.62, "mean": 22.65, "flagged": false, "reasons": []}, {"tone": 4, "file": "w_u_4.mp3", "text": "误", "label": "wù", "span": -4.96, "mean": 27.45, "flagged": false, "reasons": []}]}, {"base": "y_an", "tones": [{"tone": 1, "file": "y_an_1.mp3", "text": "烟", "label": "yān", "span": 0.48, "mean": 30.42, "flagged": false, "reasons": []}, {"tone": 2, "file": "y_an_2.mp3", "text": "研", "label": "yán", "span": 1.33, "mean": 23.15, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.48, "2": 1.33, "3": -0.15, "4": -4.7}, "means": {"1": 30.42, "2": 23.15, "3": 22.69, "4": 29.91}}]}, {"tone": 3, "file": "y_an_3.mp3", "text": "眼", "label": "yǎn", "span": -0.15, "mean": 22.69, "flagged": false, "reasons": []}, {"tone": 4, "file": "y_an_4.mp3", "text": "雁", "label": "yàn", "span": -4.7, "mean": 29.91, "flagged": false, "reasons": []}]}, {"base": "y_ang", "tones": [{"tone": 1, "file": "y_ang_1.mp3", "text": "央", "label": "yāng", "span": 0.66, "mean": 30.42, "flagged": false, "reasons": []}, {"tone": 2, "file": "y_ang_2.mp3", "text": "阳", "label": "yáng", "span": 1.45, "mean": 23.23, "flagged": true, "reasons": [{"tone": 2, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": 0.66, "2": 1.45, "3": 0.34, "4": -4.18}, "means": {"1": 30.42, "2": 23.23, "3": 23.06, "4": 30.08}, "withTone": 3, "distance": 0.316}, {"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.66, "2": 1.45, "3": 0.34, "4": -4.18}, "means": {"1": 30.42, "2": 23.23, "3": 23.06, "4": 30.08}}]}, {"tone": 3, "file": "y_ang_3.mp3", "text": "养", "label": "yǎng", "span": 0.34, "mean": 23.06, "flagged": true, "reasons": [{"tone": 3, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": 0.66, "2": 1.45, "3": 0.34, "4": -4.18}, "means": {"1": 30.42, "2": 23.23, "3": 23.06, "4": 30.08}, "withTone": 2, "distance": 0.316}]}, {"tone": 4, "file": "y_ang_4.mp3", "text": "样", "label": "yàng", "span": -4.18, "mean": 30.08, "flagged": false, "reasons": []}]}, {"base": "y_ou", "tones": [{"tone": 1, "file": "y_ou_1.mp3", "text": "优", "label": "yōu", "span": 0.6, "mean": 30.3, "flagged": false, "reasons": []}, {"tone": 2, "file": "y_ou_2.mp3", "text": "游", "label": "yóu", "span": 4.31, "mean": 23.81, "flagged": false, "reasons": []}, {"tone": 3, "file": "y_ou_3.mp3", "text": "有", "label": "yǒu", "span": -0.43, "mean": 22.57, "flagged": false, "reasons": []}, {"tone": 4, "file": "y_ou_4.mp3", "text": "又", "label": "yòu", "span": -1.62, "mean": 30.74, "flagged": true, "reasons": [{"tone": 4, "kind": "falling-tone", "listen": "四声应一路下降，脚本测到降幅不足，听是否收不住", "spans": {"1": 0.6, "2": 4.31, "3": -0.43, "4": -1.62}, "means": {"1": 30.3, "2": 23.81, "3": 22.57, "4": 30.74}}]}]}, {"base": "y_uan", "tones": [{"tone": 1, "file": "y_uan_1.mp3", "text": "冤", "label": "yuān", "span": 0.12, "mean": 30.12, "flagged": false, "reasons": []}, {"tone": 2, "file": "y_uan_2.mp3", "text": "圆", "label": "yuán", "span": 1.29, "mean": 23.43, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.12, "2": 1.29, "3": -0.63, "4": -6.15}, "means": {"1": 30.12, "2": 23.43, "3": 22.82, "4": 29.09}}]}, {"tone": 3, "file": "y_uan_3.mp3", "text": "远", "label": "yuǎn", "span": -0.63, "mean": 22.82, "flagged": false, "reasons": []}, {"tone": 4, "file": "y_uan_4.mp3", "text": "院", "label": "yuàn", "span": -6.15, "mean": 29.09, "flagged": false, "reasons": []}]}, {"base": "z_an", "tones": [{"tone": 1, "file": "z_an_1.mp3", "text": "簪", "label": "zān", "span": 0.0, "mean": 30.14, "flagged": false, "reasons": []}, {"tone": 2, "file": "z_an_2.mp3", "text": "咱", "label": "zán", "span": 1.21, "mean": 22.97, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.0, "2": 1.21, "3": 0.28, "4": -5.72}, "means": {"1": 30.14, "2": 22.97, "3": 22.5, "4": 28.87}}]}, {"tone": 3, "file": "z_an_3.mp3", "text": "昝", "label": "zǎn", "span": 0.28, "mean": 22.5, "flagged": false, "reasons": []}, {"tone": 4, "file": "z_an_4.mp3", "text": "赞", "label": "zàn", "span": -5.72, "mean": 28.87, "flagged": false, "reasons": []}]}, {"base": "z_ao", "tones": [{"tone": 1, "file": "z_ao_1.mp3", "text": "遭", "label": "zāo", "span": 0.56, "mean": 29.3, "flagged": false, "reasons": []}, {"tone": 2, "file": "z_ao_2.mp3", "text": "凿", "label": "záo", "span": 0.98, "mean": 22.64, "flagged": true, "reasons": [{"tone": 2, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": 0.56, "2": 0.98, "3": -0.2, "4": -5.28}, "means": {"1": 29.3, "2": 22.64, "3": 22.35, "4": 28.67}, "withTone": 3, "distance": 0.35}, {"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"1": 0.56, "2": 0.98, "3": -0.2, "4": -5.28}, "means": {"1": 29.3, "2": 22.64, "3": 22.35, "4": 28.67}}]}, {"tone": 3, "file": "z_ao_3.mp3", "text": "枣", "label": "zǎo", "span": -0.2, "mean": 22.35, "flagged": true, "reasons": [{"tone": 3, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": 0.56, "2": 0.98, "3": -0.2, "4": -5.28}, "means": {"1": 29.3, "2": 22.64, "3": 22.35, "4": 28.67}, "withTone": 2, "distance": 0.35}]}, {"tone": 4, "file": "z_ao_4.mp3", "text": "皂", "label": "zào", "span": -5.28, "mean": 28.67, "flagged": false, "reasons": []}]}, {"base": "z_e", "tones": [{"tone": 2, "file": "z_e_2.mp3", "text": "择", "label": "zé", "span": 1.35, "mean": 23.16, "flagged": true, "reasons": [{"tone": 2, "kind": "rising-tone", "listen": "二声应明显上扬，脚本测到起伏太浅，听是否和原调或三声分不清", "spans": {"2": 1.35, "4": -5.77}, "means": {"2": 23.16, "4": 28.52}}]}, {"tone": 4, "file": "z_e_4.mp3", "text": "仄", "label": "zè", "span": -5.77, "mean": 28.52, "flagged": false, "reasons": []}]}, {"base": "zero_a", "tones": [{"tone": 1, "file": "zero_a_1.mp3", "text": "阿", "label": "ā", "span": -4.44, "mean": 27.87, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -4.44, "2": 3.53}, "means": {"1": 27.87, "2": 26.74}}]}, {"tone": 2, "file": "zero_a_2.mp3", "text": "嗄", "label": "á", "span": 3.53, "mean": 26.74, "flagged": false, "reasons": []}]}, {"base": "zero_ai", "tones": [{"tone": 1, "file": "zero_ai_1.mp3", "text": "哀", "label": "āi", "span": -4.62, "mean": 26.41, "flagged": true, "reasons": [{"tone": 1, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -4.62, "2": 2.64, "3": -0.33, "4": -5.46}, "means": {"1": 26.41, "2": 25.24, "3": 23.77, "4": 26.26}, "withTone": 4, "distance": 0.28}, {"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -4.62, "2": 2.64, "3": -0.33, "4": -5.46}, "means": {"1": 26.41, "2": 25.24, "3": 23.77, "4": 26.26}}]}, {"tone": 2, "file": "zero_ai_2.mp3", "text": "癌", "label": "ái", "span": 2.64, "mean": 25.24, "flagged": false, "reasons": []}, {"tone": 3, "file": "zero_ai_3.mp3", "text": "矮", "label": "ǎi", "span": -0.33, "mean": 23.77, "flagged": false, "reasons": []}, {"tone": 4, "file": "zero_ai_4.mp3", "text": "爱", "label": "ài", "span": -5.46, "mean": 26.26, "flagged": true, "reasons": [{"tone": 4, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -4.62, "2": 2.64, "3": -0.33, "4": -5.46}, "means": {"1": 26.41, "2": 25.24, "3": 23.77, "4": 26.26}, "withTone": 1, "distance": 0.28}]}]}, {"base": "zero_ang", "tones": [{"tone": 1, "file": "zero_ang_1.mp3", "text": "肮", "label": "āng", "span": -2.49, "mean": 28.07, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -2.49, "2": 3.4, "4": -5.77}, "means": {"1": 28.07, "2": 24.62, "4": 26.97}}]}, {"tone": 2, "file": "zero_ang_2.mp3", "text": "昂", "label": "áng", "span": 3.4, "mean": 24.62, "flagged": false, "reasons": []}, {"tone": 4, "file": "zero_ang_4.mp3", "text": "盎", "label": "àng", "span": -5.77, "mean": 26.97, "flagged": false, "reasons": []}]}, {"base": "zero_ao", "tones": [{"tone": 1, "file": "zero_ao_1.mp3", "text": "凹", "label": "āo", "span": -3.63, "mean": 26.27, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -3.63, "2": 4.56, "3": 0.98, "4": -6.07}, "means": {"1": 26.27, "2": 24.61, "3": 23.26, "4": 26.33}}]}, {"tone": 2, "file": "zero_ao_2.mp3", "text": "敖", "label": "áo", "span": 4.56, "mean": 24.61, "flagged": false, "reasons": []}, {"tone": 3, "file": "zero_ao_3.mp3", "text": "袄", "label": "ǎo", "span": 0.98, "mean": 23.26, "flagged": false, "reasons": []}, {"tone": 4, "file": "zero_ao_4.mp3", "text": "傲", "label": "ào", "span": -6.07, "mean": 26.33, "flagged": false, "reasons": []}]}, {"base": "zero_e", "tones": [{"tone": 1, "file": "zero_e_1.mp3", "text": "屙", "label": "ē", "span": -3.01, "mean": 24.82, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -3.01, "2": 4.34, "4": -6.12}, "means": {"1": 24.82, "2": 26.06, "4": 25.39}}]}, {"tone": 2, "file": "zero_e_2.mp3", "text": "鹅", "label": "é", "span": 4.34, "mean": 26.06, "flagged": false, "reasons": []}, {"tone": 4, "file": "zero_e_4.mp3", "text": "饿", "label": "è", "span": -6.12, "mean": 25.39, "flagged": false, "reasons": []}]}, {"base": "zero_en", "tones": [{"tone": 1, "file": "zero_en_1.mp3", "text": "恩", "label": "ēn", "span": -5.1, "mean": 27.85, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -5.1, "4": -4.98}, "means": {"1": 27.85, "4": 28.97}}]}, {"tone": 4, "file": "zero_en_4.mp3", "text": "摁", "label": "èn", "span": -4.98, "mean": 28.97, "flagged": false, "reasons": []}]}, {"base": "zero_o", "tones": [{"tone": 1, "file": "zero_o_1.mp3", "text": "噢", "label": "ō", "span": -5.2, "mean": 25.08, "flagged": true, "reasons": [{"tone": 1, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -5.2, "4": -5.13}, "means": {"1": 25.08, "4": 24.77}, "withTone": 4, "distance": 0.312}, {"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -5.2, "4": -5.13}, "means": {"1": 25.08, "4": 24.77}}]}, {"tone": 4, "file": "zero_o_4.mp3", "text": "哦", "label": "ò", "span": -5.13, "mean": 24.77, "flagged": true, "reasons": [{"tone": 4, "kind": "same-reading", "listen": "两个声调的音高轨迹几乎重合，疑似读成了同一个字，对比听这两条", "spans": {"1": -5.2, "4": -5.13}, "means": {"1": 25.08, "4": 24.77}, "withTone": 1, "distance": 0.312}]}]}, {"base": "zero_ou", "tones": [{"tone": 1, "file": "zero_ou_1.mp3", "text": "鸥", "label": "ōu", "span": -4.41, "mean": 25.3, "flagged": true, "reasons": [{"tone": 1, "kind": "flat-tone", "listen": "一声应平直，脚本测到下降趋势，听结尾是否掉下去", "spans": {"1": -4.41, "3": -0.68, "4": -6.48}, "means": {"1": 25.3, "3": 22.93, "4": 25.79}}]}, {"tone": 3, "file": "zero_ou_3.mp3", "text": "藕", "label": "ǒu", "span": -0.68, "mean": 22.93, "flagged": false, "reasons": []}, {"tone": 4, "file": "zero_ou_4.mp3", "text": "怄", "label": "òu", "span": -6.48, "mean": 25.79, "flagged": false, "reasons": []}]}]};
+const TONE_NAMES = {"1": "一声", "2": "二声", "3": "三声", "4": "四声"};
+const KIND_LABELS = {"flat-tone": "一声不平", "rising-tone": "二声不上扬", "low-tone": "三声不够低", "falling-tone": "四声降不足", "same-reading": "两调轨迹重合"};
+const SPEECH_END = 0.8;
+const KEY = "tone-detective-audio-review-v1";
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; }
+let filter = "all";
+let player = null;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function flaggedTones() {
+  return DATA.groups.flatMap(g => g.tones.filter(t => t.flagged));
+}
+
+function status(text) {
+  const box = document.getElementById("playing");
+  box.textContent = text || "";
+  box.classList.toggle("hidden", !text);
+}
+
+function stopPlayback() {
+  if (player) { player.onended = null; player.ontimeupdate = null; player.onerror = null; player.pause(); }
+  player = null;
+  status("");
+}
+
+function playSequence(files, label) {
+  stopPlayback();
+  const queue = files.slice();
+  const audio = new Audio();
+  player = audio;
+  const step = () => {
+    if (player !== audio) return;
+    const file = queue.shift();
+    if (!file) { stopPlayback(); return; }
+    audio.onended = null;
+    audio.onerror = null;
+    audio.src = "../public/audio/" + file;
+    status("播放中：" + file);
+    audio.onended = step;
+    audio.onerror = () => { status("播放失败：" + file + "（检查文件是否存在）"); queue.length ? step() : stopPlayback(); };
+    if (document.getElementById("tight").checked) {
+      audio.ontimeupdate = () => { if (audio.currentTime >= SPEECH_END) step(); };
+    } else {
+      audio.ontimeupdate = null;
+    }
+    audio.play().catch(() => status("浏览器拦截了自动播放，请再点一次播放按钮"));
+  };
+  if (label) status(label);
+  step();
+}
+
+function reasonHtml(tone) {
+  return (tone.reasons || []).map(r => {
+    const self = String(r.tone);
+    const detail = r.kind === "same-reading"
+      ? "与" + TONE_NAMES[r.withTone] + "的轨迹距离 " + r.distance + "（阈值 0.35）"
+      : "本调 span " + r.spans[self] + " 半音";
+    const others = Object.keys(r.spans).map(t => TONE_NAMES[t] + " " + r.spans[t]).join(" / ");
+    return '<span class="chip">' + KIND_LABELS[r.kind] + "</span>"
+      + '<span class="why">' + r.listen + "<br>" + detail + "；同底实测：" + others + "。</span>";
+  }).join("");
+}
+
+function toneRow(tone) {
+  const row = document.createElement("div");
+  row.className = "row" + (tone.flagged ? " flagged" : "");
+  const verdict = store[tone.file];
+  row.innerHTML = '<span class="tone">' + TONE_NAMES[tone.tone] + '</span>'
+    + '<span class="char">' + tone.text + '</span>'
+    + "<code>" + tone.label + "</code>"
+    + '<span class="num">span ' + tone.span + " · mean " + tone.mean + "</span>"
+    + '<button>播放</button>'
+    + '<span class="verdict">'
+    + '<button class="keep' + (verdict === "keep" ? " on" : "") + '">保留</button>'
+    + '<button class="retake' + (verdict === "retake" ? " on" : "") + '">重录</button>'
+    + "</span>" + reasonHtml(tone);
+  const [play, keep, retake] = row.querySelectorAll("button");
+  play.onclick = () => playSequence([tone.file]);
+  const mark = (kind, btn) => {
+    store[tone.file] = store[tone.file] === kind ? undefined : kind;
+    if (!store[tone.file]) delete store[tone.file];
+    save();
+    keep.classList.toggle("on", store[tone.file] === "keep");
+    retake.classList.toggle("on", store[tone.file] === "retake");
+    renderSummary();
+  };
+  keep.onclick = () => mark("keep", keep);
+  retake.onclick = () => mark("retake", retake);
+  return row;
+}
+
+function render() {
+  const host = document.getElementById("cards");
+  host.textContent = "";
+  let shown = 0;
+  DATA.groups.forEach(group => {
+    const bad = group.tones.filter(t => t.flagged);
+    const decided = bad.filter(t => store[t.file]).length;
+    if (filter === "open" && decided === bad.length) return;
+    if (filter === "keep" && !bad.some(t => store[t.file] === "keep")) return;
+    if (filter === "retake" && !bad.some(t => store[t.file] === "retake")) return;
+    shown += 1;
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = "<h3>" + group.tones.map(t => t.label).join(" / ")
+      + ' <code>' + group.base + "</code> "
+      + '<span class="note">（可疑 ' + bad.length + " 条，已判定 " + decided + "/" + bad.length + "）</span></h3>";
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const allBtn = document.createElement("button");
+    allBtn.textContent = "连听本组四声";
+    allBtn.onclick = () => playSequence(group.tones.map(t => t.file), group.base);
+    const badBtn = document.createElement("button");
+    badBtn.textContent = "只连听可疑条";
+    badBtn.disabled = bad.length < 2;
+    badBtn.onclick = () => playSequence(bad.map(t => t.file), group.base + " 可疑条");
+    const stopBtn = document.createElement("button");
+    stopBtn.textContent = "停止";
+    stopBtn.onclick = stopPlayback;
+    bar.append(allBtn, badBtn, stopBtn);
+    card.append(bar);
+    group.tones.forEach(t => card.append(toneRow(t)));
+    host.append(card);
+  });
+  if (!shown) card0(host);
+  renderSummary();
+}
+
+function card0(host) {
+  host.innerHTML = '<div class="panel note">当前筛选下没有分组。</div>';
+}
+
+function renderSummary() {
+  const files = flaggedTones().map(t => t.file);
+  const keep = files.filter(f => store[f] === "keep").length;
+  const retake = files.filter(f => store[f] === "retake").length;
+  const s = DATA.summary;
+  const byKind = Object.keys(s.byKind)
+    .map(k => KIND_LABELS[k] + " " + s.byKind[k])
+    .join("、");
+  const median = Object.keys(s.medianSpan)
+    .sort((a, b) => a - b)
+    .map(t => TONE_NAMES[t] + " " + s.medianSpan[t])
+    .join(" / ");
+  const scope = s.scope === "only-flagged"
+    ? "本次只复检了上一版报告标出的 " + s.analyzedBases + " 组（全库共 " + s.planBases + " 组），中位数不代表全库。"
+    : "本次分析了 " + s.analyzedBases + " / " + s.planBases + " 组。";
+  document.getElementById("summary").innerHTML =
+    "<div>质检报告 " + DATA.generatedAt + " · " + scope + " "
+    + s.checks + " 项可疑检查 · " + files.length + " 个可疑文件 · " + s.flaggedBases + " 组</div>"
+    + '<div class="stats">'
+    + "<div><b>" + (files.length - keep - retake) + "</b><span>待判定</span></div>"
+    + "<div><b>" + keep + "</b><span>判定保留</span></div>"
+    + "<div><b>" + retake + "</b><span>判定重录</span></div>"
+    + "<div><b>" + byKind + "</b><span>按类型</span></div>"
+    + "</div>"
+    + '<p class="note">样本中位数 span（半音）：' + median
+    + "。阈值是绝对判据，可疑条数不等于质量；一声收尾下降与二/三声起伏太浅是两类主要疑点。</p>";
+}
+
+["all", "open", "keep", "retake"].forEach(name => {
+  document.getElementById("filter-" + name).onclick = () => {
+    filter = name;
+    ["all", "open", "keep", "retake"].forEach(n =>
+      document.getElementById("filter-" + n).classList.toggle("active", n === name));
+    stopPlayback();
+    render();
+  };
+});
+
+function localDate() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+}
+
+document.getElementById("export").onclick = () => {
+  const box = document.getElementById("export-box");
+  const files = flaggedTones().map(t => t.file);
+  const section = (title, picked) => [
+    "## " + title + "（" + picked.length + " 条）",
+    ...(picked.length ? picked.map(f => "- " + f) : ["- （无）"]),
+    "",
+  ];
+  const lines = ["# 录音复听判定（" + localDate() + "）", ""]
+    .concat(section("需重录", files.filter(f => store[f] === "retake")))
+    .concat(section("判定保留", files.filter(f => store[f] === "keep")))
+    .concat(section("待判定", files.filter(f => !store[f])));
+  box.value = lines.join("\n");
+  box.classList.remove("hidden");
+  box.select();
+};
+
+document.getElementById("reset").onclick = () => {
+  if (!confirm("清空本浏览器里的复听判定？录音文件与质检报告不受影响。")) return;
+  store = {};
+  save();
+  render();
+};
+
+render();
+</script>
+</body>
+</html>

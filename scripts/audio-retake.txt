@@ -1,0 +1,36 @@
+# 2026-11-06 人工复听判定：需要重录的录音清单（59 条可疑里的 32 条）
+# 直接喂给定向重录：python scripts/generate_audio.py --only scripts/audio-retake.txt
+# 换音色或换语速修不了轮廓，见 CURRENT_STATE 第 10 节第 49 条；重录必须是真人发音。
+# 另外 27 条已判定保留，名单记在 CURRENT_STATE §7；本页数据来自 docs/audio-review.html 的导出。
+d_i_1.mp3
+g_a_1.mp3
+g_u_1.mp3
+g_uai_1.mp3
+h_a_1.mp3
+h_eng_1.mp3
+h_ou_2.mp3
+l_ang_2.mp3
+l_ang_3.mp3
+l_e_1.mp3
+m_eng_2.mp3
+q_ie_4.mp3
+w_a_1.mp3
+w_ai_1.mp3
+w_o_1.mp3
+w_u_1.mp3
+y_an_2.mp3
+y_uan_2.mp3
+z_an_2.mp3
+z_ao_2.mp3
+z_ao_3.mp3
+z_e_2.mp3
+zero_a_1.mp3
+zero_ai_1.mp3
+zero_ai_4.mp3
+zero_ang_1.mp3
+zero_ao_1.mp3
+zero_e_1.mp3
+zero_en_1.mp3
+zero_o_1.mp3
+zero_o_4.mp3
+zero_ou_1.mp3

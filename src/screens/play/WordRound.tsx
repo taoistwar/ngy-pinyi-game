@@ -1,0 +1,272 @@
+import { useState } from 'react'
+import type { WordQuestion } from '../../game/adaptive'
+import { playError, playSuccess, playWord } from '../../game/audio'
+import type { Attempt } from '../../game/progress'
+import type { QuestionResult } from '../../game/round'
+import { pointsFor, sumPoints } from '../../game/score'
+import { markTone, TONE_NAMES, type Tone } from '../../game/tone'
+import { BY_BASE } from '../../data/syllables'
+import { ListenZone } from './ListenZone'
+import { NpcBubble } from './NpcBubble'
+import { PlayChrome } from './PlayChrome'
+import { useCombo } from './useCombo'
+import { useListenSession } from './useListenSession'
+import { useNpc } from './useNpc'
+import type { RoundProps, Status } from './types'
+
+const TONE_BUTTON_ORDER: Tone[] = [1, 2, 3, 4, 0]
+const TONE_BUTTON_LABELS: Record<number, string> = { 0: '轻', 1: '一', 2: '二', 3: '三', 4: '四' }
+
+export function WordRound({ config, questions, onExit, onFinish }: RoundProps<WordQuestion>) {
+  const [index, setIndex] = useState(0)
+  const [selections, setSelections] = useState<(Tone | null)[]>(
+    () => new Array(questions[0].word.parts.length).fill(null)
+  )
+  const [firstSelections, setFirstSelections] = useState<Tone[] | null>(null)
+  const [badParts, setBadParts] = useState<number[]>([])
+  const [wrong, setWrong] = useState(0)
+  const [status, setStatus] = useState<Status>('asking')
+  const [results, setResults] = useState<QuestionResult[]>([])
+  const [attempts, setAttempts] = useState<Attempt[]>([])
+  const [answeredCount, setAnsweredCount] = useState(0)
+  const [earned, setEarned] = useState<number | null>(null)
+  const npc = useNpc()
+
+  const question = questions[index]
+  const word = question.word
+  const answered = status !== 'asking'
+  const isLast = index === questions.length - 1
+  const complete = selections.every((tone) => tone !== null)
+  const listen = useListenSession(config.difficulty, answered)
+  const combo = useCombo((count) => npc.cheerCombo(count))
+  const timedOut = listen.expired
+  const shownCombo = wrong > 0 || timedOut ? 0 : combo.combo
+
+  const preview = answered
+    ? word.parts.map((part) => markTone(part.base, part.tone)).join(' ')
+    : complete
+      ? word.parts.map((part, i) => markTone(part.base, selections[i]!)).join(' ')
+      : null
+
+  function exit() {
+    if (answeredCount > 0 && !window.confirm('退出后本局成绩不会保存，确定离开吗？')) return
+    onExit()
+  }
+
+  function setTone(slot: number, tone: Tone) {
+    if (answered) return
+    setSelections((prev) => prev.map((value, i) => (i === slot ? tone : value)))
+    setBadParts((prev) => prev.filter((index) => index !== slot))
+  }
+
+  function record(firstTry: boolean, first: Tone[], solved: boolean, points: number) {
+    const now = Date.now()
+    const newAttempts: Attempt[] = word.parts.map((part, i) => {
+      const group = BY_BASE.get(part.base)
+      const syllable = group?.find((item) => item.tone === part.tone) ?? group?.[0]
+      return {
+        ts: now,
+        level: 2,
+        syllableId: `word_${word.id}_${i}`,
+        base: part.base,
+        initial: syllable?.initial ?? '',
+        final: syllable?.final ?? '',
+        tone: part.tone,
+        chosenTone: first[i] ?? 0,
+        wordId: word.id,
+        difficulty: config.difficulty,
+        correctFirstTry: !timedOut && first[i] === part.tone,
+        hintUsed: npc.used || wrong > 0 || timedOut
+      }
+    })
+
+    setAttempts((prev) => [...prev, ...newAttempts])
+    setResults((prev) => [
+      ...prev,
+      {
+        id: word.id,
+        label: word.word,
+        expected: word.parts.map((part) => markTone(part.base, part.tone)).join(' '),
+        chosen: word.parts.map((part, i) => markTone(part.base, first[i] ?? 0)).join(' '),
+        correct: firstTry,
+        points,
+        timedOut: timedOut || undefined
+      }
+    ])
+    setAnsweredCount((count) => count + 1)
+  }
+
+  function confirm() {
+    if (answered || !complete) return
+
+    const current = [...selections] as Tone[]
+    const first = firstSelections ?? current
+    if (firstSelections === null) setFirstSelections(current)
+
+    const allCorrect = current.every((tone, i) => tone === word.parts[i].tone)
+
+    if (allCorrect) {
+      const firstTry = !timedOut && first.every((tone, i) => tone === word.parts[i].tone)
+      const points = pointsFor({ firstTry: firstTry && !npc.used, solved: true })
+      setStatus('correct')
+      setEarned(points)
+      npc.cheer()
+      playSuccess()
+      record(firstTry, first, true, points)
+      if (firstTry) combo.hit()
+      else combo.miss()
+      return
+    }
+
+    const nextWrong = wrong + 1
+    const wrongSlots = word.parts
+      .map((part, i) => (current[i] !== part.tone ? i : -1))
+      .filter((slot) => slot >= 0)
+    const focusTone = word.parts[wrongSlots[0] ?? 0].tone
+    setWrong(nextWrong)
+    combo.miss()
+    setBadParts(wrongSlots)
+    playError()
+
+    if (nextWrong >= 3) {
+      setStatus('revealed')
+      setEarned(0)
+      npc.reveal({
+        questionId: word.id,
+        errorType: 'tone',
+        hintLevel: 3,
+        tone: focusTone
+      })
+      record(false, first, false, 0)
+      return
+    }
+
+    npc.request({
+      questionId: word.id,
+      errorType: 'tone',
+      hintLevel: nextWrong,
+      tone: focusTone
+    })
+  }
+
+  function requestHint() {
+    if (answered) return
+    npc.request({
+      questionId: word.id,
+      errorType: 'tone',
+      hintLevel: 1,
+      tone: word.parts[0].tone
+    })
+  }
+
+  function next() {
+    if (!answered) return
+    if (isLast) {
+      onFinish({ config, results, attempts, score: sumPoints(results.map((item) => item.points)) })
+      return
+    }
+    const nextIndex = index + 1
+    setIndex(nextIndex)
+    setSelections(new Array(questions[nextIndex].word.parts.length).fill(null))
+    setFirstSelections(null)
+    setBadParts([])
+    setWrong(0)
+    setEarned(null)
+    setStatus('asking')
+    listen.reset()
+    npc.reset()
+  }
+
+  return (
+    <PlayChrome
+      index={index}
+      total={questions.length}
+      mode={2}
+      combo={shownCombo}
+      onExit={exit}
+      footer={
+        answered ? (
+          <button className="primary-btn wide" onClick={next}>
+            {isLast ? '查看侦查结果' : '下一题'}
+          </button>
+        ) : (
+          <div className="footer-actions">
+            <button className="primary-btn grow" onClick={confirm} disabled={!complete}>
+              确认声调
+            </button>
+            {wrong === 0 && (
+              <button className="ghost-btn" onClick={requestHint} disabled={npc.used}>
+                提示
+              </button>
+            )}
+          </div>
+        )
+      }
+    >
+      <div className="question-panel">
+        <p className="question-title">听词语，给每个字标上声调。</p>
+        <div className="word-display">{word.word}</div>
+        <ListenZone
+          onPlay={() => listen.play((rate) => void playWord(word, rate))}
+          onSlow={() => listen.play((rate) => void playWord(word, rate), true)}
+          label="播放词语"
+          disabled={!listen.canPlay}
+          hint={answered ? null : listen.hint}
+        />
+        {answered && earned !== null && earned > 0 && (
+          <span className="points-chip">+{earned} 分</span>
+        )}
+      </div>
+
+      <div className="syllable-list">
+        {word.parts.map((part, slot) => {
+          const blockState = badParts.includes(slot)
+            ? 'is-wrong'
+            : answered && status === 'correct'
+              ? 'is-right'
+              : ''
+
+          return (
+            <div key={`${word.id}-${slot}`} className={`syllable-block ${blockState}`}>
+              <div className="syllable-top">
+                <span className="slot-index">第 {slot + 1} 字</span>
+                {answered ? (
+                  <span className={`slot-preview tone-${part.tone}`}>
+                    {markTone(part.base, part.tone)}
+                  </span>
+                ) : (
+                  <span className="slot-hint">
+                    {selections[slot] === null ? '选择声调' : TONE_NAMES[selections[slot]!]}
+                  </span>
+                )}
+                {answered && <span className="slot-hint">{TONE_NAMES[part.tone]}</span>}
+              </div>
+              <div className="tone-pills">
+                {TONE_BUTTON_ORDER.map((tone) => (
+                  <button
+                    key={tone}
+                    className={`tone-pill tone-${tone} ${selections[slot] === tone ? 'is-selected' : ''}`}
+                    onClick={() => setTone(slot, tone)}
+                    disabled={answered}
+                    aria-label={TONE_NAMES[tone]}
+                  >
+                    {TONE_BUTTON_LABELS[tone]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className={`preview-box ${preview ? '' : 'is-empty'}`}>
+        {preview ?? '选好声调后，这里会出现你的标注'}
+      </div>
+
+      <NpcBubble
+        reply={npc.reply}
+        fallback={answered ? undefined : '先听整个词语，再一个字一个字标声调。'}
+      />
+    </PlayChrome>
+  )
+}

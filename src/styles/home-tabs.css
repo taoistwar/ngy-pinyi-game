@@ -1,0 +1,87 @@
+/* ---------- 首页底部 Tab 栏 ---------- */
+
+.home-tabs {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  width: 100%;
+  max-width: 520px;
+  border-top: 1.5px solid var(--ink);
+  background: var(--card);
+  box-shadow: 0 -3px 0 rgba(34, 56, 74, 0.06);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.home-tab {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  padding: 10px 4px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--muted);
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.home-tab::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--amber);
+  transition: width 0.16s ease;
+}
+
+.home-tab.is-active {
+  color: var(--ink);
+}
+
+.home-tab.is-active::before {
+  width: 36px;
+}
+
+.home-tab:active:not(.is-active) {
+  background: var(--paper-deep);
+}
+
+/* 给底部 Tab 栏让出空间，避免遮挡内容（移动端 fixed） */
+.home-screen {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+/* 桌面端兼顾：Tab 栏改为内容流末尾的 static 元素，
+   不再 fixed 钉在视口底盖住滚动内容；底角跟 app-shell 的 28px 圆角（见 shared.css） */
+@media (min-width: 700px) {
+  .home-screen {
+    padding-bottom: 0;
+  }
+
+  .home-tabs {
+    position: static;
+    left: auto;
+    transform: none;
+    width: auto;
+    margin: 14px -18px 0;
+    border-radius: 0 0 28px 28px;
+  }
+}
+
+.tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 14px;
+}

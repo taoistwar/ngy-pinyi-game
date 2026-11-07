@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import request from 'supertest'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+let distDir
+
+async function loadApp(env = {}, options = {}) {
+  vi.resetModules()
+  vi.unstubAllEnvs()
+  vi.stubEnv('MODELSCOPE_API_KEY', '')
+  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
+  const { createApp } = await import('./app.js')
+  return createApp({ distDir, ...options })
+}
+
+const NPC_CONTEXT = { questionId: 'ma_1', errorType: 'tone', hintLevel: 1, tone: 2 }
+
+beforeEach(async () => {
+  distDir = await mkdtemp(path.join(tmpdir(), 'tone-app-'))
+  await writeFile(path.join(distDir, 'index.html'), '<!doctype html><title>声调侦探</title>')
+  await writeFile(path.join(distDir, 'app.css'), 'body { color: black; }')
+})
+
+afterEach(async () => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+  await rm(distDir, { recursive: true, force: true })
+})
+
+describe('health and headers', () => {
+  it('reports fallback mode without a key', async () => {
+    const app = await loadApp()
+    const response = await request(app).get('/api/health')
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ ok: true, npc: 'fallback' })
+  })
+
+  it('reports configured mode with a key', async () => {
+    const app = await loadApp({ MODELSCOPE_API_KEY: 'test-key' })
+    const response = await request(app).get('/api/health')
+
+    expect(response.body).toEqual({ ok: true, npc: 'configured' })
+  })
+
+  it('sets baseline security headers and hides express', async () => {
+    const app = await loadApp()
+    const response = await request(app).get('/')
+
+    expect(response.headers['x-powered-by']).toBeUndefined()
+    expect(response.headers['x-content-type-options']).toBe('nosniff')
+    expect(response.headers['referrer-policy']).toBe('no-referrer')
+  })
+})
+
+describe('npc route', () => {
+  it('rejects invalid context before checking the key', async () => {
+    const app = await loadApp()
+    const response = await request(app).post('/api/npc').send({})
+
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual({ error: 'invalid_context' })
+  })
+
+  it('returns 503 when no key is configured', async () => {
+    const app = await loadApp()
+    const response = await request(app).post('/api/npc').send(NPC_CONTEXT)
+
+    expect(response.status).toBe(503)
+    expect(response.body).toEqual({ error: 'npc_not_configured' })
+  })
+
+  it('rate limits the 31st request in a minute', async () => {
+    const app = await loadApp()
+    let last
+
+    for (let index = 0; index < 30; index += 1) {
+      last = await request(app).post('/api/npc').send(NPC_CONTEXT)
+      expect(last.status).toBe(503)
+    }
+
+    const limited = await request(app).post('/api/npc').send(NPC_CONTEXT)
+    expect(limited.status).toBe(429)
+    expect(limited.body).toEqual({ error: 'rate_limited' })
+  })
+})
+
+describe('static files and fallback', () => {
+  it('serves built assets with cache headers', async () => {
+    const app = await loadApp()
+    const asset = await request(app).get('/app.css')
+
+    expect(asset.status).toBe(200)
+    expect(asset.text).toContain('color: black')
+    expect(asset.headers['cache-control']).toContain('max-age=3600')
+  })
+
+  it('does not cache the html entry', async () => {
+    const app = await loadApp()
+    const response = await request(app).get('/index.html')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-cache')
+  })
+
+  it('always revalidates the service worker script', async () => {
+    await writeFile(path.join(distDir, 'sw.js'), 'self.addEventListener("fetch", () => {})')
+    const app = await loadApp()
+    const response = await request(app).get('/sw.js')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-cache')
+  })
+
+  it('always revalidates the audio manifest', async () => {
+    await mkdir(path.join(distDir, 'audio'), { recursive: true })
+    await writeFile(path.join(distDir, 'audio', 'manifest.json'), '{"files":[]}')
+    const app = await loadApp()
+    const response = await request(app).get('/audio/manifest.json')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-cache')
+  })
+
+  it('falls back to index.html for client routes', async () => {
+    const app = await loadApp()
+    const response = await request(app).get('/case/1')
+
+    expect(response.status).toBe(200)
+    expect(response.text).toContain('声调侦探')
+    expect(response.headers['content-type']).toContain('text/html')
+  })
+
+  it('returns json 404 for unknown api routes', async () => {
+    const app = await loadApp()
+    const response = await request(app).get('/api/missing')
+
+    expect(response.status).toBe(404)
+    expect(response.body).toEqual({ error: 'not_found' })
+  })
+
+  it('explains when the frontend is not built', async () => {
+    const app = await loadApp({}, { distDir: path.join(distDir, 'missing') })
+    const response = await request(app).get('/')
+
+    expect(response.status).toBe(503)
+    expect(response.text).toContain('前端尚未构建')
+  })
+})

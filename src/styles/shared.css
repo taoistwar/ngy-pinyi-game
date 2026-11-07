@@ -1,0 +1,216 @@
+/* ---------- 声调配色 ---------- */
+
+.tone-0 {
+  color: var(--gray);
+}
+
+.tone-1 {
+  color: var(--blue);
+}
+
+.tone-2 {
+  color: var(--orange);
+}
+
+.tone-3 {
+  color: var(--green);
+}
+
+.tone-4 {
+  color: var(--red);
+}
+
+/* ---------- 动效与桌面 ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-mascot {
+    animation: bob 4.5s ease-in-out infinite;
+  }
+
+  .bubble {
+    animation: bubble-pop 0.18s ease-out;
+  }
+
+  .tone-card.is-correct {
+    animation: card-pop 0.2s ease-out;
+  }
+
+  .celebration-message {
+    animation: celebration-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .celebration.is-leaving {
+    animation: celebration-fade 0.4s ease forwards;
+  }
+
+  .celebration-burst span {
+    animation: confetti-fly 0.9s ease-out forwards;
+    animation-delay: var(--piece-delay, 0s);
+  }
+
+  .play-progress .meta .combo {
+    animation: combo-pop 0.25s ease-out;
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes bubble-pop {
+  from {
+    transform: translateY(3px) scale(0.98);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes card-pop {
+  0% {
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- 连击庆祝覆盖层 ---------- */
+
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.celebration-message {
+  margin: 0;
+  border: 2px solid var(--amber-deep);
+  border-radius: 18px;
+  background: rgba(255, 249, 230, 0.96);
+  box-shadow: 0 10px 30px rgba(201, 138, 42, 0.35);
+  padding: 14px 24px;
+  color: var(--ink);
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.celebration-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.celebration-burst span {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--piece-color, var(--amber));
+  opacity: 0;
+}
+
+@keyframes confetti-fly {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes celebration-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes celebration-fade {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes combo-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (min-width: 700px) {
+  body {
+    padding: 24px 0;
+  }
+
+  .app-shell {
+    min-height: calc(100dvh - 48px);
+    overflow: hidden;
+    border: 1.5px solid var(--ink);
+    border-radius: 28px;
+    box-shadow: 0 18px 50px rgba(34, 56, 74, 0.18);
+  }
+
+  .screen {
+    min-height: calc(100dvh - 48px);
+  }
+
+  .play-footer {
+    bottom: 0;
+  }
+}
+
+@media (max-width: 350px) {
+  .hero h2 {
+    font-size: 23px;
+  }
+
+  .hero-mascot {
+    width: 86px;
+    height: 86px;
+  }
+
+  .word-display {
+    font-size: 42px;
+  }
+
+  .spell-preview {
+    font-size: 26px;
+  }
+
+  .ai-note p {
+    font-size: 9.5px;
+  }
+}

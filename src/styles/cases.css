@@ -1,0 +1,254 @@
+/* ---------- 案件地图 ---------- */
+
+.case-map {
+  margin-top: 20px;
+}
+
+.case-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.case-subhead {
+  margin: 12px 0 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.case-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 96px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--paper-deep);
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.case-card > :not(.case-silhouette) {
+  position: relative;
+  z-index: 1;
+}
+
+.case-silhouette {
+  position: absolute;
+  right: -6px;
+  bottom: 18px;
+  width: 52px;
+  height: 52px;
+  color: var(--muted);
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.case-card:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--paper-deep);
+}
+
+.case-card.is-locked {
+  border-style: dashed;
+  border-color: #cdc2ab;
+  background: #f1ebdd;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.case-code {
+  color: var(--teal);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.case-card.is-locked .case-code {
+  color: var(--muted);
+}
+
+.case-card strong {
+  font-size: 12.5px;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.case-desc {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.case-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.case-stars {
+  color: var(--amber-deep);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.case-card.is-locked .case-stars {
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
+.case-count {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+/* ---------- 报案单（开案剧情） ---------- */
+
+.brief-screen {
+  padding-bottom: 28px;
+}
+
+.brief-heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brief-heading strong {
+  font-size: 13.5px;
+}
+
+.brief-heading span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.brief-card {
+  margin-top: 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--paper-deep);
+  padding: 15px 13px 13px;
+}
+
+.brief-stamp {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border: 1.5px dashed var(--amber-deep);
+  border-radius: 999px;
+  color: var(--amber-deep);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.brief-reporter {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.brief-line {
+  margin: 6px 0 10px;
+  color: var(--teal);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.brief-text {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.brief-note {
+  margin: 0;
+  border-left: 3px solid var(--amber);
+  border-radius: 0 10px 10px 0;
+  background: rgba(240, 180, 76, 0.14);
+  padding: 9px 11px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.brief-suspects {
+  margin-top: 18px;
+}
+
+.brief-suspects h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.suspect-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suspect-row li {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--paper-deep);
+  padding: 10px 6px;
+  text-align: center;
+}
+
+.suspect-face {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.suspect-row strong {
+  font-size: 11.5px;
+}
+
+.suspect-look {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.brief-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.brief-mascot {
+  flex: none;
+}

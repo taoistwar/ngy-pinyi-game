@@ -1,0 +1,221 @@
+import type { Syllable } from '../data/syllables'
+import { audioTextFor } from '../data/audio-plan'
+import { characterFor, type Word } from '../data/words'
+
+let audioContext: AudioContext | null = null
+let unlocked = false
+let manifest: Set<string> | null = null
+let currentAudio: HTMLAudioElement | null = null
+
+function ensureContext(): AudioContext | null {
+  if (audioContext) return audioContext
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!Ctor) return null
+  audioContext = new Ctor()
+  return audioContext
+}
+
+export function unlockAudio(): void {
+  if (unlocked) return
+  unlocked = true
+
+  try {
+    const context = ensureContext()
+    if (context && context.state === 'suspended') void context.resume()
+    if (context) {
+      const buffer = context.createBuffer(1, 1, 22050)
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.connect(context.destination)
+      source.start(0)
+    }
+  } catch {
+    // 音频不可用时静默降级
+  }
+
+  try {
+    const utterance = new SpeechSynthesisUtterance('')
+    utterance.volume = 0
+    window.speechSynthesis.speak(utterance)
+  } catch {
+    // ignore
+  }
+}
+
+function beep(frequency: number, duration: number, delay = 0, type: OscillatorType = 'sine'): void {
+  const context = ensureContext()
+  if (!context) return
+  if (context.state === 'suspended') void context.resume()
+
+  const start = context.currentTime + delay
+  const oscillator = context.createOscillator()
+  const gain = context.createGain()
+  oscillator.type = type
+  oscillator.frequency.setValueAtTime(frequency, start)
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+  oscillator.connect(gain)
+  gain.connect(context.destination)
+  oscillator.start(start)
+  oscillator.stop(start + duration + 0.02)
+}
+
+export function playSuccess(): void {
+  beep(660, 0.12, 0)
+  beep(880, 0.16, 0.1)
+}
+
+export function playError(): void {
+  beep(220, 0.16, 0, 'triangle')
+}
+
+export function playFanfare(): void {
+  beep(523.25, 0.12, 0)
+  beep(659.25, 0.12, 0.11)
+  beep(783.99, 0.12, 0.22)
+  beep(1046.5, 0.32, 0.33)
+}
+
+export function playChestOpen(): void {
+  beep(196, 0.1, 0, 'triangle')
+  beep(164, 0.14, 0.1, 'triangle')
+  beep(523.25, 0.1, 0.24)
+  beep(659.25, 0.1, 0.34)
+  beep(783.99, 0.26, 0.44)
+}
+
+const TONE_CONTOURS: Record<number, Array<[number, number]>> = {
+  1: [[300, 0.06], [320, 0.44]],
+  2: [[260, 0.1], [300, 0.16], [390, 0.28]],
+  3: [[300, 0.1], [220, 0.16], [210, 0.1], [350, 0.24]],
+  4: [[430, 0.08], [330, 0.16], [210, 0.36]]
+}
+
+export function playToneContour(tone: number): void {
+  cancelSpeech()
+  const context = ensureContext()
+  if (!context) return
+  if (context.state === 'suspended') void context.resume()
+
+  const points = TONE_CONTOURS[tone] ?? TONE_CONTOURS[1]
+  const start = context.currentTime + 0.02
+  const total = points.reduce((sum, [, duration]) => sum + duration, 0)
+  const oscillator = context.createOscillator()
+  const gain = context.createGain()
+
+  oscillator.type = 'sine'
+  oscillator.frequency.setValueAtTime(points[0][0], start)
+  let cursor = start
+  for (const [frequency, duration] of points) {
+    cursor += duration
+    oscillator.frequency.linearRampToValueAtTime(frequency, cursor)
+  }
+
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.exponentialRampToValueAtTime(0.09, start + 0.03)
+  gain.gain.exponentialRampToValueAtTime(0.0001, cursor)
+
+  oscillator.connect(gain)
+  gain.connect(context.destination)
+  oscillator.start(start)
+  oscillator.stop(cursor + 0.03)
+}
+
+async function getManifest(): Promise<Set<string>> {
+  if (manifest) return manifest
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}audio/manifest.json`, {
+      cache: 'force-cache'
+    })
+    if (!response.ok) throw new Error('manifest missing')
+    const data = (await response.json()) as { files?: string[] }
+    manifest = new Set(Array.isArray(data.files) ? data.files : [])
+  } catch {
+    manifest = new Set()
+  }
+  return manifest
+}
+
+function cancelSpeech(): void {
+  try {
+    window.speechSynthesis?.cancel()
+  } catch {
+    // ignore
+  }
+}
+
+function speak(text: string, rate: number): void {
+  if (!('speechSynthesis' in window)) return
+  try {
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'zh-CN'
+    utterance.rate = rate
+    utterance.pitch = 1.05
+    window.speechSynthesis.speak(utterance)
+  } catch {
+    // ignore
+  }
+}
+
+export function speakNpc(line: string): void {
+  if (!line.trim() || !window.speechSynthesis) return
+  try {
+    window.speechSynthesis.cancel()
+    if (currentAudio) {
+      currentAudio.pause()
+      currentAudio = null
+    }
+    const utterance = new SpeechSynthesisUtterance(line)
+    utterance.lang = 'zh-CN'
+    utterance.rate = 1
+    utterance.pitch = 1.05
+    window.speechSynthesis.speak(utterance)
+  } catch {
+    // 语音不可用时保持文字气泡
+  }
+}
+
+async function playFile(
+  file: string,
+  fallbackText: string,
+  rate: number,
+  tone?: number
+): Promise<void> {
+  cancelSpeech()
+  const files = await getManifest()
+
+  if (!files.has(file)) {
+    if ('speechSynthesis' in window) speak(fallbackText, rate)
+    else if (tone) playToneContour(tone)
+    return
+  }
+
+  try {
+    if (currentAudio) {
+      currentAudio.pause()
+      currentAudio = null
+    }
+    const audio = new Audio(`${import.meta.env.BASE_URL}audio/${file}`)
+    audio.playbackRate = rate
+    currentAudio = audio
+    await audio.play()
+  } catch {
+    speak(fallbackText, rate)
+  }
+}
+
+export async function playSyllable(syllable: Syllable, rate = 1): Promise<void> {
+  const speech =
+    audioTextFor(syllable.base, syllable.tone) ??
+    characterFor(syllable.base, syllable.tone) ??
+    syllable.pinyin
+  await playFile(`${syllable.id}.mp3`, speech, rate, syllable.tone)
+}
+
+export async function playWord(word: Word, rate = 0.9): Promise<void> {
+  await playFile(`${word.audioId}.mp3`, word.word, rate)
+}

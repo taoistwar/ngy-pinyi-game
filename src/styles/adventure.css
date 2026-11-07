@@ -1,0 +1,252 @@
+/* ---------- 横版冒险（Phaser 闯关） ---------- */
+
+.adventure-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 18px;
+}
+
+.adventure-canvas {
+  position: relative;
+  width: 100%;
+  /* 与 Phaser 画布 400×520 同比例，避免 FIT 缩放后上下留黑边 */
+  aspect-ratio: 400 / 520;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #0e1118;
+  box-shadow: 4px 4px 0 var(--paper-deep);
+}
+
+.adventure-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #aab;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.adventure-canvas.is-ready .adventure-loading {
+  display: none;
+}
+
+/* 画布启动失败（WebGL 不可用 / 资源被拦截）时的兜底提示 */
+.adventure-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  text-align: center;
+  color: #cbd2e0;
+}
+
+.adventure-error p {
+  margin: 0;
+}
+
+.adventure-error-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.adventure-error-hint {
+  color: #8b95a8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adventure-canvas canvas {
+  display: block;
+}
+
+.adventure-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adventure-hud .soft-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.adventure-hud .tone-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.adventure-hud .tone-card {
+  padding: 12px 4px;
+}
+
+/* 首页"声调冒险"入口卡（放在冒险模块里，避免 home.css 超预警线） */
+.mode-card.mode-adventure {
+  background: linear-gradient(120deg, #1c1f2e, #232a3a);
+  color: #fff;
+}
+
+.mode-card.mode-adventure .mode-index {
+  background: var(--amber);
+  color: #1c1f2e;
+}
+
+.mode-card.mode-adventure .mode-copy h3 {
+  color: #fff;
+}
+
+.mode-card.mode-adventure .mode-copy p {
+  color: #b9c0d0;
+}
+
+.mode-card.mode-adventure .mode-meta {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e6e9f0;
+}
+
+.mode-card.mode-adventure .mode-arrow {
+  color: var(--amber);
+}
+
+.adventure-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--paper-deep);
+}
+
+.adventure-banner.is-won {
+  color: var(--green);
+  background: #eafaf1;
+}
+
+.adventure-banner.is-lost {
+  color: var(--red);
+  background: #fbeceb;
+}
+
+/* ---------- 平台冒险 HUD / 门答题 / 虚拟按键 ---------- */
+
+.adv-hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.adv-hud-item {
+  color: var(--red);
+  letter-spacing: 1px;
+}
+
+/* 门答题叠层（画布内浮层） */
+.adv-gate-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(14, 17, 24, 0.82);
+}
+
+.adv-gate-q {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.adv-gate-q strong {
+  color: var(--amber);
+  font-size: 22px;
+}
+
+.adv-gate-play {
+  border: 1.5px solid var(--amber);
+  border-radius: 999px;
+  background: rgba(240, 180, 76, 0.18);
+  color: var(--amber);
+  font-weight: 800;
+  padding: 7px 16px;
+  font-size: 13px;
+}
+
+.adv-gate-overlay .tone-grid {
+  width: 100%;
+  max-width: 360px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.adv-gate-overlay .tone-card {
+  padding: 16px 6px;
+  font-size: 15px;
+}
+
+/* 虚拟按键 */
+.adv-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adv-ctrl-group {
+  display: flex;
+  gap: 8px;
+}
+
+.adv-btn {
+  min-width: 52px;
+  min-height: 48px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 var(--paper-deep);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.adv-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--paper-deep);
+}
+
+.adv-btn-jump {
+  min-width: 64px;
+  background: var(--amber);
+  color: #1c1f2e;
+}
+
+.adv-ctrl-hint {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  flex: 1;
+}
