@@ -1,7 +1,7 @@
 # CURRENT_STATE — 声调侦探
 
 > 项目：`tone-detective` / 《声调侦探》
-> 更新：2026-11-07
+> 更新：2026-11-09
 > 用途：下一次接手的 AI 先读本文件，按这里的现状继续，不要重新问一遍背景。
 > 工程规则见 [AGENTS.md](AGENTS.md)；本文件只记录当前状态。
 
@@ -9,7 +9,27 @@
 
 ## 0. 一句话状态
 
+**2026-11-09 EGM 设计产出：「个人错项练习系统」设计文档**（纯设计任务，未改任何运行代码、未跑测试）。流程：egm-brainstorm（7 路 Goldfish 并行压测 → 根目录 concepts_brief.md）→ egm-draft（→ [docs/designs/个人错项练习系统.md](docs/designs/个人错项练习系统.md)，目录与 [docs/designs/SITEMAP.md](docs/designs/SITEMAP.md) 均为本轮新建）。核心内容：Attempt 加 ttemptsUsed: 1|2|3|4 + chosenMedial、Progress 加 sessions 计数器 + mastery 错项状态（active/learned，软上限 200/100）；错项 key 按题型拆（声调题 ase+目标声调、词题 wordId+partIndex、拼写题 ase+errorBlock 含 medial）；练习 Tab 新增「调调的挑战」入口（active 池 ≥5 才显示），独立 uildMasteryRound 选题（不走 daptive.ts 的 30% 新题配额）；连续 3 个 session 首答对自动转 learned；家长报告新增 4 档速度分布（speedDistribution，最近 500 条）。三处对 brief 的修订已在文档 Alternatives 记录并获作者批准：session 改用计数器而非 30 分钟时间戳推断、声调 key 用目标声调而非 wrongTone、uildMasteryRound 独立于 uildRound。**下一步**：已跑完五阶段 8 路 Goldfish 评审（uninterrupted，2026-11-09）：7 Blocker / 14 Major / 18 Nit + 2 条一审撤销。报告在 [docs/designs/review/](docs/designs/review/)（stage5–9 分报告 + consolidated）。两个最致命的 Blocker 已源码核实坐实：(1) `hintUsed` 现定义是 `npc.used || wrong > 0 || timedOut`——答错过一次即 hintUsed=true，照文档过滤规则错池会**恒空**，需拆 `npcUsed`/`timedOut` 独立字段；(2) `NpcErrorType`（`src/game/npc.ts`）与 `server/npc.js` 的 `ERROR_TYPES` 都没有 `medial`，给 `spellErrorType` 加 medial 分支会触发 NPC 400 + 误导性兜底提示，需同步改 `npc.ts`/`server/npc.js`。另有「session=10 题」与现网局数 3/5/8/10 混合不符、「NPC 契约见下」悬空指针、「attemptsUsed 公式未按题型定义」等 5 条 Blocker。
+**再下一步**：已按 `egm-resolve` auto accept（B4① 确认按钮计数 + B5① 任意 finish() 计 session）修订设计文档——7 Blocker / 14 Major / 18 Nit 全部处理（拆 `npcUsed`/`timedOut` 字段修 B1 错池恒空、补 `npc.ts`+`server/npc.js` 的 medial 契约修 B3、抽 `question-options.ts` 共享叶子修 M1、`finish()` 顺序锁定、attemptsUsed 分题型表、session 改任意 finish()、B7 改逐模块 TDD）。设计文档已就绪，可直接按 §Detailed Implementation Plan 开工。（先 B1/B3 两个坐实 Blocker，再 B4/B5/B7，最后 Major/Nit 批量清理），之后按 §Detailed Implementation Plan 的 TDD 步骤实施。
+
+**2026-11-09 游戏性加强第四项：「声调打地鼠」可点 UI 原型（本地假数据，等用户确认交互）**。按 AGENTS.md §5「UI 先行」只做到"能点、能走通"：新页面 [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx)（5 个洞口、每轮 3 只地鼠举着同音节不同声调的拼音牌、听一声敲同调那只、8 只一局、收工评级 + 再来一局），假数据全部关在 [src/game/mole.ts](src/game/mole.ts)（写死 12 个基本音节的题库、`pickMoleTurn` / `moleScore` / `moleVerdict`，文件头注明是原型假数据层与替换点），样式独立在 [src/styles/minigame.css](src/styles/minigame.css)（不再往 564 行的 `home.css` / 599 行的 `play.css` 上堆）。入口是首页「今日」Tab 声调冒险下方的「小游戏试玩 · 原型 · 不存进度」卡，`App.tsx` 加 `minigame` 屏幕。**不读自适应出题、不写 Progress、不发徽章、不计连签**，页面里也明写这一点；生产构建实测进出原型前后 `tone-detective-v1` 字节级不变。基线升到 **46 文件 / 413 测试**，`npm run build` 通过（83 模块，index JS 274.89 kB / gzip 99.83 kB，CSS 52.10 kB）。**下一步要用户拍板**：这个交互与节奏是否好玩（详见 §7.J 与 §9），确认后才回到 TDD 换真实题库、按难度档调节奏、把成绩写进侦探档案。
+
 三关可玩的核心玩法版本已实现并通过生产构建，案件地图（主线 1–6 + 专项 A/B/C）已接入首页与顺序解锁，服务端、Docker 镜像与部署文档齐备；2026-11-06 已用包含 1970 条录音的当前源码重新 `docker build`（镜像 `57128b6e9259`，172 MB）并完成容器内验收——含录音播放、Service Worker 接管、停服离线重载与答题，尚未上传魔搭创空间。
+
+**2026-11-09 游戏性加强第一批：案件剧情 + 反馈爽感 + 目标与收集系统**（本轮四项计划里的前三项；第四项「新小游戏模式」已在同日交出可点原型，见本节开头与 §7.J）。三块都按 TDD 走完红→绿，基线从 41 文件 / 345 测试升到 **44 文件 / 388 测试**，`npm run build` 通过（81 模块，index JS 270.23 kB / gzip 98.02 kB，CSS 见 `dist`），生产构建实测过一遍首页→报案单→答题→结算→装备的完整链路：
+
+- **案件剧情与线索**：新模块 [src/game/case-stories.ts](src/game/case-stories.ts) 给 9 个案件各写一份报案单（报案人 + 一句话案情 + 3 名嫌疑人 +  culprit 索引 + 4–6 条线索 + 结案/完美/失败文案）与纯函数 `cluesEarned` / `clueProgress`；新页面 [src/screens/CaseBrief.tsx](src/screens/CaseBrief.tsx)（报案单，点「开始侦查」才进题，首页→报案单→答题的流程由 `App.tsx` 的 `brief` 屏幕负责）；答题页页头在进度条下方新增线索点（`PlayChrome` 的可选 `clues` prop，`ToneRound` / `SpellRound` 用 `clueProgress` 计算，词语关因没有对应案件暂未接）；结算页新增 [src/components/CaseClosing.tsx](src/components/CaseClosing.tsx)：线索卡（未找到的显示「线索未找到」）+ 指认嫌疑人，点错只做「已排除」并可继续选，点中出 `Celebration` 与真凶文案。
+- **反馈与爽感**：答对星屑、连对庆祝、三星宝箱开盖（`playFanfare` / `playChestOpen` 走 `src/game/audio.ts` 的 Web Audio 合成，不新增音频文件）与线索点点亮动画都在样式层实现，判定/计分/星级逻辑未改。
+- **目标与收集**：新增纯逻辑 [src/game/streak.ts](src/game/streak.ts)（`dayGap` / `nextStreak` / `currentStreak` / `streakTitle`，按 `YYYY-MM-DD` 的 UTC 日差算连签）与 [src/game/gear.ts](src/game/gear.ts)（6 件装备：圆框/方框/金框眼镜 + 木柄/铜柄/星徽放大镜，解锁条件分别是入职即有、连签 3 天、完美侦查 3 次、破获 3 案、集齐 10 枚徽章）；`Progress` 新增 `dailyStreak` / `perfectRounds` / `equipped` 三个字段（key 仍是 `tone-detective-v1`，旧存档读取时补默认值，非法值回退，`equipped` 只校验 id 是否属于该槽位、**不校验是否仍解锁**，免得破过的记录被收回）；`markDailyDone` 改为同时算连签，新增 `addPerfectRound`（本局全部首答正确才 +1）、`gearStats`、`equipGear`（未解锁的 id 直接忽略）；首页 hero 新增连签药丸、"我的"Tab 底部新增 [src/components/GearPanel.tsx](src/components/GearPanel.tsx)（目标进度行 + 两槽位装备卡，锁定项禁用并显示解锁条件），`Mascot` 现在按装备画眼镜与放大镜（`data-glasses` / `data-lens`，未知 look 回退圆框+木柄），首页与结算页的调调都会戴上已装备的家伙什；结算页新增「连签 N 天，明天继续保持」与「新装备到手」奖励卡。样式集中在 [src/styles/gear.css](src/styles/gear.css)（新文件，不再往 564 行的 `home.css` 上堆）。
+- **本轮没做**：真机触感/听感与截图级视觉验收（本机拿不到可视截图表面，只做了 DOM 结构、文案、计算样式与 360px 宽下的溢出检测）。四项计划里的第四项「新增小游戏模式」当时未做，**已于同日补成可点原型（声调打地鼠，本地假数据、不写进度），见 §7.J；真实逻辑仍等用户确认交互后再做**。
+
+**2026-11-09 修复 `sě` / `zà` 等无汉字、无录音的带调音节被读成英文字母**：根因是这类"不存在的声调组合"（如 `se` 只有 `se4` 的汉字、`za` 只有 `za1/2/3` 的汉字，`se3` / `za4` 没有任何汉字可读，也不在 1970 条录音里）在 `src/game/audio.ts` 的 `playSyllable` 里走了 `speechSynthesis` 读**原始带调拼音串**（`"sě"` / `"zà"`），浏览器把它们当成英文字母念。修法：`playSyllable` 只在拿到"真实汉字"（`audioTextFor` 或 `characterFor`）时才交给 `speechSynthesis`，否则传 `undefined`，让缺失/播放失败时回退到 **Web Audio 调型提示音**（§4.5 记录的最后一级兜底），不再读拼音串。改动只在 `src/game/audio.ts` 的 `playSyllable` 与私有 `playFile`（新增 `playToneFallback`），TDD：先在 `src/game/audio-playback.test.ts` 加两条（`s_e_3` 无字符 + 无录音 → 不再调 `speak`；`s_e_4` 有字符 → 仍 speak 该字符），先红后绿。验证：audio-playback / audio-plan / trace 三套 25 用例全绿，`audio.ts` 与测试文件 tsc 无错，`vite build`（临时目录）80 模块通过。全量 vitest 的 6 个失败（`Home` / `Result` 的 streak/gear 用例）是**既有 gear/streak/daily 的未提交 WIP**（隔离运行同样红，且不引用本次改动的任何函数），未列入本次改动。
+
+**2026-11-07「今日侦查」升级为「今日悬案」推理游戏**：入口仍是首页顶部的 CTA（文案改「开始今日悬案」/ 完成后「今日悬案已完成」），但不再直接跳进 5 题答题，而是走完整的侦探叙事链：报案单（报案人 + 一句话案情 + 3 名嫌疑人）→ 5 道辨调题（题池取当天案件，答题时页头显示线索点）→ 结算页的「结案 · 今日悬案」线索卡 + 指认嫌疑人 + 结案文案。悬案按日期在 9 个案件故事间轮换（`src/game/daily.ts`，纯日期逻辑，无随机），当天结案后入口锁定到次日；悬案不写 `caseStars`、不发案件徽章（新增 `RoundConfig.storyId` 只挂故事与线索，`caseId` 才写星级），打卡仍记 `dailyCount` / `lastDaily`。首页「今日」Tab 新增今日悬案卡片（报案人、案情、嫌疑人）。基线 39 文件 / 322 测试（串行全绿；并行跑时 `Adventure.test.tsx` 的 1 秒 `waitFor` 会偶发超时，见 §10.53）。
+
+**2026-11-09 单音节辨调改成「调型涂鸦」——换玩法，不只是换皮**：第一关不再是四选一。听完用手指在画板上从左边划到右边，把音高走向画出来（往上 = 升高），松手即判定。判定在新模块 `src/game/trace.ts`：把手指轨迹按水平位置重采样成 21 个音高点，竖直方向 min-max 拉伸（所以只看形状不看幅度），与四声标准调型比距离——**音高高度占 4 成、升降方向占 6 成**，取最小者作为孩子的答案；水平跨度不足 40px 或采样点少于 4 个判为误触并提示重画（不判错、不计错）。UI 是新组件 `src/screens/play/ToneTrace.tsx`（SVG 画板 + 网格 + 高低刻度 + 参考曲线 + 判定态）；轻松档直接把四条标准调型画在板上，普通/困难档判定后才显示，公布答案时正确答案那条加粗高亮、孩子那一笔退成灰色。配套改动：`ToneRound` 用画板替换四张卡（`choose` 改收 `ContourTone`，重复画同一声不重复计错、只让调调再提示一次），`Home` 的模式卡文案改成「用手指把音高的走向画出来 / 10 题 · 画调型」，README 与需求文档 5.1 同步。**计分、连击、线索、星级、自适应、存储结构全部没动**——画出来的那一声就是 `chosenTone`，`errorType` 与混淆对算法照旧。基线 41 文件 / 345 测试。
+
+**2026-11-08 答题关卡视觉游戏化（为参赛观感）**：三关答题页原本是「白底卡片 + 一列表单」的问卷观感，本轮改成关卡化外观，**不动判定、积分、连击、线索等任何逻辑**。新增两个样式层（都不再往 599 行的 `play.css` 上堆）：`src/styles/play-game.css`（393 行：关卡网格背景、开场横幅「关卡名 + 开始侦查」1.5 秒淡出、HUD 关卡节点轨道、★ 本局得分币、监听舱、道具化底栏）与 `src/styles/play-cards.css`（284 行：声调符卡、词关/拼写关卡牌、答对星爆），在 `index.css` 里排在 `shared.css` 之后。组件侧：`ListenZone` 加播放律动（外圈波纹 + 声波柱，1100ms 自动收，`is-playing`）；`PlayChrome` 新增可选 `score`（默认 0）与关卡节点轨道（每题一格，`is-done` / `is-current`）以及开场横幅；`ToneRound` 四张卡改为「声调符号徽章 + 第 N 声 + 大号名称」，答对时卡片内爆 6 点星屑，普通/困难档不再用与声调无关的装饰柱；`tone.ts` 新增 `TONE_SYMBOLS`（ˉ ˊ ˇ ˋ）。基线 40 文件 / 328 测试（`npm test` 默认并行时 `App.test.tsx` 的 7 个用例会因 Node 26 全局 `localStorage` 覆盖 jsdom 而失败，属 §10 记录的环境问题，加 `NODE_OPTIONS=--localstorage-file=<临时文件>` 后 40/328 全绿）。
 
 **2026-11-06 新增「声调冒险」横版闯关（走 Phaser 轻量方案，非 Cocos 引擎）**：`npm i phaser`（装到 4.2.1，纯 ESM、自带 TS 类型、不动 Vite/测试工具链），`src/game/adventure.ts` 纯逻辑层（检查点状态机 + 血量 + 结算，TDD 10 用例全绿），`src/screens/adventure/` 下 `Adventure.tsx`（React 封装，动态 `import('phaser')` 懒加载，Phaser 被拆成独立 chunk 约 381 kB gzip，主 index JS 仍 251 kB）+ `AdventureScene.ts`（走廊 + 3 扇音叉门 + 角色跑动 + 门闪烁 + 血量显示）。首页新增第 4 张模式卡「声调冒险」（入口），答题交互走 DOM 声调卡（复用现有 `.tone-card`），结算复用现有 `Result` 与 `Progress` 写入链路；旧三关与全部原有测试未动。**同日由 A 版（跑图 + 门）升级为 B 版（物理平台）**：新增 `src/game/platform.ts`（关卡数据 `TONE_LEVEL` + `PlatformRun` 状态机 + 金币/踩怪/扣血/门开关/旗帜通关纯函数 + `gateToneQuestion`，16 用例全绿，碰撞用现成 `rectsOverlap`）；`src/screens/adventure/` 下删旧 `AdventureScene.ts`、新增 `PlatformerScene.ts`（Phaser **纯渲染**，玩家走**手动 AABB 物理**——重力 + 平台碰撞 + 掉坑重生，金币/巡逻小怪/音叉门/终点旗用 `rectsOverlap` 检测），`Adventure.tsx` 改接键盘 ←→/AD + 空格跳、移动端虚拟按键、进门弹答题叠层（答对开门/答错扣血）；首页入口卡文案改「跳跃踩怪、收集金币、听音开门、冲过旗帜」。当前基线 **38 个测试文件、307 个测试全通过**；平台物理运行时与真实画面**已部分验收**（2026-11-07 headless 实跑：渲染、移动、跳跃、门答题、开门、掉坑重生；完整通关仍靠人工）。
 
@@ -35,13 +55,13 @@
 
 每题积分已接入：首答正确 10 分，经过提示、重试或超时后答对 5 分，公布答案 0 分；结算页显示本局得分，首页"我的侦查记录"新增累计积分并随 localStorage 持久化。星级仍按首答正确率计算，积分不改变案件解锁难度。
 
-侦探等级按已获得徽章数升级（见习→正式→资深→金牌），首页显示当前等级、升级还差几枚徽章，调调会戴上对应帽子；全部为本地进度，不涉及付费。
+侦探等级按已获得徽章数升级（见习→正式→资深→金牌），首页显示当前等级、升级还差几枚徽章，调调会戴上对应帽子；帽子之外另有眼镜与放大镜两个装备槽位（见 §5.4），由连签、完美侦查、破获案件数、徽章数解锁；全部为本地进度，不涉及付费。
 
 NPC 气泡出现后会用 `speechSynthesis` 朗读调调的台词，与题目音频互斥：开始播放题目时会取消 NPC 语音，NPC 说话时也会停掉题目音频；本地兜底气泡不朗读。
 
 2026-11-05 已补齐断点可视化验收：用同源临时页面把生产构建嵌进固定 350 / 375 / 390 宽的 iframe，实拍首页（含案件地图与徽章墙）、三关、结算页与家长报告共 12 张，存于 [docs/screenshots/2026-11-05/](docs/screenshots/2026-11-05/)；三档宽度下均无横向溢出，底部主按钮完整落在 667 高视口内。截图来自 iframe 尺寸模拟（DPR 1.25），不是真机。
 
-Vitest 已接入，31 个测试文件、239 个测试覆盖标调、音节数据、词语数据与逐音节覆盖、单字兜底表与录音选字、录音清单、拼写、案件定义/出题池/解锁、案件徽章与旧存档回填、自适应、难度规则、掌握升级、侦探等级、报告、存储（含案件星级与积分）、积分规则、三关交互（含 10 秒窗口、重听限制、连击与每题积分）、App 流转（含案件徽章发放/不达标不发放）、首页（含徽章分组与剪影）、家长门禁、结算页、NPC 服务与服务端 HTTP 边界、NPC 语音调度、录音播放、合成兜底用字与清单缺失降级、离线注册与 Service Worker 缓存策略，全部通过；期间修复了词语关答错后错字块不显示的问题。
+Vitest 已接入，当前基线 **46 个测试文件、413 个测试**（2026-11-09 实测全绿），覆盖标调、音节数据、词语数据与逐音节覆盖、单字兜底表与录音选字、录音清单、拼写、案件定义/出题池/解锁、案件故事（报案单/嫌疑人/线索/结案文案）、今日悬案按日期轮换、调型涂鸦判定、自适应、难度规则、掌握升级、侦探等级、报告、存储（含案件星级、积分、连签、完美侦查、已装备）、连签与装备解锁规则、装备面板、徽章、三关交互（含 10 秒窗口、重听限制、连击与每题积分、线索点）、报案单页与结案指认组件、App 流转（含案件徽章发放/不达标不发放、结算页庆祝新解锁装备、换装写回、进出小游戏原型不碰存档）、首页（含徽章分组与剪影、连签药丸、按装备渲染、小游戏入口卡）、家长门禁、结算页（含连签与新装备文案）、打地鼠原型的假数据层与页面交互（出题/计分/评级/敲中/敲错/逃跑/收工/重开）、NPC 服务与服务端 HTTP 边界、NPC 语音调度、录音播放、合成兜底用字与清单缺失降级、离线注册与 Service Worker 缓存策略，全部通过；期间修复了词语关答错后错字块不显示的问题。
 
 真实录音已生成并接管题目播放：`scripts/generate_audio.py` 用 edge-tts（`zh-CN-XiaoxiaoNeural`）产出 1970 条 mp3（770 个词 + 1200 个可读单音节），`manifest.json` 与磁盘一致；2026-11-05 在生产构建（4371 端口）逐个 `fetch` 全部 1970 条，均为 `200 audio/mpeg`，`/audio/manifest.json` 返回 `Cache-Control: no-cache`，三关实播 mp3，语音合成只剩 NPC 台词与 408 个没有录音的带调组合。两轮 F0 质检把 30 个被合成器读错调的多音字换成单音字重录，并把 4 个无字可用的声调退回语音合成；剩余 59 个可疑轮廓文件已确认无法靠换字修复，需人工复听。2026-11-06 已把复听做成可操作的清单页 [docs/audio-review.html](docs/audio-review.html)（逐组连听四声、显示脚本实测值与可疑原因、可标保留/重录并导出清单），**当天已由用户完成 59 条判定：32 条需重录、27 条保留、0 条待判定**，需重录清单入库在 [scripts/audio-retake.txt](scripts/audio-retake.txt)；导出的"需重录"清单可直接喂给 `python scripts/generate_audio.py --only scripts/audio-retake.txt` 定向重录（2026-11-06 补）。但 2026-11-06 复听后又实测了一轮：同一批文件用 `-20%` / `+20%` 语速重合成，一声的下降斜率没有变好（如 `w_o_1` −5.09 → −5.31 / −5.75），换音色和换同音字此前已确认无效，所以**定向重录只能修"读错调"，修不了这 32 条的轮廓**；真人发音替换那 32 个 mp3 才是有效路径，见第 10 节第 49 条。2026-11-06 用户仍按流程把 32 条按重录清单删除，并跑 `npm run audio:plan && npm run audio:gen`：32 条已用 edge-tts 重新合成，`public/audio` 回到 1970 条、`manifest.json` 与磁盘一致（`server/audio-manifest.test.js` 通过），但按 §10.49 轮廓与听感不变，等价的真人替换（§9 P0 选项①）尚未发生。当前**没有**用真实 Key 联调模型、**没有**实际部署上线；小红书参赛帖发布与官网提交是用户侧待办。
 
@@ -114,7 +134,7 @@ npm run dev
 自动化测试：
 
 ```bash
-npm test           # vitest run，当前 31 个文件 239 个测试
+npm test           # vitest run，当前 44 个文件 388 个测试（Node 26 需 NODE_OPTIONS=--localstorage-file=<临时文件>，见 §10.51）
 npm run test:watch
 ```
 
@@ -198,12 +218,16 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | [src/data/word-seeds-expansion.ts](src/data/word-seeds-expansion.ts) | 为逐音节覆盖补充的词表；与核心词表合并后由 `words.ts` 构建 |
 | [src/game/tone.ts](src/game/tone.ts) | 标调规则、声调名称/描述、SVG 调型路径 |
 | [src/game/cases.ts](src/game/cases.ts) | 案件定义（主线 1–6 + 专项 A/B/C）、出题池、顺序解锁 |
+| [src/game/daily.ts](src/game/daily.ts) | 今日悬案：按 `YYYY-MM-DD` 在 9 个案件故事间轮换（纯日期逻辑，无随机） |
+| [src/game/case-stories.ts](src/game/case-stories.ts) | 9 个案件的报案单文本（报案人/案情/3 嫌疑人/真凶/线索/结案文案）与 `cluesEarned`、`clueProgress` 线索计数纯函数 |
+| [src/game/streak.ts](src/game/streak.ts) | 每日连签纯逻辑：`dayGap` 日差、`nextStreak` 打卡后连签、`currentStreak` 今天还有效吗、`streakTitle` 文案 |
+| [src/game/gear.ts](src/game/gear.ts) | 侦探装备定义（6 件、槽位、解锁条件 `requires(stats)`）、`unlockedGear`、`looksFor`、`gearLabel`；不依赖 `progress.ts` |
 | [src/game/difficulty.ts](src/game/difficulty.ts) | 三档答题节奏：语速、10 秒窗口、播放次数、是否显示调型曲线 |
 | [src/game/score.ts](src/game/score.ts) | 每题积分：首答 10 分、提示/重试/超时后答对 5 分、公布答案 0 分；`sumPoints` 汇总本局得分 |
 | [src/game/upgrade.ts](src/game/upgrade.ts) | 按当前档位近期首答正确率给出升档建议（只升不降） |
 | [src/game/level.ts](src/game/level.ts) | 侦探等级：按徽章数映射等级、帽子样式与下一级 |
 | [src/game/adaptive.ts](src/game/adaptive.ts) | 过滤、加权抽样、生成三类题目、30% 新题配额；`caseId` 存在时改用案件出题池 |
-| [src/game/progress.ts](src/game/progress.ts) | `Attempt` / `Progress` 类型、localStorage 读写、成就徽章与 9 枚案件徽章、徽章回填、每日完成、案件最佳星级、累计积分；`Attempt.difficulty` 为可选字段 |
+| [src/game/progress.ts](src/game/progress.ts) | `Attempt` / `Progress` 类型、localStorage 读写、成就徽章与 9 枚案件徽章、徽章回填、每日完成与连签 `dailyStreak`、`perfectRounds`、`gearStats` / `equipGear`、案件最佳星级、累计积分；`Attempt.difficulty` 为可选字段 |
 | [src/game/report.ts](src/game/report.ts) | 家长报告统计、星级阈值 |
 | [src/game/audio.ts](src/game/audio.ts) | 音频清单优先、`speechSynthesis` 兜底、Web Audio 音效/调型提示音；`speakNpc` 朗读 NPC 台词并与题目音频互斥 |
 | [src/game/offline.ts](src/game/offline.ts) | 生产构建注册 `sw.js`；非生产、不支持或注册失败时静默跳过 |
@@ -212,7 +236,9 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | [src/game/npc.ts](src/game/npc.ts) | 本地提示模板、`askNpc` 请求与超时回退 |
 | [src/game/round.ts](src/game/round.ts) | `RoundSummary` / `QuestionResult` 类型 |
 | [src/game/spell.ts](src/game/spell.ts) | 拼写题纯逻辑：空选择、正确答案、完整性、拼合、判定、错误类型 |
-| [src/screens/Home.tsx](src/screens/Home.tsx) | 首页、案件地图、覆盖展示、范围筛选、三种模式、每日、记录、徽章 |
+| [src/game/mole.ts](src/game/mole.ts) | **打地鼠原型的假数据层**：写死 12 个基本音节、`pickMoleTurn`（3 张同音节异调牌 + 随机洞号）、`moleScore`、`moleVerdict`；不读自适应、不写进度，用户确认后替换 |
+| [src/screens/Home.tsx](src/screens/Home.tsx) | 首页、案件地图、覆盖展示、范围筛选、三种模式、每日悬案、连签药丸、记录与徽章、侦探装备 |
+| [src/screens/CaseBrief.tsx](src/screens/CaseBrief.tsx) | 报案单页：案情 + 3 名嫌疑人 + 「开始侦查」，由 `App.tsx` 在进入答题前插入 |
 | [src/components/CaseMap.tsx](src/components/CaseMap.tsx) | 案件地图卡片：锁定态、已得星级、题量、开始案件 |
 | [src/screens/Play.tsx](src/screens/Play.tsx) | 本局编排：生成题目、按模式分发到三个子关卡 |
 | [src/screens/play/ToneRound.tsx](src/screens/play/ToneRound.tsx) | 模式 1 单音节辨调的全部交互 |
@@ -225,19 +251,25 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | [src/screens/play/OptionGroup.tsx](src/screens/play/OptionGroup.tsx) | 拼写关卡的可选项分组 |
 | [src/screens/play/useNpc.ts](src/screens/play/useNpc.ts) | NPC 本地提示先回显、远程结果后替换 |
 | [src/screens/play/useCombo.ts](src/screens/play/useCombo.ts) | 首答连击计数、每 3 连触发欢呼、答错清零 |
-| [src/components/Mascot.tsx](src/components/Mascot.tsx) | 调调 SVG 表情与侦探帽（无/鸭舌帽/猎鹿帽/皇冠） |
+| [src/components/Mascot.tsx](src/components/Mascot.tsx) | 调调 SVG：表情、侦探帽（无/鸭舌帽/猎鹿帽/皇冠）与装备外观（`glasses` 圆框/方框/金框、`lens` 木柄/铜柄/星徽，未知值回退默认） |
+| [src/components/CaseClosing.tsx](src/components/CaseClosing.tsx) | 结算页结案卡：线索卡列表 + 指认嫌疑人（点错只标「已排除」，可继续选）+ 真凶文案 |
+| [src/components/Celebration.tsx](src/components/Celebration.tsx) | 全屏庆祝横幅（案件告破、悬案完成等一次性反馈） |
+| [src/components/GearPanel.tsx](src/components/GearPanel.tsx) | 侦探装备面板：目标进度行 + 眼镜/放大镜两个槽位，锁定项禁用并显示解锁条件 |
 | [src/screens/play/types.ts](src/screens/play/types.ts) | `RoundProps` / `Status` 共享类型 |
-| [src/screens/Result.tsx](src/screens/Result.tsx) | 结算页、星级、错题复盘 |
+| [src/screens/Result.tsx](src/screens/Result.tsx) | 结算页、星级、错题复盘、结案与指认、三星宝箱、连签提示、新装备奖励 |
 | [src/screens/Parent.tsx](src/screens/Parent.tsx) | 算术门禁、家长报告、重置进度 |
+| [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx) | 「声调打地鼠」试玩原型页：5 洞棋盘、冒头/逃跑/收工三态、HUD 与评级、再来一局；只调 `game/mole` 与 `game/audio`，不碰存档 |
 | [src/App.tsx](src/App.tsx) | 页面状态机、进度写入、徽章结算 |
 | [src/styles/index.css](src/styles/index.css) | 样式入口，按原层叠顺序导入下列模块 |
 | [src/styles/base.css](src/styles/base.css) | 变量、重置、`app-shell`、按钮基础 |
 | [src/styles/home.css](src/styles/home.css) | 首页与范围筛选 |
-| [src/styles/cases.css](src/styles/cases.css) | 案件地图卡片与 3 列网格 |
+| [src/styles/cases.css](src/styles/cases.css) | 案件地图卡片与 3 列网格、报案单页 |
 | [src/styles/play.css](src/styles/play.css) | 三关交互与答题卡 |
 | [src/styles/result.css](src/styles/result.css) | 结算页 |
 | [src/styles/parent.css](src/styles/parent.css) | 家长门禁与报告 |
 | [src/styles/shared.css](src/styles/shared.css) | 声调颜色、动画、减少动态偏好、断点 |
+| [src/styles/gear.css](src/styles/gear.css) | 连签药丸、侦探装备卡（锁定/已装备）、结算页连签与新装备奖励 |
+| [src/styles/minigame.css](src/styles/minigame.css) | 打地鼠原型：网格背景、洞口与土堆、地鼠牌冒出/命中/敲错动画、HUD、收工面板、原型说明框、380px 断点 |
 | [server/index.js](server/index.js) | 进程入口：读取 PORT/HOST 并监听 |
 | [server/app.js](server/app.js) | `createApp()`：静态服务、健康检查、限流、NPC 路由、SPA 回退 |
 | [server/npc.js](server/npc.js) | 模型代理、输入校验、输出归一化、缓存、503 兜底 |
@@ -298,8 +330,8 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
   2. 没有语音合成但有声调 → Web Audio 播放调型曲线。
 - 当前清单列出 **1970** 条录音：770 个词全覆盖 + 1200 个可读单音节；由 [scripts/generate_audio.py](scripts/generate_audio.py) 用 edge-tts `zh-CN-XiaoxiaoNeural` 生成，总大小约 24 MB，每条 11232 字节 / 1.87 秒。
 - 选字规则在 [audio-plan.ts](src/data/audio-plan.ts)：多音字改用首读音正确的单音字（30 条覆盖，如 `zang4 → 葬`、`zuan1 → 躜`、`zhang3 → 掌`、`gan1 → 柑`）；`AUDIO_SKIP` 里的 4 个声调（`dei:3`、`jue:3`、`li:1`、`ning:3`）找不到可用单音字，不生成录音，仍走语音合成，正式版需人工补录。`audio-plan.test.ts` 用 `pinyin-pro` 逐条校验选字首读音与目标音节一致，当前 1200 条选字全部是单音字（多音字 0 条）。
-- 语音合成兜底用字与录音用字同源：`playSyllable` 先取 `audioTextFor`，取不到才退回 `characterFor`，最后读带调拼音，避免兜底时又读成多音字的常用调。
-- 单音节汉字兜底是 1200 / 1608 有录音；其余 408 个带调组合没有录音（404 个大多是不存在的声调组合，如 `bán`、`fǒ`，加 4 个 `AUDIO_SKIP`），仍退回读汉字或带调拼音。
+- 语音合成兜底用字与录音用字同源：`playSyllable` 先取 `audioTextFor`，取不到才退回 `characterFor`；**只有拿到真实汉字时才交给 `speechSynthesis`**，没有汉字时不再读带调拼音串（浏览器会把 `"sě"`/`"zà"` 念成英文字母，2026-11-09 修复），而是回退到 Web Audio 调型提示音。
+- 单音节汉字兜底是 1200 / 1608 有录音；其余 408 个带调组合没有录音（404 个大多是不存在的声调组合，如 `bán`、`fǒ`，加 4 个 `AUDIO_SKIP`）。**有汉字**的退回读该汉字；**没有汉字**的（多为不存在的声调组合，如 `sě`/`zà`）退回播放调型提示音，不读拼音串。
 - 兜底表在 [single-char-fallbacks.ts](src/data/single-char-fallbacks.ts)，按基本音节记录 1–4 声的汉字；优先常用字与单音字，缺少时使用 GB2312 次常用字。`ti4` 按用户要求指定为"替"。
 - 播放不等待 `ended`，不阻塞答题；单听语速偏慢时靠 `playbackRate` 加速。
 - 质检：`npm run audio:check`（[scripts/check_tone_contours.py](scripts/check_tone_contours.py)）用 ffmpeg + 自相关 F0 提取每条录音的音高轨迹，按"一声平、二声升、三声最低、四声降"与同底音节两两比对。最后一轮覆盖 365 个底音，标出 58 项可疑、涉及 59 个文件，主要是个别一声收尾下降（`āi`、`wā`、`wāi`）和二声/三声起伏太浅（`lán/lǎn`、`yáng/yǎng`、`láng/lǎng`、`záo/zǎo`）。
@@ -321,7 +353,7 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | 词语辨调 | 8 组 | 2 | 每个音节一个声调按钮，含"轻"；全部选完统一判定 |
 | 听音拼写 | 8 | 3 | 声母/介母/韵母/声调；零声母有"无声母"卡；整体认读用整卡 |
 
-- 每日侦查：模式 1，5 题，`daily: true`；完成后当天禁用，重玩不重复计每日。
+- 今日悬案（原「每日侦查」）：模式 1，5 题，`daily: true` + `storyId`；题池取当天悬案对应的案件池，故事与线索走 `case-stories`，结算页做线索卡与指认；完成后当天禁用，重玩不重复计每日，且**不写 `caseStars`、不发案件徽章**。
 - 范围筛选：`all / simple / compound / nasal / triple / whole`，位于首页；词语关不受筛选影响。
 - 答题节奏（[difficulty.ts](src/game/difficulty.ts)）：
   - 轻松：0.9x、显示调型曲线、不限时、不限重听。
@@ -361,12 +393,16 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 
 ### 5.4 进度与徽章
 
-- localStorage key：`tone-detective-v1`（[progress.ts:26](src/game/progress.ts#L26)）。
-- `Progress`：`attempts`、`badges`、`dailyCount`、`lastDaily`、`caseStars`、`score`。
+- localStorage key：`tone-detective-v1`（[progress.ts:36](src/game/progress.ts#L36)）。
+- `Progress`：`attempts`、`badges`、`dailyCount`、`lastDaily`、`caseStars`、`score`、`dailyStreak`、`perfectRounds`、`equipped`。
+- 连签（`streak.ts`）：`markDailyDone` 用 `nextStreak(旧值, lastDaily, 今天)` 更新 `dailyStreak`——昨天签过则 +1，隔天没签回到 1，同一天重复打卡不再涨；展示用 `currentStreak` 判断"今天的连签还有效吗"（`lastDaily` 早于昨天记 0），所以断签后首页会说「今天还没出勤，来破一桩悬案」。
+- **装备解锁用的是 `Progress.dailyStreak` 原值**（`gearStats`），不是 `currentStreak`：断签会让连签回到 1，但已经拿到的装备不会因此变回锁定，已装备的 id 也不会在读档时被收回（`loadProgress` 只校验 id 是否存在且属于该槽位）。这是刻意的——只奖励不惩罚。
+- `perfectRounds`：`App.finish` 在本局"每题都首答正确"时 `addPerfectRound`；和 `badges.length`、`casesCleared`（`caseStars` 中 ≥1 星的案件数）一起作为 `gear.ts` 六件装备的门槛（连签 3 天 / 完美侦查 3 次 / 破获 3 案 / 集齐 10 枚徽章）。
+- `equipped` 为 `{ glasses, lens }`，默认圆框 + 木柄；`equipGear` 忽略未解锁与跨槽位的 id，因此 UI 点锁定卡片不会污染存档。
 - `score` 为累计积分，旧存档读取时默认 0，不需要升级 storage key；`addScore` 只接受正整数，非法值原样返回。
-- `Attempt` 关键字段见 [progress.ts:3](src/game/progress.ts#L3)：`level`、`syllableId`、`base`、`initial`、`final`、`tone`、`chosenTone`、`chosenInitial?`、`chosenFinal?`、`wordId?`、`correctFirstTry`、`hintUsed`。
+- `Attempt` 关键字段见 [progress.ts:7](src/game/progress.ts#L7)：`level`、`syllableId`、`base`、`initial`、`final`、`tone`、`chosenTone`、`chosenInitial?`、`chosenFinal?`、`wordId?`、`correctFirstTry`、`hintUsed`。
 - 最多保留 5000 条记录。
-- 徽章共 14 枚（[progress.ts:33](src/game/progress.ts#L33)）：
+- 徽章共 14 枚（[progress.ts:39](src/game/progress.ts#L39)）：
   - 成就徽章 5 枚：首次完成、单局三星、累计首答正确 10 题、每日完成 3 次、拼写首答正确 10 题。
   - 案件徽章 9 枚：每个案件一枚，id 为 `${caseId}_clear`，通关（至少 1 星）即发放；`loadProgress` 会按已有 `caseStars ≥ 1` 自动回填旧存档，不需要升级 storage key。
 - 数据损坏或隐私模式写入失败时静默降级，不阻塞游戏。
@@ -392,6 +428,8 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 - 题量：主线与专项 A/B 各 10 题、模式 1；专项 C 为 8 题、模式 3（拼写），对应"三拼在案件 6 后启用"。
 - 星级：与自由练习共用 `starsFor(rate)`；`Progress.caseStars` 记录历史最佳星级，0 星不写记录、不解锁下一案，也不发案件徽章。
 - 首页卡片为 3 列网格，锁定案件禁用并显示"未解锁"与侦探剪影（`.case-silhouette`），已解锁显示 ★/☆ 与题量；360px 下不产生横向滚动。
+- 案件叙事：点案件卡（或今日悬案 CTA）先进 [CaseBrief](src/screens/CaseBrief.tsx) 报案单，点「开始侦查」才开始出题；答完在结算页看线索卡并指认真凶（[CaseClosing](src/components/CaseClosing.tsx)）。线索数 = `cluesEarned(首答正确数, 题数, 线索总数)`：全对拿满，否则 `floor(正确数 × 总数 / 题数)` 且最多差一条；答题页页头的线索点在达到对应首答正确数时逐个点亮。
+- 指认错人只把该嫌疑人标成「已排除」并可继续选，没有失败结算；找齐全部线索用 `story.perfect` 文案，否则用 `story.solved`。
 - 首页徽章墙分为"侦查成就"5 枚与"案件徽章"9 枚两组，案件徽章以案件标题作为名称。
 - 自由练习的三种模式与范围筛选仍然保留，不受案件解锁限制；词语关不参与案件地图。
 
@@ -407,6 +445,12 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 - 离线时 NPC 请求自然失败，沿用既有 `npc.ts` 的本地提示兜底；练习记录仍写 localStorage。
 - 局限：首次必须联网打开一次；录音文件只有联网播放过才进缓存（2026-11-06 容器实测：SW 接管后播放过的 `sh_a_1.mp3` / `h_a_2.mp3` 确实进入缓存，停服后仍可取到 `audio/mpeg`；未缓存的录音离线取回 504，回退语音合成）；修改缓存策略要手动提升 `CACHE_NAME`；已废弃的哈希资源会留在缓存里，依赖浏览器配额回收。
 - 离线深链（`/parent` 这类）的回退只对 navigation 请求生效，用 `fetch()` 探会得到 504，见第 10 节第 46 条。
+
+### 5.8 小游戏试玩（原型，未接真实数据）
+
+- 入口：首页「今日」Tab，声调冒险卡下方的「小游戏试玩 / 原型 · 不存进度」→「声调打地鼠」；由 `App.tsx` 的 `minigame` 屏幕承载，返回即回首页。
+- 现状：**只有 UI 与假数据**。题库是 `src/game/mole.ts` 里写死的 12 个基本音节，按局内序号轮取；不走 `adaptive` 的筛选/错题加权，不写 `Progress`，不发徽章，不计连签，不影响案件解锁。页面底部有「这是原型」说明框写明这一点。
+- 待用户确认后要做的替换（见 §7.J 与 §9）：真实题库、按难度档调冒头时长与牌数、成绩写进侦探档案，并删掉假数据层与原型说明。
 
 ---
 
@@ -524,6 +568,99 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 - 离线缓存在**真机 airplane-mode**、iOS Safari / 微信内置浏览器、Service Worker 更新替换流程下的表现；本机已用"停掉服务端"的方式在容器构建中验证过重载、深链、答题、录音缓存命中与未命中回退（见 §7.A），但那不是设备断网，也不是 HTTPS。
 - 自动化测试缺口：真实语音、真机与部署后环境无法在本机自动验证；纯视觉断点仍依赖人工检查。
 
+### 7.E 今日悬案（2026-11-07，TDD）
+
+- 先写测试后实现，红灯确认过：`src/game/daily.test.ts`（7 个：同日稳定、次日顺延、9 天覆盖全部、跨月跨年、非法日期回退、故事与案件对齐）、`Home.test.tsx`（悬案卡片内容 + CTA 传 `storyId`）、`CaseBrief.test.tsx`（`storyId` 走今日悬案抬头）、`Result.test.tsx`（`结案 · 今日悬案` + 线索卡与嫌疑人）、`ToneRound.test.tsx`（`storyId` 也有线索点）、`App.test.tsx`（首页 → 报案单 → 5 题 → 结案 → 指认 → 回首页锁定，且 `caseStars` 仍为 `{}`）。
+- 实现：`src/game/daily.ts`（日期轮换）、`RoundConfig.storyId`（只挂故事不写星级）、`buildRound` 用 `caseId ?? storyId` 选池、`CaseBrief` / `Result` / `ToneRound` / `SpellRound` 用 `caseId ?? storyId` 解析故事与线索、`Home` 顶部 CTA 改走报案单并在「今日」Tab 增加悬案卡片、`cases.css` 增加 `.daily-case*` 样式。
+- 结果：`tsc --noEmit` 通过；`vitest run` 39 文件 / 322 测试，`--maxWorkers=1` 串行全绿（默认并行时 `Adventure.test.tsx` 有 1 条既有时间敏感用例偶发超时，见 §10.53）。
+- **浏览器实测（2026-11-07，生产构建 `.tmp-dist` + headless Edge + CDP）**：首页出现「今日悬案」卡片（案件 2 · 声母第一组、报案人、3 名嫌疑人）→ 点 CTA 进报案单（抬头「今日悬案 · 案件 2」，3 名嫌疑人）→ 5 题辨调（页头 4 个线索点）→ 结算页出现「结案 · 今日悬案」与线索卡 → 依次点嫌疑人直到「案件告破！」→ 回首页入口变「今日悬案已完成」且禁用、卡片角标「今日已完成」；`localStorage` 里 `dailyCount: 1`、`lastDaily: 2026-11-07`、`caseStars: {}`（**未**写案件星级）、`attempts: 5`；360px 宽度 `scrollWidth === innerWidth`。截图见 `.tmp-shots/`（临时目录，未入库）。
+- **2026-11-08 复验（本轮）**：`tsc --noEmit` 无错误；`npm run build` 因 §10.51 的删除守卫改走 `npx vite build --outDir .tmp-dist3`（20.31s，`index-Btwu_ERk.js` 259.58 kB / `index-C2VuZaf5.css` 35.00 kB，与 11-07 同哈希），随后把产物合并进 `dist` 并起 `PORT=4345 npm start`；`/api/health`、`/`、两个新 chunk、`/audio/manifest.json`、`/sw.js` 全部 200；`dist` 产物里 `MODELSCOPE` 命中 0、`VITE_API` 命中 0（只剩 `__vite__mapDeps` 这类运行时 helper），`/api/npc` 保留 2 处（前端同源请求，预期）。`vitest run` **默认并行 39 文件 / 322 测试全绿**（10.22s），11-07 记录的 `Adventure.test.tsx` 超时未复现。
+- **2026-11-08 浏览器复验（生产服务 4345 + headless Edge + CDP）**：首页悬案卡抬头自动变成「案件 3 · 声母第二组」（前一天是案件 2，日期轮换成立）→ 报案单「今日悬案 · 案件 3」+ 3 名嫌疑人 → 5 题（4 个线索点）→ 80% / 3 张线索卡 → 指认成立「案件告破！」→ 回首页入口禁用、角标「今日已完成」；`localStorage` 写入 `dailyCount: 1`、`lastDaily: 2026-11-08`、`caseStars: {}`、`attempts: 5`、`score: 45`；360px 无横向滚动；控制台 0 错误；`navigator.serviceWorker.getRegistrations()` 有 1 个、controller 状态 `activated`，缓存里有 1 条播放过的音频。
+- **未验证**：全对时的线索收集观感（headless 脚本按声调盲点，最好一轮 80%，4/4 线索的观感只在 11-07 那次见过）；真机与 375/390 断点的观感仍未用真机复核。
+
+### 7.F 答题关卡游戏化（2026-11-08，TDD + 生产构建实测）
+
+- **先红后绿的三组测试**（共 +6 用例，40 文件 / 328 测试）：
+  - `src/screens/play/ListenZone.test.tsx`（新文件，3 个）：点击播放后 `.listen-wrap` 加 `is-playing`、1200ms 后自动收；`disabled` 时不亮也不回调；`label` 仍作为可访问名（沿用 `getByRole('button', { name: '播放声音' })`）。
+  - `ToneRound.test.tsx` +2：`.score-chip` 从 `★0` 随答对变 `★10`；`.stage-node` 数量等于题量、任何时刻只有 1 个 `is-current`、答完一题后 `is-done` 变成 1。
+  - `src/game/tone.test.ts` +1：`TONE_SYMBOLS` 四声符号互不相同。
+- **实现**：`ListenZone`（`useState` + 1100ms `setTimeout`，卸载清理）、`PlayChrome`（`score` prop、节点轨道、`intro` 开场横幅 1500ms 后移除）、`ToneRound`（徽章改符号、去掉与声调无关的装饰柱）、`tone.ts`（`TONE_SYMBOLS`）、`WordRound` / `SpellRound`（把 `sumPoints(results)` 提到渲染期，作为 `score` 传给 HUD，`onFinish` 复用同一个值）。
+- **样式**：新增 `play-game.css`（393 行）与 `play-cards.css`（284 行），`index.css` 依次在 `shared.css` 之后 import；`play.css` 保持 599 行未动（贴 600 预警线，按规定不往上加）。声调卡改用 `--accent` / `--accent-soft` 两个变量驱动四色，状态类 `.is-wrong` / `.is-correct` 在新文件里重写并排在配色之后，避免特异性打架。
+- **实测（生产构建 + headless Edge + CDP，390×844 与 360×640）**：卡片/监听舱/HUD/开场横幅全部生效；开场横幅在 900ms 时仍是实色全屏（1.08s 后开始淡出，1.5s 移除）；答错两题再答对时 HUD 显示 `★5`、正确卡绿框 ✓、错卡红框 × 且变淡；360 宽 `scrollWidth === innerWidth === 360`，无横向滚动；词语关、拼写关、案件 1 三处均已截图核对。
+- **未验证**：真机上波纹/星爆/抖动的手感与性能；`prefers-reduced-motion: reduce` 下只能靠代码推断（动画全在 `no-preference` 媒体查询里，静态样式不受影响）；桌面端大屏下的观感只看了 390/360 两档。
+- **未做**：没有改成"拖拽卡片"或更换答题机制，本轮只是外观与反馈层；若评委仍觉得不够"游戏"，下一步应优先改玩法（例如把四选一改成声波打靶/音叉配对），而不是继续加装饰。
+
+### 7.G 调型涂鸦玩法（2026-11-09，TDD + 生产构建实测）
+
+- **先红后绿**：`src/game/trace.test.ts` 先写 15 个用例并跑红（模块不存在），实现后全绿。覆盖：四声标准曲线的形状（一声平、二声单调升、四声单调降、三声中间最低）与 0–1 满幅；`normalizeTrace` 拒绝误触/过短笔画、重采样 21 点、`x` 从 0 到 1、抖动不改变"平"；`matchTone` 把平线判一声、上升判二声、V 形判三声、下降判四声，手抖仍判对，样本不足返回 null，拟合越差 distance 越大。
+- **一次真失败**：V 形一开始被判成二声（纯 MAE 只看高度），改成"高度 4 成 + 方向 6 成"后通过——这条改动是测试逼出来的，不是为了好看。
+- **组件与测试**：`ToneTrace.tsx` 用 `pointerdown/move/up` 采点、`trail` ref 攒点、`setPointerCapture` 可选调用；`src/test/trace.ts` 提供 `installPointerEvent()` 与 `drawTone(container, tone)`，供 `ToneRound.test.tsx`（18 例）与 `App.test.tsx`（7 例）共用。`ToneRound.test.tsx` 删掉"禁用已选选项"（不再适用），新增"答错后可以重画""只点一下会提示太短""判定后显示四条参考曲线"。
+- **实测（生产构建 + headless Edge + CDP，390×844 / 360×640）**：
+  - 画一条上升线 → 判定二声、题对时 `is-correct is-locked`、答案条出 `+10 分`；
+  - 连画一/二/三声直到命中，答对时轨迹与答案曲线同色重合，其余三条参考线淡到 0.18；
+  - 三次画错后公布答案：孩子那一笔变灰（`#97a3ac`），标准调型彩色加粗；
+  - 只点一下不划：提示「太短啦」，不判错；
+  - 360 宽 `scrollWidth === innerWidth === 360`，画板 `flex: 1` 撑满剩余高度、最小 220px。
+  - 换题（点"下一题"）后画板必须回到空白：`.trace-line` 0 条、`.trace-verdict` 0 个、提示文案复原、得分与关卡节点保留（`ToneTrace` 带 `key={index}` 强制重挂载，见 §10 第 60 条）。
+- **踩过的坑**：① jsdom 没有 `PointerEvent`，`fireEvent.pointer*` 会退化成没有坐标的事件，判定永远失败——已抽成 `installPointerEvent()`；② 真机连续 `pointermove` 会被 React 合批，`up` 里读 state 闭包只拿到第一个点，必须用 ref 攒点；③ 轨迹渲染一度上下颠倒（SVG y 向下），判定逻辑对但画出来的线是反的。
+- **未验证**：真机上手指画线的跟手度与误触率、低端机 SVG 重绘性能、5–8 岁儿童实际能否画对（**这是本轮最大的产品风险，必须真人试玩**）。
+- **取舍**：普通/困难档不画参考曲线，孩子需要凭听觉记住走向，比四选一难，若试玩显示挫败感高，可考虑把参考曲线降级为"轻提示"而不是直接给出。
+
+---
+
+### 7.H 无汉字/无录音音节读成英文字母的修复（2026-11-09，TDD）
+
+- **现象**：用户反馈 `sě`（se 三声）、`zà`（za 四声）读音"读成英文字母"，应是"读汉语拼音"。
+- **根因**：这类"不存在的声调组合"（pinyin-pro 确认 `se3` / `za4` 无任何汉字可读；`se` 的汉字只有 `se4`，`za` 的汉字只有 `za1/2/3`，两者都**不在 1970 条录音里**）在 `src/game/audio.ts` 的 `playSyllable` 里走到 `audioTextFor ?? characterFor ?? syllable.pinyin` 的最后一支——把**带调拼音串**（`"sě"` / `"zà"`）丢给 `speechSynthesis`，浏览器逐字母念成英文，听感完全不是汉语拼音。
+- **修法（确定性，不依赖听感）**：`playSyllable` 只在拿到"真实汉字"（`audioTextFor` 或 `characterFor`）时才 `speechSynthesis`；否则传 `undefined`，让缺失/播放失败统一回退到 **Web Audio 调型提示音**（§4.5 兜底阶梯最后一级，已能"把声调讲清楚"）。改动集中在 `src/game/audio.ts`（新增私有 `playToneFallback`，`playFile` 形参 `fallbackText` 改 `speakText: string | undefined`，`playSyllable` 去掉 `?? syllable.pinyin`）。**没有为这些不存在的音节造录音**（造了也无真实音节可依，且会重蹈 §10.49"轮廓修不了"的坑）。
+- **TDD**：`src/game/audio-playback.test.ts` 新增 2 例——`s_e_3`（无字符 + 无录音）断言**不再**调用 `speak`；`s_e_4`（有字符"色" + 无录音）断言仍 `speak("色")`。先跑红（旧实现 `speak` 收到 `"sě"`），改完转绿。
+- **验证**：`audio-playback` / `audio-plan` / `trace` 三套 25 用例全绿；`audio.ts` 与测试文件 `tsc --noEmit` 无错；`vite build`（`--outDir .tmp-dist-audio`，80 模块）exit 0，临时产物已删。
+- **未验证 / 风险**：真机上"调型提示音"是否够孩子听清那一声（§4.5 既有兜底，未真机试听）；全量 `vitest run` 当前有 6 个失败（`Home` / `Result` 的 streak/gear 用例），属**既有 gear/streak/daily 未提交 WIP**（`src/game/gear.ts` / `streak.ts` / `daily.ts` / `progress.ts` 新增 `equipped`/`perfectRounds`/`dailyStreak` 字段，旧测试夹具未同步），与本次音频改动**无关**（隔离运行同样红、且这些测试不引用本次改动的任何函数），未列入本次交付。**（2026-11-09 状态更新：这 6 例已随 §7.I 的目标与收集系统写完并转绿，当前全量 44 文件 / 388 测试全绿。）**
+
+---
+
+### 7.I 游戏性加强第一批：剧情线索 + 反馈爽感 + 目标收集（2026-11-09，TDD + 生产构建实测）
+
+- **先红后绿**（本轮新增/改动的测试都先观察到失败再实现）：
+  - `src/game/case-stories.test.ts`（8 例）：9 个案件都有报案单、3 名不重复嫌疑人、`culprit` 落在 0–2、至少 4 条线索；`cluesEarned` 的 0/满对/中间档与非法值回退；`clueProgress('case1', 3, 10)` = `{found:1,total:4}`，未知案件返回 null。
+  - `src/screens/CaseBrief.test.tsx`（4 例）与 `src/components/CaseClosing.test.tsx`（4 例）：报案单渲染案情与 3 名嫌疑人、无故事时不渲染、点「开始侦查」回传同一个 `RoundConfig`；结案卡线索卡数量、未找到线索的文案、指认错人只「已排除」并可再选、指认成功出庆祝与真凶文案。
+  - `src/screens/play/ToneRound.test.tsx` 新增线索点 2 例：案件局有 4 个点、首答正确 3 题时点亮数与 `线索 1 / 4` 文案一致、只有最新一颗带 `is-new`；非案件局不渲染线索轨道。
+  - `src/game/streak.test.ts`（8 例）：日差计算非法日期返回 null、连签 +1、断签回 1、同日重复不再涨、`currentStreak` 过期记 0、文案。
+  - `src/game/gear.test.ts`（6 例）：6 件装备两槽位、默认装备存在、`unlockedGear` 门槛、`looksFor` 未知 id 回退、`gearLabel` 未知返回空串。
+  - `src/game/progress.test.ts` 新增 `streak and gear goals`（8 例，用 `vi.setSystemTime` 固定"今天"）：连签延续/重置/同日重复、`addPerfectRound`、`gearStats` 四项统计、`equipGear` 拦未解锁与跨槽位 id、三个新字段读写往返、旧存档补默认值 + 未知 `equipped` id 回退。
+  - `src/components/GearPanel.test.tsx`（4 例）、`src/components/Mascot.test.tsx`（+2 例：按 look 渲染、未知 look 回退圆框+木柄）、`src/screens/Home.test.tsx`（+4 例：连签药丸、过期连签显示提醒、英雄区调调戴装备、"我的"Tab 装备列表与点击）、`src/screens/Result.test.tsx`（+5 例：连签文案、0 天不提、新装备奖励、无解锁不显示、结算页调调戴装备）、`src/App.test.tsx`（+3 例：首局连签与完美计数、跨天连签并在结算页庆祝新解锁、从"我的"Tab 换装并写回 localStorage）。
+  - 测试夹具统一改用新导出的 `emptyProgress()`，避免每个屏幕测试各抄一份 `Progress` 字面量。
+- **基线**：`tsc --noEmit` 无错；`vitest run` **44 文件 / 388 测试全绿**（`NODE_OPTIONS=--localstorage-file=<临时文件>`，见 §10.51 与 AGENTS §4 的 Node 26 说明）；`npm run build` 通过，81 模块，`index-*.js` 270.23 kB（gzip 98.02 kB）。**§7.H 末条提到的"6 个 streak/gear 失败"就是本轮尚未写完的夹具，现已全部转绿。**
+- **生产构建实测（`PORT=4344 npm start` + Browser Connector，视口 888×858）**：
+  - 首页 hero 显示「连签 3 天」药丸（`is-live`），断签存档（`lastDaily` 早于昨天）显示「今天还没出勤，来破一桩悬案」；
+  - 「我的」Tab 装备区：目标行「连签 5 天 · 完美侦查 4 次 · 破获 3 个案件 · 徽章 5 枚」，6 张卡中已装备的两张 `is-equipped` 且禁用、未满足条件的显示 `?` 与「解锁：集齐 10 枚徽章」并禁用；点「金框眼镜」后 `localStorage.equipped.glasses = glasses_gold`，英雄区调调的 `data-glasses` 同步变 `gold`；
+  - 完整跑一遍今日悬案（报案单 → 5 题画调型 → 结算）：结算页出现「今日悬案已完成」「连签 3 天，明天继续保持」「新装备到手 ★ 方框眼镜」与结案线索卡（2 条找到、2 条「线索未找到」），存档写入 `dailyStreak: 3 / lastDaily: 今天 / dailyCount: 3 / perfectRounds: 2 / badges +daily_3`，返回首页后 CTA 变「今日悬案已完成」且禁用；
+  - 360px 宽度（临时把 `.app-shell` 限宽，测完移除）：`.gear-row` 322px，逐一检查壳内元素 `scrollWidth <= clientWidth`，无横向溢出。
+- **只奖励不惩罚的具体落点**：指认错人只标「已排除」可继续选；`loadProgress` 不因门槛回落收回已装备（只校验 id 是否属于该槽位）；`equipGear` 忽略未解锁 id 而不是报错；装备面板对锁定项用 `disabled` + 解锁条件文案，不做任何倒计时惩罚。
+- **未验证**：本轮拿不到可视截图表面（in-app browser 未提供可见 viewport，`take_screenshot` 直接报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`），所以装备卡、线索卡、报案单的**实际观感、配色与间距只经 DOM 结构 + 计算样式核对**；真机手指画线、录音听感、低端机动画性能仍未验证（沿用 §7.G 的风险条目）。
+- **分层自检**：新增依赖方向只有 `progress.ts → gear.ts / streak.ts`、`screens → components/game`、`App → screens/game`；`gear.ts` 与 `streak.ts` 都是叶子纯模块，`Mascot` 不 import `gear.ts`（look 字符串由上层传入），没有新循环依赖。
+
+---
+
+### 7.J 游戏性加强第四项：「声调打地鼠」可点 UI 原型（2026-11-09，UI 先行 + 假数据层 TDD）
+
+- **性质**：这是**原型**，不是成品玩法。按 AGENTS.md §5，先让用户点得到、看得懂，**用户确认交互与观感之后**才实现真实题库与进度写入。假数据只存在于 [src/game/mole.ts](src/game/mole.ts)（文件头写明"试玩原型的假数据层"与三个替换点：题库改 `game/adaptive`、结算写进度、节奏跟难度档），页面 [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx) 只通过该 service 与 `game/audio` 取数据，**不 import `progress`、不碰 localStorage**。
+- **玩法**：5 个洞口，每轮随机 3 个洞冒出地鼠牌（同一个基本音节的三个不同声调，如 `mā / má / mǎ`），播放目标那一声，孩子敲同调的牌；2600ms 没敲中就跑掉（不扣分、只断连对），600ms 后下一只；8 只一局。敲错只把那张牌变灰抖一下 + 提示"不是这一声，再听一次"，仍可继续敲对的牌。计分 `5 + min(连对, 5)`，收工按敲中率给「金牌/熟练/见习侦探」三档文案，可再来一局或返回首页。
+- **先红后绿**：
+  - `src/game/mole.test.ts`（14 例）：题库全部是合法基本音节且数量 ≥ 局数、目标必在 3 张牌里、`pinyin === markTone(base, tone)`、牌携带真实 `Syllable`（`BY_BASE` 取，不自己拼 id）、洞号不重复且落在 0–4、同音节一声一张、`rand` → 声调映射（0→1 / .25→2 / .5→3 / .99→4）、题库按 index 走并回绕、`moleScore` 的 0/1/4/20/-3/NaN、`moleVerdict` 三档与 `turns = 0` 兜底。**首轮红在 `card.syllable.id` 断言**：真实 id 是 `${initial}_${final}_${tone}` 而不是 `${base}_${tone}`，改为从 `BY_BASE` 取真实音节并断言 base/tone/pinyin。
+  - `src/screens/minigame/MoleRush.test.tsx`（8 例）：冒出 3 只且只播一次目标音、敲中加分并立刻进下一只、敲错只灰牌不扣分且仍可敲对、超时逃跑后下一只重新冒出、8 只全中出「收工！/金牌侦探/得分 65」且 `localStorage.length === 0`、8 只全跑掉出「见习侦探」并能再来一局、返回回调。**红过一次**：重开用例原来用一次 `tick(MOLE_UP_MS + MOLE_REST_MS)`，但 rest 定时器是在 effect 里、时钟推进结束后才挂上，所以只推动了逃跑没推动下一只；改成每轮 `tick(up)` + `tick(rest)` 两次 `act()`（测试夹具的时序问题，不是改断言迁就实现）。
+  - `src/screens/Home.test.tsx` +2 例（无 `onMinigame` 不渲染入口卡；有则文案含「声调打地鼠 / 试玩原型」并回调一次）、`src/App.test.tsx` +1 例（点入口进原型看到 5 个洞，点返回回到案件地图，`tone-detective-v1` 始终为 null）。
+- **基线**：`npm run build` 通过（`tsc --noEmit` + 83 模块，`index-*.js` 274.89 kB / gzip 99.83 kB，CSS 52.10 kB / gzip 10.43 kB）；`vitest run` **46 文件 / 413 测试全绿**（`NODE_OPTIONS=--localstorage-file=<临时文件>`，见 §10.51）。
+- **生产构建实测（`PORT=4344 npm start` + Browser Connector，主视口 888×858）**：
+  - 首页「今日」Tab 声调冒险下方出现「小游戏试玩 / 原型 · 不存进度」卡，点进原型：标题「声调打地鼠」带 `试玩原型 · 不存进度` 标签、`第 N / 8 只`、四项 HUD、题干「听一听，敲出 第 X 声 的那只地鼠」、5 个洞（3 张牌 + 2 个土堆）；
+  - 敲错 `mā`（目标三声）：该牌 `is-miss`、边框变灰 `rgb(139,152,163)`、`animation-name: mole-shake`、提示「不是这一声，再听一次。」，HUD 四项全 0（无惩罚）；接着敲对 `mǎ`：HUD 变「得分 5 / 连对 1 / 敲中 1 / 最长连对 1」、提示「敲中了！+5 分」、立刻进「第 2 / 8 只」并换成 `bā / bá / bà`；
+  - 不点任何牌、让 8 只全部跑掉：收工面板出「收工！/ 见习侦探 / 先听清声调再出手，下一只一定跑不掉。/ 敲中 0 / 8 只 · 得分 0 · 最长连对 0」+「再来一局 / 返回首页」；点再来一局比分归零、洞重新冒牌；点返回首页回到案件地图；
+  - **存档零写入**：进出原型与敲中敲错全程，`tone-detective-v1` 内容字节级不变（270 字符，`score: 200 / dailyStreak: 5` 等既有值原样）；控制台 0 条消息（无报错）；
+  - **窄屏**：用同源 360×740 iframe 载入生产构建（media query 真实生效）：`document.scrollWidth = 357 = innerWidth`，壳内元素逐个核对无横向溢出，`@max-width:380px` 生效（洞高 100、牌 66 高 / 23px、HUD 11px、gap 8），整屏高 737 < 740 不需要竖向滚动，返回按钮 63×41；收工面板两个按钮各 139×49 并排、底边 345。再把同一 iframe 改 375×667 与 390×844：均无溢出、整屏分别 664 / 841 高落在视口内。
+- **原型里已知的粗糙点（等用户确认后再打磨，不在本轮偷偷改逻辑）**：① 敲中后**立刻**换下一只，所以 `is-hit` 的绿色 bumps 动画在真实浏览器里看不到，敲中的确认只靠 HUD 与提示文案；② 提示文案会留到下一只（逃跑提示会出现在新题干下面）；③ 没有倒计时条，孩子看不到"这只还剩多久"；④ 洞口固定 3 列 5 洞，最后一行只有 2 个洞，视觉上偏空。
+- **未验证**：`take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，**没有截图级视觉验收**（观感/配色/间距只经 DOM + 计算样式核对）；真机手指敲击手感、录音与提示音的实际听感、低端机动画性能、以及"5–8 岁孩子觉不觉得好玩"都未验证——最后一条正是需要用户试玩回答的。
+- **分层自检**：新增依赖方向只有 `game/mole.ts → data/syllables + game/tone`（两者都是叶子）、`screens/minigame → components/Celebration + game/mole + game/audio`、`Home/App → screens/minigame`；`mole.ts` 不 import `progress`/`adaptive`/`screens`，无新循环依赖。新增文件行数：`mole.ts` 83、`MoleRush.tsx` 184、`minigame.css` 334，均远低于预警线。
+
 ---
 
 ## 8. 需求文档 vs 当前实现（重要）
@@ -546,13 +683,22 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | 真实录音音频 | 1970 条 edge-tts 录音覆盖全部 770 个词与 1200 个可读单音节；无录音的 408 个组合仍走语音合成 | 已完成（真机听感未验收） |
 | LLM 动态提示 | 代码已接入，但只用 mock 验证过 | 未联调 |
 | 案件地图、星级、徽章、每日侦查（MVP 列表） | 案件地图、星级、徽章（9 枚案件专属徽章 + 5 枚成就）、每日均有；未解锁案件显示剪影 | 已完成 |
-| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-06 实测最大为 `src/styles/home.css` 564 行、`src/styles/play.css` 508 行，全部低于 600 行预警线（AGENTS.md 第 3 节表里写的 556 行是 11-05 的快照，已略旧） | 达标 |
+| 每日侦查要有游戏性 | 已升级为「今日悬案」：报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
+| 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」可点原型：5 洞 3 牌、听一声敲同调、8 只一局、收工评级；题库是 `src/game/mole.ts` 里写死的假数据，不读自适应、不写进度、不发徽章、不计连签 | **原型待用户确认**（真实逻辑未做，见 §7.J） |
+| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-08 实测最大为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，新增的 `play-game.css` 393 行、`play-cards.css` 284 行 | 达标 |
 
 案件地图已补齐剪影与案件专属徽章，离线缓存已接入并完成停服重载验证，真实录音已生成并在浏览器中实际播放，比赛版的对齐重点转为：真实模型联调、魔搭实际上传、真机试听。词库已扩到 770 个常用词并做到 396 / 402 个基本音节各有至少 2 个词，剩余 6 个音节（`o / ei / eng / chua / nou / shei`）没有两个常用词，需在 README/参赛说明中如实说明。积分已接入，但评星仍按首答正确率而非积分；其余未对齐项还有"拖拽卡片"交互方式。不要声称"完全按需求文档完成"。
 
 ---
 
 ## 9. 下一步建议（按优先级）
+
+### 游戏性加强第二批（四项都已落地：前三项成品见 §7.I，第四项原型见 §7.J）
+
+- **第四项现在卡在用户侧，不是技术侧**：「声调打地鼠」原型已可点（首页「今日」Tab → 小游戏试玩），请用户实际玩一局并回答：① 2600ms 的冒头时长对 5–8 岁是太赶还是太松；② 3 张同音节不同声调的牌够不够干扰（要不要加到 4 张 / 混不同音节）；③ 敲中后立刻换下一只导致看不到绿色命中动画，要不要留 400ms 命中定格；④ 要不要倒计时条；⑤ 收工评级与"再来一局"够不够爽。**确认之后**才按 TDD 做真实实现：题库换 `game/adaptive`（走筛选与错题加权）、节奏按难度档（轻松/普通/困难）、成绩写进侦探档案（积分、徽章、是否计入每日），并把 `src/game/mole.ts` 的假数据层与页面里的「这是原型」说明一起删掉。
+- 另外两个候选小游戏（听音配对翻牌、限时声调接力）**没有做**，等打地鼠这一版被确认或否掉之后再决定要不要继续铺。
+- 已完成的三块仍有可见收尾项：词语辨调（`WordRound`）没有对应案件，因此拿不到线索点——若要让三个模式都吃到线索系统，得先决定"词关挂哪个案件"，属产品决策，不是纯技术活。
+- 视觉层本轮只做了 DOM 结构 + 计算样式 + 360/375/390px 溢出核对，**没有截图级验收**（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`）；下次能在有可见 viewport 的浏览器里跑时，优先复核报案单、线索卡、装备卡与打地鼠棋盘的实际观感。
 
 ### P0 用户侧，不能替用户做
 
@@ -580,6 +726,8 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 拆分工作（原 P1 第 1 项）已于 2026-11-05 完成：`Play.tsx` 拆为 `screens/play/` 下三个关卡与共享组件，`styles.css` 拆为 `styles/` 下六个模块；只移动代码，未改行为，构建与浏览器回归均通过。
 
 ### P2 打磨
+
+- 答题页（2026-11-08 外观 / 2026-11-09 玩法）：外观层已有网格背景、开场横幅、关卡节点轨道、★ 得分币、监听舱律动；机制层已把单音节辨调从四选一换成「调型涂鸦」。**下一步优先做真人试玩**：5–8 岁孩子能不能在普通档不看参考曲线的情况下画出走向，是本玩法的成败关键。若试玩受挫，按顺序考虑：① 普通档也显示淡参考曲线；② 判定前给一次"再听一遍"的缓冲；③ 退回到"四选一 + 画板二选一"的混合模式。词语辨调和听音拼写仍是点选，若要继续改机制，可参考同一思路（词关改成"给每个字画调型"）。
 
 - 词库覆盖已完成：770 个词，396 / 402 个基本音节各至少 2 个词；剩余 6 个例外音节不再继续硬凑。后续如需增加，优先补充生活主题和常用字，而不是继续堆生僻词。
 - 难度档位已完成语速、曲线、10 秒窗口、重听限制、掌握后升档提示与困难档易混声母干扰项。
@@ -649,6 +797,19 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 50. **判定清单文件可以直接喂给 `--only`，但里面不能出现别的 `.mp3` 名字**：`generate_audio.py` 的 `resolve_only()` 对输入统一用 `[\w.\-]+\.mp3` 正则扫文件名，不区分注释与列表，所以 `scripts/audio-retake.txt` 只写需重录那 32 条；把"保留"名单混进同一个文件会变成 59 条全被重录。命中 0 条时退出码 1 且不发起合成（实测），部分命中只打印 `skipped, not in plan` 后继续生成命中的那些（用打桩合成验证，未发起真实请求）。
 51. **本机 `npm run build` 会失败并留下半残的 `dist`**：IDE 的安全删除 shim 拦下 `emptyDir(dist/audio)`（1970 个文件 > 500 阈值），报 `SAFE_DELETE_BULK_CONFIRM_REQUIRED`；而它**已经先把 `dist/assets` 清空**，所以构建失败后 `npm start` 会 404 掉所有 JS/CSS。本机复现构建请用 `npx vite build --outDir .tmp-dist` + `Copy-Item -Recurse -Force .tmp-dist\* dist\`，再删临时目录（同样可能被批量删除守卫拦住，删不掉就留着并告知用户）。Docker / CI 没有这层 shim，`npm run build` 正常。
 52. **`dist` 里残留的旧 chunk 要手工清**：用"构建到临时目录再复制"的方式更新 `dist` 时，上一版的 `index-<hash>.js` / `PlatformerScene-<hash>.js` 不会被清掉（`index.html` 只引用新的），属于无害垃圾，但会让镜像体积变大；`npm run build` 正常时无此问题。
+53. **`Adventure.test.tsx` 的 1 秒 `waitFor` 在并行跑全量时会偶发超时**：2026-11-07 抽测中，`npm test`（默认并行）出现过 1 个失败——`hands the level data to the scene so PlatformerScene.init can read spawn` 等「加载闯关画布…」消失超时（动态 `import('phaser')` 在 CPU 争抢下超过 1 秒）；单独跑该文件 5 个用例全绿，`--maxWorkers=1` 串行全量也全绿。属既有测试的时间敏感问题，不是功能回归；要根治需要给这条 `waitFor` 调大 timeout 并单独提交。**2026-11-08 复跑默认并行 39/322 全绿**，说明它是偶发而非必然，别把它当成每次都要串行跑的借口。
+54. **今日悬案与案件地图共用故事，但结算口径不同**：`RoundConfig.storyId` 只决定「用哪个故事 + 用哪个出题池 + 显示线索」，`caseId` 才触发 `recordCaseStars` 与案件徽章。给今日悬案传 `caseId` 会让孩子用 5 题解锁案件并跳过前置案件，不要这么改；反过来给案件补 `storyId` 也不会写星级。
+
+55. **答题页样式分三层，import 顺序敏感**：`play.css`（基础布局，599 行，新代码不要再往上加）→ `play-game.css`（场景、开场横幅、HUD、监听舱、底栏）→ `play-cards.css`（声调符卡、词关/拼写关卡牌、卡片动效）。后两个在 `index.css` 里排在 `shared.css` 之后，靠顺序覆盖 `play.css` / `shared.css` 的同名规则（例如 `.tone-card.is-correct` 的配色与动画、`.bubble` 的字号）。把 import 调前会让 `.tone-card.tone-N` 的 `--accent` 盖掉 `.is-wrong` 的红色边框。
+56. **`PlayChrome` 的开场横幅是 1500ms 定时器**：进入关卡时 `intro=true`，1.5 秒后从 DOM 移除，`pointer-events: none` 所以不挡点击、也不影响 Testing Library 查找元素；配色动画在 1.08 秒后开始淡出（`banner-out`）。用 fake timers 的用例（10 秒作答窗口那条）会顺带把它推进到期，属预期，不要断言它一直存在。
+
+57. **jsdom 没有 PointerEvent，画板类交互必须补**：`fireEvent.pointerDown` 在 jsdom 里会退化成不带 `clientX/clientY` 的事件，采样点全是 NaN，判定永远失败而且测试会"看起来只差一点"。统一用 `src/test/trace.ts` 的 `installPointerEvent()`（继承 `MouseEvent` 的补丁），不要在每个测试里各写一份。
+58. **连续 `pointermove` 会被 React 合批**：真机上 `pointerdown` 后同步连发十几个 `pointermove`，`pointerup` 里读 `points` state 的闭包还停在初始值。`ToneTrace` 用 `trail` ref 攒点、`setPoints` 只负责渲染；新写手势组件时同样处理。
+59. **`.tone-card` 没有废弃**：单音节辨调改成了画板，但 `Adventure.tsx` 的开门答题界面仍在用 `.tone-card`（只用 `tone-num`）配 `.adventure-hud` / `.adv-gate-overlay`。不要顺手删 `play.css` 里的 `.tone-card` 基础样式。
+
+60. **`ToneTrace` 必须带 `key={index}`**：画笔轨迹和判定态都活在组件内部，`ToneRound` 换题只改 `index`，不带 key 会复用同一个实例，上一题的线会留在板上（2026-11-09 用户实测反馈）。新增任何"画/拖"类子组件都按这个处理，别用 `useEffect` 监听题目 id 手动清空。
+61. **`Adventure.test.tsx > hands the level data to the scene` 会偶发超时**：它等 Phaser 动态 `import()`，并行跑到满负载时偶尔超过默认 5s（2026-11-09 两次全量里挂了 1 次，单独跑与第二次全量均通过）。不是代码回归，重跑即可；如果反复出现，再考虑给该用例单独放宽 `timeout`。
+62. **全量 `vitest run` 有 6 个"streak/gear"失败是既有 WIP，别误判成回归**：`src/game/gear.ts` / `streak.ts` / `daily.ts` / `progress.ts`（含 `equipped` / `perfectRounds` / `dailyStreak` 字段）是**尚未提交**的进行中功能，其旧测试夹具（`adaptive.test.ts` / `upgrade.test.ts` / 各 Round 测试 / `Adventure` / `Home` / `Parent`）没同步新增字段，导致 `tsc --noEmit` 报 8 处 `TS2739`、`progress.test.ts` 约 14 个与 `Home` / `Result` 的 streak/gear 约 6 个用例红。这些失败**隔离运行同样红、且都不引用音频改动**（2026-11-09 修 `sě`/`zà` 时确认）。本仓库 git 已 `init` 且有大量未提交改动（`git status --short` 全目录 `M`/`??`），接手前先跑一次全量测试把这 6–14 个既有红灯记为基线，只对新功能负责；修 WIP 属另一任务，不要混进音频/标调修复里。
 
 ---
 
