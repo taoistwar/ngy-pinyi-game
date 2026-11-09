@@ -92,6 +92,25 @@ describe('triple syllable', () => {
       spellCorrect(selection({ initial: 'j', medial: 'u', final: 'a', tone: 1 }), target)
     ).toBe(false)
   })
+
+  it('reports medial as the first mismatching slot (priority initial > medial > tone > final)', () => {
+    // 介母错，其余对
+    expect(spellErrorType(selection({ initial: 'j', medial: 'u', final: 'a', tone: 1 }), target)).toBe(
+      'medial'
+    )
+    // 声母 + 介母都错 → 声母优先
+    expect(
+      spellErrorType(selection({ initial: 'q', medial: 'u', final: 'a', tone: 1 }), target)
+    ).toBe('initial')
+    // 介母 + 声调都错 → 介母优先于声调
+    expect(
+      spellErrorType(selection({ initial: 'j', medial: 'u', final: 'a', tone: 3 }), target)
+    ).toBe('medial')
+    // 只有声调错（介母对）→ 声调
+    expect(
+      spellErrorType(selection({ initial: 'j', medial: 'i', final: 'a', tone: 3 }), target)
+    ).toBe('tone')
+  })
 })
 
 describe('whole syllable', () => {

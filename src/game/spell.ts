@@ -61,6 +61,7 @@ export function spellErrorType(selection: SpellSelection, target: Syllable): Npc
     return selection.whole === target.base ? 'tone' : 'whole'
   }
   if (selection.initial !== target.initial) return 'initial'
+  if (target.triple && selection.medial !== target.medial) return 'medial'
   if (selection.tone !== target.tone) return 'tone'
   return 'final'
 }

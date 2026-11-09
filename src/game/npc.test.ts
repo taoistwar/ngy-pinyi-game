@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cheerReply, comboReply, encourageReply, localHint, type NpcErrorType } from './npc'
 
-const ERROR_TYPES: NpcErrorType[] = ['tone', 'initial', 'final', 'whole']
+const ERROR_TYPES: NpcErrorType[] = ['tone', 'initial', 'medial', 'final', 'whole']
 
 describe('localHint', () => {
   it('never names the target tone before hint level 3', () => {
@@ -27,13 +27,22 @@ describe('localHint', () => {
     expect(reply.highlight).toBe('tone_curve')
   })
 
-  it('uses a different route for initial, final and whole errors', () => {
+  it('uses a different route for initial, medial, final and whole errors', () => {
     const lines = ERROR_TYPES.map(
       (errorType) =>
         localHint({ questionId: 'ma_2', errorType, hintLevel: 1, tone: 2 }).line
     )
 
     expect(new Set(lines).size).toBe(ERROR_TYPES.length)
+  })
+
+  it('points at the middle slide for a medial error without naming the answer', () => {
+    for (const hintLevel of [0, 1, 2]) {
+      const reply = localHint({ questionId: 'jia_1', errorType: 'medial', hintLevel, tone: 1 })
+      expect(reply.line, `medial/${hintLevel}`).not.toContain('答案是')
+      expect(reply.emotion, `medial/${hintLevel}`).toBe('think')
+      expect(reply.highlight, `medial/${hintLevel}`).toBe('replay_button')
+    }
   })
 })
 

@@ -10,7 +10,7 @@ export type NpcReply = {
   highlight: NpcHighlight
 }
 
-export type NpcErrorType = 'tone' | 'initial' | 'final' | 'whole'
+export type NpcErrorType = 'tone' | 'initial' | 'medial' | 'final' | 'whole'
 
 export type NpcContext = {
   questionId: string
@@ -75,6 +75,15 @@ export function localHint(context: NpcContext): NpcReply {
     return {
       emotion: 'think',
       line: hintLevel >= 2 ? '先听第一个音，再把声母卡片放进去。' : '仔细听开头，是哪个声母？',
+      hintLevel,
+      highlight: 'replay_button'
+    }
+  }
+
+  if (errorType === 'medial') {
+    return {
+      emotion: 'think',
+      line: hintLevel >= 2 ? '听中间那段滑动音，是哪一撇？' : '注意声音中间的滑音部分。',
       hintLevel,
       highlight: 'replay_button'
     }

@@ -77,6 +77,22 @@ describe('context validation', () => {
 
     expect(res.statusCode).toBe(200)
   })
+
+  it.each([
+    ['tone', { ...CONTEXT, errorType: 'tone' }],
+    ['initial', { ...CONTEXT, errorType: 'initial' }],
+    ['medial', { ...CONTEXT, errorType: 'medial' }],
+    ['final', { ...CONTEXT, errorType: 'final' }],
+    ['whole', { ...CONTEXT, errorType: 'whole' }]
+  ])('accepts the %s error type in the whitelist', async (_label, body) => {
+    const handler = await loadHandler({ MODELSCOPE_API_KEY: 'test-key' })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(modelResponse(REPLY)))
+    const res = createRes()
+
+    await handler({ body }, res)
+
+    expect(res.statusCode).toBe(200)
+  })
 })
 
 describe('configuration', () => {

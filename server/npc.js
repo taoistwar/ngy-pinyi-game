@@ -16,7 +16,7 @@ const TONE_DESCRIPTIONS = {
   4: '四声往下降，像滑滑梯。'
 }
 
-const ERROR_TYPES = new Set(['tone', 'initial', 'final', 'whole'])
+const ERROR_TYPES = new Set(['tone', 'initial', 'medial', 'final', 'whole'])
 const EMOTIONS = new Set(['idle', 'listen', 'think', 'cheer', 'encourage', 'point'])
 const HIGHLIGHTS = new Set(['none', 'tone_curve', 'replay_button', 'confusion_pair'])
 
