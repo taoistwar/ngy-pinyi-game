@@ -19,7 +19,25 @@ export type Attempt = {
   difficulty?: Difficulty
   correctFirstTry: boolean
   hintUsed: boolean
+  /** 第几次才答对：1 首答、2/3 重答、4 全错被揭示。旧数据缺省 = 未知。 */
+  attemptsUsed?: 1 | 2 | 3 | 4
+  /** 孩子主动点了提示按钮（hintUsed 的新拆分子项）。 */
+  npcUsed?: boolean
+  /** 听音/答题超时（hintUsed 的新拆分子项）。 */
+  timedOut?: boolean
+  /** 三拼拼写题孩子选的介母；旧数据缺省 = undefined。 */
+  chosenMedial?: string
 }
+
+export type MasteryEntry = {
+  state: 'active' | 'learned'
+  /** 最近 3 个"该错项实际出到且首答对"的 sessionKey（升序去重）。 */
+  firstTrySessions: number[]
+  /** 最近一次产生该错项错误的 sessionKey。 */
+  lastErrorSession: number
+}
+
+export type MasteryState = Record<string, MasteryEntry>
 
 export type Progress = {
   attempts: Attempt[]
@@ -31,6 +49,10 @@ export type Progress = {
   dailyStreak: number
   perfectRounds: number
   equipped: Equipped
+  /** 已完成的 finish() 计数（任意局 = +1）。旧数据缺省 = 0。 */
+  sessions?: number
+  /** 个人错项状态（active/learned）。旧数据缺省 = {}。 */
+  mastery?: MasteryState
 }
 
 const STORAGE_KEY = 'tone-detective-v1'
@@ -81,8 +103,42 @@ export function emptyProgress(): Progress {
     score: 0,
     dailyStreak: 0,
     perfectRounds: 0,
-    equipped: { ...DEFAULT_EQUIPPED }
+    equipped: { ...DEFAULT_EQUIPPED },
+    sessions: 0,
+    mastery: {}
   }
+}
+
+function readMastery(value: unknown): MasteryState {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const next: MasteryState = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
+    const entry = raw as Record<string, unknown>
+    if (entry.state !== 'active' && entry.state !== 'learned') continue
+    if (
+      !Array.isArray(entry.firstTrySessions) ||
+      !entry.firstTrySessions.every((item): item is number => typeof item === 'number')
+    ) {
+      continue
+    }
+    const sessions = entry.firstTrySessions as number[]
+    let ascending = true
+    for (let i = 1; i < sessions.length; i += 1) {
+      if (sessions[i] <= sessions[i - 1]) {
+        ascending = false
+        break
+      }
+    }
+    if (!ascending) continue
+    if (typeof entry.lastErrorSession !== 'number') continue
+    next[key] = {
+      state: entry.state,
+      firstTrySessions: sessions.slice(-3),
+      lastErrorSession: entry.lastErrorSession
+    }
+  }
+  return next
 }
 
 function readCount(value: unknown): number {
@@ -135,7 +191,9 @@ export function loadProgress(): Progress {
           : 0,
       dailyStreak: readCount(parsed.dailyStreak),
       perfectRounds: readCount(parsed.perfectRounds),
-      equipped: readEquipped(parsed.equipped)
+      equipped: readEquipped(parsed.equipped),
+      sessions: readCount(parsed.sessions),
+      mastery: readMastery(parsed.mastery)
     }
   } catch {
     return emptyProgress()
@@ -143,15 +201,47 @@ export function loadProgress(): Progress {
 }
 
 export function saveProgress(progress: Progress): void {
-  try {
-    const trimmed: Progress = {
-      ...progress,
-      attempts: progress.attempts.slice(-MAX_ATTEMPTS)
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed))
-  } catch {
-    // 隐私模式或存储已满时静默失败，游戏仍可继续
+  const write = (attempts: Attempt[]) => {
+    const payload: Progress = { ...progress, attempts: attempts.slice(-MAX_ATTEMPTS) }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   }
+
+  try {
+    write(progress.attempts)
+    return
+  } catch (error) {
+    if (!isQuotaError(error)) {
+      // 隐私模式等其它失败：静默，游戏仍可继续
+      return
+    }
+    // 配额写满（iOS Safari ~5MB 等）：主动降级——丢弃最旧的答题历史，
+    // 保留更贵的 mastery / sessions / equipped，避免静默丢错项状态。
+    console.warn('tone-detective: 存储配额不足，已裁剪答题历史以保留错项与装备状态')
+    const reduced = progress.attempts.slice(Math.floor(progress.attempts.length / 2))
+    try {
+      write(reduced)
+      return
+    } catch (second) {
+      if (isQuotaError(second)) {
+        try {
+          write([])
+        } catch {
+          // 仍失败则静默，游戏继续
+        }
+      }
+    }
+  }
+}
+
+function isQuotaError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+  )
+}
+
+export function bumpSession(progress: Progress): Progress {
+  return { ...progress, sessions: readCount(progress.sessions) + 1 }
 }
 
 export function appendAttempts(progress: Progress, attempts: Attempt[]): Progress {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Attempt } from './progress'
 import {
   BADGES,
+  bumpSession,
   CASE_BADGES,
   addBadges,
   addPerfectRound,
@@ -64,7 +65,21 @@ function empty() {
     score: 0,
     dailyStreak: 0,
     perfectRounds: 0,
-    equipped: { glasses: 'glasses_round', lens: 'lens_wood' }
+    equipped: { glasses: 'glasses_round', lens: 'lens_wood' },
+    sessions: 0,
+    mastery: {}
+  }
+}
+
+function attemptWith(index: number, extra: Partial<Attempt>): Attempt {
+  return { ...attempt(index), ...extra }
+}
+
+function masteryEntry(state: 'active' | 'learned') {
+  return {
+    state,
+    firstTrySessions: [],
+    lastErrorSession: 1
   }
 }
 
@@ -382,6 +397,128 @@ describe('resetProgress', () => {
     resetProgress()
 
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(loadProgress()).toEqual(empty())
+  })
+})
+
+describe('sessions and mastery (个人错项系统 schema)', () => {
+  it('emptyProgress defaults sessions to 0 and mastery to {}', () => {
+    const loaded = loadProgress()
+    expect(loaded.sessions).toBe(0)
+    expect(loaded.mastery).toEqual({})
+  })
+
+  it('readSessions falls back to 0 for missing or invalid values', () => {
+    for (const raw of [null, undefined, 'many', -3, 2.5, {}, [1]]) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...empty(), sessions: raw }))
+      expect(loadProgress().sessions).toBe(0)
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...empty(), sessions: 7 }))
+    expect(loadProgress().sessions).toBe(7)
+  })
+
+  it('readMastery normalizes a valid entry and drops corrupt ones', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...empty(),
+        mastery: {
+          ma_tone_2: masteryEntry('active'),
+          corrupt_state: { state: 'weird', firstTrySessions: [], lastErrorSession: 1 },
+          corrupt_sessions: {
+            state: 'learned',
+            firstTrySessions: [3, 1, 2], // 非升序 → 丢弃
+            lastErrorSession: 1
+          },
+          corrupt_number: {
+            state: 'active',
+            firstTrySessions: [1],
+            lastErrorSession: 'nope' // 非 number → 丢弃
+          }
+        }
+      })
+    )
+    expect(loadProgress().mastery).toEqual({
+      ma_tone_2: masteryEntry('active')
+    })
+  })
+
+  it('readMastery falls back to {} when the field is missing or not an object', () => {
+    for (const raw of [undefined, 'nope', null, []]) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...empty(), mastery: raw }))
+      expect(loadProgress().mastery).toEqual({})
+    }
+  })
+
+  it('bumpSession returns a new progress with sessions incremented by 1', () => {
+    expect(bumpSession(empty()).sessions).toBe(1)
+    expect(bumpSession({ ...empty(), sessions: 4 }).sessions).toBe(5)
+    const input = { ...empty(), sessions: 4 }
+    bumpSession(input)
+    expect(input.sessions).toBe(4) // 不可变
+  })
+
+  it('round-trips sessions and mastery through storage', () => {
+    const value = {
+      ...empty(),
+      sessions: 9,
+      mastery: { ba_tone_3: { state: 'learned' as const, firstTrySessions: [5, 6, 7], lastErrorSession: 4 } }
+    }
+    saveProgress(value)
+    expect(loadProgress().sessions).toBe(9)
+    expect(loadProgress().mastery).toEqual(value.mastery)
+  })
+})
+
+describe('saveProgress quota degradation (配额降级)', () => {
+  it('on QuotaExceeded, trims attempts to minimal and keeps mastery/sessions/equipped, warns', () => {
+    const progress = {
+      ...empty(),
+      sessions: 3,
+      attempts: Array.from({ length: 8 }, (_, i) => attemptWith(i + 1, {})),
+      mastery: { ma_tone_2: masteryEntry('active') }
+    }
+    // 第一次 setItem（带完整 8 条 attempts）抛 QuotaExceeded；裁剪后的后续写入成功
+    const successfulWrites: string[] = []
+    let quotaHits = 0
+    vi.spyOn(localStorage, 'setItem').mockImplementation((_key, value) => {
+      quotaHits += 1
+      if (quotaHits === 1) {
+        const err = new Error('quota')
+        ;(err as { name?: string }).name = 'QuotaExceededError'
+        throw err
+      }
+      successfulWrites.push(String(value))
+    })
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(() => saveProgress(progress)).not.toThrow()
+    expect(warnSpy).toHaveBeenCalled()
+    expect(successfulWrites.length).toBeGreaterThanOrEqual(1)
+
+    const stored = JSON.parse(successfulWrites[successfulWrites.length - 1])
+    expect(stored.sessions).toBe(3)
+    expect(stored.mastery).toEqual({ ma_tone_2: masteryEntry('active') })
+    expect(stored.equipped).toEqual(empty().equipped)
+    expect(Array.isArray(stored.attempts)).toBe(true)
+    expect(stored.attempts.length).toBeLessThan(progress.attempts.length)
+  })
+
+  it('still trims attempts to MAX_ATTEMPTS on a normal save', () => {
+    const attempts = Array.from({ length: 5001 }, (_, i) => attemptWith(i, {}))
+    saveProgress({ ...empty(), attempts })
+    expect(loadProgress().attempts).toHaveLength(5000)
+  })
+})
+
+describe('resetProgress clears mastery and sessions', () => {
+  it('drops the new fields alongside the rest of the save', () => {
+    saveProgress({
+      ...empty(),
+      sessions: 5,
+      mastery: { ma_tone_2: masteryEntry('active') }
+    })
+    resetProgress()
     expect(loadProgress()).toEqual(empty())
   })
 })
