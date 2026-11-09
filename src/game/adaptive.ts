@@ -1,17 +1,21 @@
-import {
-  BY_BASE,
-  FINAL_OPTIONS,
-  INITIAL_OPTIONS,
-  MEDIAL_OPTIONS,
-  SYLLABLES,
-  TRIPLE_FINAL_OPTIONS,
-  WHOLE_BASES,
-  type Syllable
-} from '../data/syllables'
+import { BY_BASE, SYLLABLES, type Syllable } from '../data/syllables'
 import { WORDS, type Word } from '../data/words'
 import { caseBases, type CaseId } from './cases'
 import type { Difficulty } from './difficulty'
 import type { Progress } from './progress'
+import {
+  shuffle,
+  spellOptionsFor,
+  toneOptionsFor,
+  type Question,
+  type SpellQuestion,
+  type ToneQuestion,
+  type WordQuestion
+} from './question-options'
+
+// 选项构造与 4 个 Question 类型已抽到纯叶子 `question-options.ts`；
+// 这里重新导出，保持 `ToneRound`/`SpellRound`/`MoleRush` 等现有 import 不变。
+export type { Question, SpellQuestion, ToneQuestion, WordQuestion }
 
 export type Mode = 1 | 2 | 3
 export type Filter = 'all' | 'simple' | 'compound' | 'nasal' | 'triple' | 'whole'
@@ -27,29 +31,6 @@ export type RoundConfig = {
   storyId?: CaseId
 }
 
-export type ToneQuestion = {
-  kind: 'tone'
-  target: Syllable
-  options: Syllable[]
-}
-
-export type WordQuestion = {
-  kind: 'word'
-  word: Word
-}
-
-export type SpellQuestion = {
-  kind: 'spell'
-  target: Syllable
-  wholeOptions?: string[]
-  initialOptions?: string[]
-  medialOptions?: string[]
-  finalOptions?: string[]
-  toneOptions?: number[]
-}
-
-export type Question = ToneQuestion | WordQuestion | SpellQuestion
-
 export const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'all', label: '全部' },
   { id: 'simple', label: '单韵母' },
@@ -61,15 +42,6 @@ export const FILTERS: Array<{ id: Filter; label: string }> = [
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
-}
-
-function shuffle<T>(items: T[]): T[] {
-  const copy = items.slice()
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy
 }
 
 function weightedPick<T>(items: T[], weights: number[]): T {
@@ -150,57 +122,13 @@ function pickTargetTone(base: string, progress: Progress): Syllable {
   return weightedPick(group, weights)
 }
 
-function pickOptions<T>(correct: T, pool: T[], count: number): T[] {
-  const options: T[] = [correct]
-  for (const candidate of shuffle(pool)) {
-    if (options.length >= count) break
-    if (!options.includes(candidate)) options.push(candidate)
-  }
-  return shuffle(options)
-}
-
 function buildToneQuestion(base: string, progress: Progress): ToneQuestion {
   const target = pickTargetTone(base, progress)
   return {
     kind: 'tone',
     target,
-    options: (BY_BASE.get(base) ?? [target]).slice().sort((a, b) => a.tone - b.tone)
+    options: toneOptionsFor(base, target)
   }
-}
-
-const CONFUSABLE_INITIALS: Record<string, string[]> = {
-  b: ['p'],
-  p: ['b'],
-  d: ['t'],
-  t: ['d'],
-  g: ['k'],
-  k: ['g'],
-  j: ['q'],
-  q: ['j'],
-  x: ['q'],
-  zh: ['z', 'ch'],
-  ch: ['c', 'zh'],
-  sh: ['s', 'ch'],
-  z: ['zh', 'c'],
-  c: ['z', 'ch'],
-  s: ['sh', 'z'],
-  n: ['l'],
-  l: ['n'],
-  f: ['h'],
-  h: ['f']
-}
-
-function hardInitialOptions(correct: string): string[] {
-  const options = [correct]
-  for (const item of shuffle(CONFUSABLE_INITIALS[correct] ?? [])) {
-    if (options.length >= 2) break
-    if (!options.includes(item)) options.push(item)
-  }
-  for (const item of shuffle(INITIAL_OPTIONS)) {
-    if (options.length >= 4) break
-    if (!options.includes(item)) options.push(item)
-  }
-  return shuffle(options)
 }
 
 export function buildSpellQuestion(
@@ -209,39 +137,10 @@ export function buildSpellQuestion(
   difficulty?: Difficulty
 ): SpellQuestion {
   const target = pickTargetTone(base, progress)
-
-  if (target.whole) {
-    return {
-      kind: 'spell',
-      target,
-      wholeOptions: pickOptions(target.base, WHOLE_BASES, 4),
-      toneOptions: [1, 2, 3, 4]
-    }
-  }
-
-  if (target.triple) {
-    return {
-      kind: 'spell',
-      target,
-      initialOptions:
-        difficulty === 'hard'
-          ? hardInitialOptions(target.initial)
-          : pickOptions(target.initial, INITIAL_OPTIONS, 4),
-      medialOptions: shuffle(MEDIAL_OPTIONS),
-      finalOptions: pickOptions(target.finalPart, TRIPLE_FINAL_OPTIONS, 4),
-      toneOptions: [1, 2, 3, 4]
-    }
-  }
-
   return {
     kind: 'spell',
     target,
-    initialOptions:
-      difficulty === 'hard'
-        ? hardInitialOptions(target.initial)
-        : pickOptions(target.initial, INITIAL_OPTIONS, 4),
-    finalOptions: pickOptions(target.final, FINAL_OPTIONS, 4),
-    toneOptions: [1, 2, 3, 4]
+    ...spellOptionsFor(target, difficulty)
   }
 }
 
