@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BY_BASE, type Syllable } from '../../data/syllables'
 import type { RoundConfig, SpellQuestion } from '../../game/adaptive'
-import type { Progress } from '../../game/progress'
+import { emptyProgress, type Progress } from '../../game/progress'
 import { localHint, comboReply } from '../../game/npc'
 import { playSuccess } from '../../game/audio'
 import { SpellRound } from './SpellRound'
@@ -40,14 +40,7 @@ vi.mock('../../game/npc', () => ({
 }))
 
 const CONFIG = { mode: 3 as const, count: 1, filter: 'all' as const }
-const PROGRESS: Progress = {
-  attempts: [],
-  badges: [],
-  dailyCount: 0,
-  lastDaily: null,
-  caseStars: {},
-  score: 0
-}
+const PROGRESS: Progress = emptyProgress()
 
 function syllable(base: string, tone: number): Syllable {
   const found = BY_BASE.get(base)?.find((item) => item.tone === tone)

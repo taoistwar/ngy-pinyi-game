@@ -5,20 +5,27 @@ import { Result } from './screens/Result'
 import { Parent } from './screens/Parent'
 import { CaseBrief } from './screens/CaseBrief'
 import { Adventure } from './screens/adventure/Adventure'
+import { MoleRush } from './screens/minigame/MoleRush'
 import type { RoundConfig } from './game/adaptive'
 import {
   addBadges,
+  addPerfectRound,
   addScore,
   appendAttempts,
   caseBadgeId,
+  equipGear,
+  gearStats,
   isDailyDone,
   loadProgress,
   markDailyDone,
   recordCaseStars,
   resetProgress,
   saveProgress,
+  todayKey,
   type Progress
 } from './game/progress'
+import { looksFor, unlockedGear, type GearSlot } from './game/gear'
+import { currentStreak } from './game/streak'
 import { starsFor } from './game/report'
 import type { RoundSummary } from './game/round'
 import { unlockAudio } from './game/audio'
@@ -28,7 +35,8 @@ type Screen =
   | { name: 'brief'; config: RoundConfig }
   | { name: 'play'; config: RoundConfig; roundId: number }
   | { name: 'adventure'; config: RoundConfig; roundId: number }
-  | { name: 'result'; summary: RoundSummary }
+  | { name: 'minigame'; config: RoundConfig; roundId: number }
+  | { name: 'result'; summary: RoundSummary; streak: number; newGear: string[] }
   | { name: 'parent' }
 
 export function App() {
@@ -52,7 +60,14 @@ export function App() {
     setScreen({ name: 'adventure', config, roundId: roundId.current })
   }
 
-  function finish(summary: RoundSummary) {
+  function startMinigame(config: RoundConfig) {
+    unlockAudio()
+    roundId.current += 1
+    setScreen({ name: 'minigame', config, roundId: roundId.current })
+  }
+
+  function record(summary: RoundSummary) {
+    const before = unlockedGear(gearStats(progress))
     let next = appendAttempts(progress, summary.attempts)
     next = addScore(next, summary.score)
 
@@ -65,8 +80,12 @@ export function App() {
       (attempt) => attempt.level === 3 && attempt.correctFirstTry
     ).length
     const correct = summary.results.filter((result) => result.correct).length
-    const rate = summary.results.length ? correct / summary.results.length : 0
+    const total = summary.results.length
+    const rate = total ? correct / total : 0
     const stars = starsFor(rate)
+    if (total > 0 && correct === total) {
+      next = addPerfectRound(next)
+    }
 
     if (summary.config.caseId) {
       next = recordCaseStars(next, summary.config.caseId, stars)
@@ -81,9 +100,30 @@ export function App() {
     if (spellCorrect >= 10) earned.push('spell_10')
     next = addBadges(next, earned)
 
+    const newGear = unlockedGear(gearStats(next)).filter((id) => !before.includes(id))
+    const streak = currentStreak(next.dailyStreak, next.lastDaily, todayKey())
+
+    return { next, streak, newGear }
+  }
+
+  function finish(summary: RoundSummary) {
+    const { next, streak, newGear } = record(summary)
     setProgress(next)
     saveProgress(next)
-    setScreen({ name: 'result', summary })
+    setScreen({ name: 'result', summary, streak, newGear })
+  }
+
+  // 小游戏自带收工面板，这里只写档案，不跳结算页。
+  function finishMinigame(summary: RoundSummary) {
+    const { next } = record(summary)
+    setProgress(next)
+    saveProgress(next)
+  }
+
+  function equip(slot: GearSlot, id: string) {
+    const next = equipGear(progress, slot, id)
+    setProgress(next)
+    saveProgress(next)
   }
 
   function reset() {
@@ -132,12 +172,32 @@ export function App() {
     )
   }
 
+  if (screen.name === 'minigame') {
+    return (
+      <div className="app-shell">
+        <MoleRush
+          key={screen.roundId}
+          config={screen.config}
+          progress={progress}
+          onExit={() => setScreen({ name: 'home' })}
+          onFinish={finishMinigame}
+          onReplay={() => startMinigame(screen.config)}
+        />
+      </div>
+    )
+  }
+
   if (screen.name === 'result') {
+    const gear = looksFor(progress.equipped)
     return (
       <div className="app-shell">
         <Result
           summary={screen.summary}
           totalScore={progress.score}
+          streak={screen.streak}
+          newGear={screen.newGear}
+          glasses={gear.glasses}
+          lens={gear.lens}
           onReplay={() => start({ ...screen.summary.config, daily: false })}
           onHome={() => setScreen({ name: 'home' })}
         />
@@ -164,7 +224,9 @@ export function App() {
         onStart={start}
         onCase={(config) => setScreen({ name: 'brief', config })}
         onParent={() => setScreen({ name: 'parent' })}
+        onEquip={equip}
         onAdventure={startAdventure}
+        onMinigame={startMinigame}
       />
     </div>
   )

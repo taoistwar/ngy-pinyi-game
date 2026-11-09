@@ -179,9 +179,19 @@ export function speakNpc(line: string): void {
   }
 }
 
+function playToneFallback(speakText: string | undefined, rate: number, tone?: number): void {
+  // 有可用汉字才用语音合成读汉字；没有汉字时不要再读带调拼音（浏览器会把
+  // "sě" / "zà" 这类读成英文字母），改为播放调型提示音，至少把声调讲清楚。
+  if (speakText) {
+    if ('speechSynthesis' in window) speak(speakText, rate)
+    return
+  }
+  if (tone) playToneContour(tone)
+}
+
 async function playFile(
   file: string,
-  fallbackText: string,
+  speakText: string | undefined,
   rate: number,
   tone?: number
 ): Promise<void> {
@@ -189,8 +199,7 @@ async function playFile(
   const files = await getManifest()
 
   if (!files.has(file)) {
-    if ('speechSynthesis' in window) speak(fallbackText, rate)
-    else if (tone) playToneContour(tone)
+    playToneFallback(speakText, rate, tone)
     return
   }
 
@@ -204,16 +213,17 @@ async function playFile(
     currentAudio = audio
     await audio.play()
   } catch {
-    speak(fallbackText, rate)
+    playToneFallback(speakText, rate, tone)
   }
 }
 
 export async function playSyllable(syllable: Syllable, rate = 1): Promise<void> {
-  const speech =
+  // 只有拿到一个真实汉字（录音用字或兜底汉字）时才交给语音合成；否则传 undefined，
+  // 让缺失/播放失败时回退到调型提示音，而不是把带调拼音读成英文字母。
+  const speakText =
     audioTextFor(syllable.base, syllable.tone) ??
-    characterFor(syllable.base, syllable.tone) ??
-    syllable.pinyin
-  await playFile(`${syllable.id}.mp3`, speech, rate, syllable.tone)
+    characterFor(syllable.base, syllable.tone)
+  await playFile(`${syllable.id}.mp3`, speakText, rate, syllable.tone)
 }
 
 export async function playWord(word: Word, rate = 0.9): Promise<void> {

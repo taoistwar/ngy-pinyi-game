@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Progress } from '../game/progress'
-import { BADGES, todayKey } from '../game/progress'
+import { BADGES, emptyProgress, todayKey } from '../game/progress'
+import { dailyCase, dailyCaseId } from '../game/daily'
+import { MOLE_TURNS } from '../game/mole'
 import { Home } from './Home'
 
 function attempt(ts = Date.now(), correctFirstTry = true) {
@@ -22,31 +24,25 @@ function attempt(ts = Date.now(), correctFirstTry = true) {
 }
 
 function progress(overrides: Partial<Progress> = {}): Progress {
-  return {
-    attempts: [],
-    badges: [],
-    dailyCount: 0,
-    lastDaily: null,
-    caseStars: {},
-    score: 0,
-    ...overrides
-  }
+  return { ...emptyProgress(), ...overrides }
 }
 
 function renderHome(overrides: Partial<Parameters<typeof Home>[0]> = {}) {
   const onStart = vi.fn()
   const onCase = vi.fn()
   const onParent = vi.fn()
+  const onEquip = vi.fn()
   const utils = render(
     <Home
       progress={progress()}
       onStart={onStart}
       onCase={onCase}
       onParent={onParent}
+      onEquip={onEquip}
       {...overrides}
     />
   )
-  return { ...utils, onStart, onCase, onParent }
+  return { ...utils, onStart, onCase, onParent, onEquip }
 }
 
 async function tapTab(user: ReturnType<typeof userEvent.setup>, name: '今日' | '练习' | '我的') {
@@ -97,23 +93,38 @@ describe('Home tabs', () => {
 })
 
 describe('Home', () => {
-  it('shows full coverage on the practice tab and starts the daily round', async () => {
+  it('shows full coverage on the practice tab and opens the daily mystery report', async () => {
     const user = userEvent.setup()
-    const { onStart } = renderHome()
+    const { onCase, onStart } = renderHome()
 
     await tapTab(user, '练习')
     expect(screen.getByText('1608')).toBeTruthy()
     expect(screen.getByText('402')).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: '开始今日侦查' }))
+    await user.click(screen.getByRole('button', { name: '开始今日悬案' }))
 
-    expect(onStart).toHaveBeenCalledWith({
+    expect(onCase).toHaveBeenCalledWith({
       mode: 1,
       count: 5,
       filter: 'all',
       daily: true,
+      storyId: dailyCaseId(todayKey()),
       difficulty: 'normal'
     })
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('previews the daily mystery with its report and suspects', () => {
+    const today = dailyCase(todayKey())
+    renderHome()
+
+    expect(screen.getByText('今日悬案')).toBeTruthy()
+    expect(screen.getByText(`${today.def.code} · ${today.def.title}`)).toBeTruthy()
+    expect(screen.getByText(today.story.reporter)).toBeTruthy()
+    expect(screen.getByText(`「${today.story.reporterLine}」`)).toBeTruthy()
+    for (const suspect of today.story.suspects) {
+      expect(screen.getByText(suspect.name)).toBeTruthy()
+    }
   })
 
   it('carries the selected range into syllable modes but not the word mode', async () => {
@@ -149,7 +160,7 @@ describe('Home', () => {
 
   it('carries the selected difficulty into normal and daily rounds', async () => {
     const user = userEvent.setup()
-    const { onStart } = renderHome()
+    const { onStart, onCase } = renderHome()
 
     await tapTab(user, '练习')
     await user.click(screen.getByRole('button', { name: '轻松' }))
@@ -163,17 +174,18 @@ describe('Home', () => {
 
     await user.click(screen.getByRole('button', { name: '困难' }))
     await tapTab(user, '今日')
-    await user.click(screen.getByRole('button', { name: '开始今日侦查' }))
-    expect(onStart).toHaveBeenLastCalledWith({
+    await user.click(screen.getByRole('button', { name: '开始今日悬案' }))
+    expect(onCase).toHaveBeenLastCalledWith({
       mode: 1,
       count: 5,
       filter: 'all',
       daily: true,
+      storyId: dailyCaseId(todayKey()),
       difficulty: 'hard'
     })
   })
 
-  it('locks the daily round and reflects saved stats and badges', async () => {
+  it('locks the daily mystery and reflects saved stats and badges', async () => {
     const user = userEvent.setup()
     const today = todayKey()
     renderHome({
@@ -185,7 +197,7 @@ describe('Home', () => {
       })
     })
 
-    const daily = screen.getByRole('button', { name: '今日侦查已完成' })
+    const daily = screen.getByRole('button', { name: '今日悬案已完成' })
     expect(daily).toHaveProperty('disabled', true)
 
     await tapTab(user, '我的')
@@ -315,5 +327,88 @@ describe('Home', () => {
       filter: 'all',
       difficulty: 'normal'
     })
+  })
+})
+
+describe('Home minigame entry', () => {
+  it('does not render the minigame card when onMinigame is not provided', () => {
+    renderHome()
+    expect(document.querySelectorAll('.mode-card.mode-minigame')).toHaveLength(0)
+  })
+
+  it('opens the minigame with a real round config and no prototype wording', async () => {
+    const user = userEvent.setup()
+    const onMinigame = vi.fn()
+    renderHome({ onMinigame })
+
+    const card = document.querySelector<HTMLButtonElement>('.mode-card.mode-minigame')
+    expect(card).toBeTruthy()
+    expect(card!.textContent).toContain('声调打地鼠')
+    expect(card!.textContent).not.toContain('原型')
+    expect(card!.closest('.section')!.textContent).not.toContain('不存进度')
+
+    await user.click(card!)
+    expect(onMinigame).toHaveBeenCalledWith({
+      mode: 1,
+      count: MOLE_TURNS,
+      filter: 'all',
+      difficulty: 'normal'
+    })
+  })
+
+  it('carries the selected range and tier into the minigame', async () => {
+    const user = userEvent.setup()
+    const onMinigame = vi.fn()
+    renderHome({ onMinigame })
+
+    await tapTab(user, '练习')
+    await user.click(screen.getByRole('button', { name: '整体认读' }))
+    await user.click(screen.getByRole('button', { name: '轻松' }))
+    await tapTab(user, '今日')
+    await user.click(document.querySelector<HTMLButtonElement>('.mode-card.mode-minigame')!)
+
+    expect(onMinigame).toHaveBeenCalledWith({
+      mode: 1,
+      count: MOLE_TURNS,
+      filter: 'whole',
+      difficulty: 'easy'
+    })
+  })
+})
+
+describe('Home streak and gear', () => {
+  it('shows the current daily streak', () => {
+    renderHome({ progress: progress({ dailyStreak: 3, lastDaily: todayKey() }) })
+
+    expect(screen.getByText('连签 3 天')).toBeTruthy()
+  })
+
+  it('shows a nudge instead of a stale streak', () => {
+    renderHome({ progress: progress({ dailyStreak: 4, lastDaily: '2000-01-01' }) })
+
+    expect(screen.getByText('今天还没出勤，来破一桩悬案')).toBeTruthy()
+  })
+
+  it('draws the equipped gear on the mascot', () => {
+    const { container } = renderHome({
+      progress: progress({ equipped: { glasses: 'glasses_gold', lens: 'lens_gold' } })
+    })
+
+    expect(container.querySelector('.hero-mascot [data-glasses="gold"]')).toBeTruthy()
+    expect(container.querySelector('.hero-mascot [data-lens="gold"]')).toBeTruthy()
+  })
+
+  it('lists detective gear in the profile tab and reports equip taps', async () => {
+    const user = userEvent.setup()
+    const onEquip = vi.fn()
+    renderHome({ progress: progress({ dailyStreak: 3 }), onEquip })
+
+    await tapTab(user, '我的')
+
+    expect(screen.getByText('侦探装备')).toBeTruthy()
+    expect(screen.getByText('解锁：集齐 10 枚徽章')).toBeTruthy()
+
+    await user.click(screen.getByText('方框眼镜').closest('button') as HTMLButtonElement)
+    expect(onEquip).toHaveBeenCalledWith('glasses', 'glasses_square')
   })
 })

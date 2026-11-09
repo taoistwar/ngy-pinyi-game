@@ -23,6 +23,8 @@ export type RoundConfig = {
   daily?: boolean
   difficulty?: Difficulty
   caseId?: CaseId
+  /** 只挂案件故事与线索，不写案件星级（今日悬案用它）。 */
+  storyId?: CaseId
 }
 
 export type ToneQuestion = {
@@ -282,8 +284,9 @@ export function buildRound(config: RoundConfig, progress: Progress): Question[] 
   }
 
   let poolBases: string[]
-  if (config.caseId) {
-    poolBases = caseBases(config.caseId)
+  const poolCase = config.caseId ?? config.storyId
+  if (poolCase) {
+    poolBases = caseBases(poolCase)
   } else {
     const filtered = new Set<string>()
     for (const syllable of SYLLABLES) {

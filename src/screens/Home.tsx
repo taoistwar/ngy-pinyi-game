@@ -2,13 +2,18 @@ import { useState } from 'react'
 import { COVERAGE } from '../data/syllables'
 import { FILTERS, type Filter, type RoundConfig } from '../game/adaptive'
 import type { CaseDef } from '../game/cases'
+import { dailyCase } from '../game/daily'
 import { DIFFICULTIES, type Difficulty } from '../game/difficulty'
 import { levelFor, nextLevel } from '../game/level'
-import { BADGES, isCaseBadge, isDailyDone, todayKey, type Progress } from '../game/progress'
+import { MOLE_TURNS } from '../game/mole'
+import { BADGES, gearStats, isCaseBadge, isDailyDone, todayKey, type Progress } from '../game/progress'
+import { looksFor, type GearSlot } from '../game/gear'
 import { computeReport } from '../game/report'
+import { currentStreak, streakTitle } from '../game/streak'
 import { markTone } from '../game/tone'
 import { upgradeSuggestion } from '../game/upgrade'
 import { CaseMap } from '../components/CaseMap'
+import { GearPanel } from '../components/GearPanel'
 import { Mascot } from '../components/Mascot'
 
 type Props = {
@@ -16,7 +21,9 @@ type Props = {
   onStart: (config: RoundConfig) => void
   onCase: (config: RoundConfig) => void
   onParent: () => void
+  onEquip: (slot: GearSlot, id: string) => void
   onAdventure?: (config: RoundConfig) => void
+  onMinigame?: (config: RoundConfig) => void
 }
 
 const SAMPLES = [
@@ -64,7 +71,7 @@ function BadgeGrid({
   )
 }
 
-export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props) {
+export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure, onMinigame }: Props) {
   const [tab, setTab] = useState<TabId>('today')
   const [filter, setFilter] = useState<Filter>('all')
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
@@ -75,12 +82,16 @@ export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props
   ).length
   const earned = new Set(progress.badges)
   const dailyDone = isDailyDone(progress)
+  const daily = dailyCase(today)
   const badgeCount = BADGES.filter((badge) => earned.has(badge.id)).length
   const achievementBadges = BADGES.filter((badge) => !isCaseBadge(badge.id))
   const caseBadges = BADGES.filter((badge) => isCaseBadge(badge.id))
   const level = levelFor(badgeCount)
   const upgrade = nextLevel(level)
   const harder = upgradeSuggestion(progress.attempts, difficulty)
+  const streak = currentStreak(progress.dailyStreak, progress.lastDaily, today)
+  const stats = gearStats(progress)
+  const gear = looksFor(progress.equipped)
 
   function startMode(mode: 1 | 2 | 3) {
     onStart({
@@ -92,7 +103,14 @@ export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props
   }
 
   function startDaily() {
-    onStart({ mode: 1, count: 5, filter: 'all', daily: true, difficulty })
+    onCase({
+      mode: 1,
+      count: 5,
+      filter: 'all',
+      daily: true,
+      storyId: daily.id,
+      difficulty
+    })
   }
 
   function startCase(item: CaseDef) {
@@ -128,15 +146,47 @@ export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props
             跟着侦探调调，用耳朵抓住一声、二声、三声和四声。答错的音节会自己回来找你。
           </p>
           <button className="primary-btn" onClick={startDaily} disabled={dailyDone}>
-            {dailyDone ? '今日侦查已完成' : '开始今日侦查'}
+            {dailyDone ? '今日悬案已完成' : '开始今日悬案'}
           </button>
-          <span className="hero-meta">每日 5 题 · 约 1 分钟</span>
+          <span className="hero-meta">每日一场悬案 · 5 题 · 约 1 分钟</span>
+          <span className={`streak-pill ${streak > 0 ? 'is-live' : ''}`.trim()}>
+            {streakTitle(streak)}
+          </span>
         </div>
-        <Mascot size={104} className="hero-mascot" hat={level.hat} />
+        <Mascot
+          size={104}
+          className="hero-mascot"
+          hat={level.hat}
+          glasses={gear.glasses}
+          lens={gear.lens}
+        />
       </section>
 
       {tab === 'today' && (
         <div className="tab-pane" data-pane="today">
+          <section className={`daily-case ${dailyDone ? 'is-solved' : ''}`}>
+            <div className="section-head">
+              <h2>今日悬案</h2>
+              <span>
+                {daily.def.code} · {daily.def.title}
+              </span>
+            </div>
+            <div className="daily-case-card">
+              <p className="daily-stamp">{dailyDone ? '今日已完成' : '待侦破'}</p>
+              <strong className="daily-reporter">{daily.story.reporter}</strong>
+              <p className="daily-line">「{daily.story.reporterLine}」</p>
+              <p className="daily-brief">{daily.story.brief}</p>
+              <ul className="daily-suspects">
+                {daily.story.suspects.map((suspect) => (
+                  <li key={suspect.name}>
+                    <span className="daily-face">{suspect.name.slice(0, 1)}</span>
+                    <span>{suspect.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
           <CaseMap stars={progress.caseStars} onStart={startCase} />
 
           {onAdventure && (
@@ -154,6 +204,27 @@ export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props
                   <h3>声调冒险</h3>
                   <p>跳跃踩怪、收集金币，听音打开音叉门，冲过终点旗帜。</p>
                   <span className="mode-meta">3 音叉门 · 横版平台</span>
+                </div>
+                <span className="mode-arrow">→</span>
+              </button>
+            </div>
+          )}
+
+          {onMinigame && (
+            <div className="section">
+              <div className="section-head">
+                <h2>小游戏</h2>
+                <span>听音快手 · 计入积分</span>
+              </div>
+              <button
+                className="mode-card mode-minigame"
+                onClick={() => onMinigame({ mode: 1, count: MOLE_TURNS, filter, difficulty })}
+              >
+                <span className="mode-index">★</span>
+                <div className="mode-copy">
+                  <h3>声调打地鼠</h3>
+                  <p>听一声，敲出同调的那只地鼠，连对越多加越多。</p>
+                  <span className="mode-meta">{MOLE_TURNS} 只 · 跟练习范围与节奏</span>
                 </div>
                 <span className="mode-arrow">→</span>
               </button>
@@ -242,8 +313,8 @@ export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props
                 <span className="mode-index">01</span>
                 <div className="mode-copy">
                   <h3>单音节辨调</h3>
-                  <p>听一个音节，从四条调型里选出正确的那条。</p>
-                  <span className="mode-meta">10 题 · 辨声调</span>
+                  <p>听一个音节，用手指把音高的走向画出来。</p>
+                  <span className="mode-meta">10 题 · 画调型</span>
                 </div>
                 <span className="mode-arrow">→</span>
               </button>
@@ -338,6 +409,8 @@ export function Home({ progress, onStart, onCase, onParent, onAdventure }: Props
             <p className="badge-subhead">案件徽章</p>
             <BadgeGrid badges={caseBadges} earned={earned} className="case-badge-grid" />
           </section>
+
+          <GearPanel stats={stats} equipped={progress.equipped} onEquip={onEquip} />
         </div>
       )}
 

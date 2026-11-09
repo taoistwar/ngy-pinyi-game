@@ -5,12 +5,12 @@ import { clueProgress } from '../../game/case-stories'
 import type { Attempt } from '../../game/progress'
 import type { QuestionResult } from '../../game/round'
 import { pointsFor, sumPoints } from '../../game/score'
-import { TONE_NAMES, type Tone } from '../../game/tone'
-import type { Syllable } from '../../data/syllables'
-import { ToneCurve } from '../../components/ToneCurve'
+import type { ContourTone } from '../../game/trace'
+import { TONE_NAMES } from '../../game/tone'
 import { ListenZone } from './ListenZone'
 import { NpcBubble } from './NpcBubble'
 import { PlayChrome } from './PlayChrome'
+import { ToneTrace } from './ToneTrace'
 import { useCombo } from './useCombo'
 import { useListenSession } from './useListenSession'
 import { useNpc } from './useNpc'
@@ -20,8 +20,9 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
   const [index, setIndex] = useState(0)
   const [wrong, setWrong] = useState(0)
   const [status, setStatus] = useState<Status>('asking')
-  const [firstChoice, setFirstChoice] = useState<Tone | null>(null)
-  const [wrongChoices, setWrongChoices] = useState<Tone[]>([])
+  const [firstChoice, setFirstChoice] = useState<ContourTone | null>(null)
+  const [wrongChoices, setWrongChoices] = useState<ContourTone[]>([])
+  const [lastMatch, setLastMatch] = useState<ContourTone | null>(null)
   const [results, setResults] = useState<QuestionResult[]>([])
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [answeredCount, setAnsweredCount] = useState(0)
@@ -34,16 +35,21 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
   const isLast = index === questions.length - 1
   const listen = useListenSession(config.difficulty, answered)
   const combo = useCombo((count) => npc.cheerCombo(count))
-  const clues = clueProgress(config.caseId, results.filter((item) => item.correct).length, questions.length)
+  const clues = clueProgress(
+    config.caseId ?? config.storyId,
+    results.filter((item) => item.correct).length,
+    questions.length
+  )
   const timedOut = listen.expired
   const shownCombo = wrong > 0 || timedOut ? 0 : combo.combo
+  const score = sumPoints(results.map((item) => item.points))
 
   function exit() {
     if (answeredCount > 0 && !window.confirm('退出后本局成绩不会保存，确定离开吗？')) return
     onExit()
   }
 
-  function record(firstTry: boolean, chosen: Tone, solved: boolean, points: number) {
+  function record(firstTry: boolean, chosen: ContourTone, solved: boolean, points: number) {
     setResults((prev) => [
       ...prev,
       {
@@ -75,13 +81,20 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
     setAnsweredCount((count) => count + 1)
   }
 
-  function choose(option: Syllable) {
-    if (answered || wrongChoices.includes(option.tone)) return
+  function choose(tone: ContourTone) {
+    if (answered) return
+    setLastMatch(tone)
 
-    const choice = firstChoice ?? option.tone
-    if (firstChoice === null) setFirstChoice(option.tone)
+    const choice = firstChoice ?? tone
+    if (firstChoice === null) setFirstChoice(tone)
 
-    if (option.tone === target.tone) {
+    if (wrongChoices.includes(tone)) {
+      // 又画成同一声：不重复计错，但让调调再提示一次
+      npc.request({ questionId: target.id, errorType: 'tone', hintLevel: wrong, tone: target.tone })
+      return
+    }
+
+    if (tone === target.tone) {
       const firstTry = wrong === 0 && !timedOut
       const points = pointsFor({ firstTry: firstTry && !npc.used, solved: true })
       setStatus('correct')
@@ -97,7 +110,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
     const nextWrong = wrong + 1
     setWrong(nextWrong)
     combo.miss()
-    setWrongChoices((prev) => [...prev, option.tone])
+    setWrongChoices((prev) => [...prev, tone])
     playError()
 
     if (nextWrong >= 3) {
@@ -134,7 +147,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
   function next() {
     if (!answered) return
     if (isLast) {
-      onFinish({ config, results, attempts, score: sumPoints(results.map((item) => item.points)) })
+      onFinish({ config, results, attempts, score })
       return
     }
     setIndex((current) => current + 1)
@@ -142,6 +155,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
     setStatus('asking')
     setFirstChoice(null)
     setWrongChoices([])
+    setLastMatch(null)
     setEarned(null)
     listen.reset()
     npc.reset()
@@ -154,6 +168,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
       mode={1}
       combo={shownCombo}
       clues={clues}
+      score={score}
       onExit={exit}
       footer={
         answered ? (
@@ -184,44 +199,29 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
         />
       </div>
 
-      <div className="tone-grid">
-        {question.options.map((option) => {
-          const state =
-            answered && option.tone === target.tone
-              ? 'is-correct'
-              : wrongChoices.includes(option.tone)
-                ? 'is-wrong'
-                : ''
-
-          return (
-            <button
-              key={option.tone}
-              className={`tone-card tone-${option.tone} ${state}`}
-              onClick={() => choose(option)}
-              disabled={answered || wrongChoices.includes(option.tone)}
-            >
-              <span className="tone-num">第 {option.tone} 声</span>
-              <span className="tone-label">{TONE_NAMES[option.tone]}</span>
-              {listen.rules.showToneCurve && <ToneCurve tone={option.tone} />}
-              {answered && option.tone === target.tone && earned !== null && earned > 0 && (
-                <span className="points-chip">+{earned} 分</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <ToneTrace
+        key={index}
+        disabled={answered}
+        showGuides={listen.rules.showToneCurve || answered}
+        answer={target.tone as ContourTone}
+        outcome={
+          lastMatch === null ? null : { tone: lastMatch, correct: lastMatch === target.tone }
+        }
+        onTrace={choose}
+      />
 
       {answered && (
         <div className="answer-strip">
           <span>正确答案</span>
           <strong className={`tone-${target.tone}`}>{target.pinyin}</strong>
           <span>{TONE_NAMES[target.tone]}</span>
+          {earned !== null && earned > 0 && <span className="points-chip">+{earned} 分</span>}
         </div>
       )}
 
       <NpcBubble
         reply={npc.reply}
-        fallback={answered ? undefined : '先听一遍，再选最像的那条调型。'}
+        fallback={answered ? undefined : '先听一遍，跟着调子画一条线。'}
       />
     </PlayChrome>
   )

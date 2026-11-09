@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TONE_LEVEL } from '../../game/platform'
-import type { Progress } from '../../game/progress'
+import { emptyProgress, type Progress } from '../../game/progress'
 import { Adventure } from './Adventure'
 import type { PlatformerCallbacks } from './PlatformerScene'
 
@@ -89,14 +89,7 @@ const PhaserMock = (await import('phaser')).default as unknown as {
 }
 
 const CONFIG = { mode: 1 as const, count: 3, filter: 'all' as const }
-const PROGRESS: Progress = {
-  attempts: [],
-  badges: [],
-  dailyCount: 0,
-  lastDaily: null,
-  caseStars: {},
-  score: 0
-}
+const PROGRESS: Progress = emptyProgress()
 
 function renderAdventure() {
   const onExit = vi.fn()

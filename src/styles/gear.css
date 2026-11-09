@@ -1,0 +1,208 @@
+/* 连签与侦探装备（目标与收集系统） */
+
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border: 1px dashed var(--amber-deep);
+  border-radius: 999px;
+  background: #fff7e2;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.streak-pill.is-live {
+  border-style: solid;
+  background: linear-gradient(90deg, #ffe9b8, #ffd98a);
+  color: #7a4d10;
+}
+
+.gear-goals {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border: 1px solid #e4d7bd;
+  border-radius: 10px;
+  background: #fbf5e6;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.gear-slot + .gear-slot {
+  margin-top: 12px;
+}
+
+.gear-slot-label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.gear-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.gear-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid #ddd1b8;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gear-card:disabled {
+  cursor: default;
+}
+
+.gear-card.is-equipped {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  box-shadow: inset 0 0 0 2px rgba(47, 158, 143, 0.18);
+}
+
+.gear-card.is-locked {
+  border-style: dashed;
+  background: #f3eee4;
+  color: var(--muted);
+}
+
+.gear-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--amber-deep);
+  border-radius: 50%;
+  background: #fff1cf;
+  color: #8a5a12;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.gear-card.is-locked .gear-mark {
+  border-color: #cfc7b6;
+  background: #e6e0d4;
+  color: var(--gray);
+}
+
+.gear-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gear-need {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.gear-card.is-equipped .gear-need {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.result-streak {
+  display: inline-block;
+  margin: 10px auto 0;
+  padding: 5px 12px;
+  border: 1px solid var(--amber-deep);
+  border-radius: 999px;
+  background: #fff7e2;
+  color: #7a4d10;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gear-reward {
+  margin: 14px 0 0;
+  padding: 12px;
+  border: 1px solid var(--amber-deep);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #fff8e6, #fdf0cf);
+}
+
+.gear-reward h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #7a4d10;
+}
+
+.reward-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #e4d7bd;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reward-mark {
+  color: var(--amber-deep);
+}
+
+.reward-sub {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gear-card.is-equipped {
+    animation: gear-pop 320ms ease-out;
+  }
+
+  .reward-list li {
+    animation: reward-in 360ms ease-out both;
+  }
+
+  @keyframes gear-pop {
+    0% {
+      transform: scale(0.94);
+    }
+    60% {
+      transform: scale(1.04);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes reward-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

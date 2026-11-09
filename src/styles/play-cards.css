@@ -1,0 +1,259 @@
+/* ---------- 调型画板（听音 → 比划音高 → 判定） ---------- */
+
+.tone-trace {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 220px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(47, 158, 143, 0.12), transparent 70%),
+    linear-gradient(180deg, #fffdf7, #f2ecdd);
+  box-shadow: 0 4px 0 var(--paper-deep), inset 0 1px 0 #fff;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.trace-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.trace-grid line {
+  stroke: rgba(34, 56, 74, 0.14);
+  stroke-width: 1;
+  stroke-dasharray: 4 7;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace-guide {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.trace-guide.tone-1 {
+  stroke: var(--blue);
+}
+
+.trace-guide.tone-2 {
+  stroke: var(--orange);
+}
+
+.trace-guide.tone-3 {
+  stroke: var(--green);
+}
+
+.trace-guide.tone-4 {
+  stroke: var(--red);
+}
+
+.trace-guide.is-answer {
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.trace-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 0 rgba(34, 56, 74, 0.18));
+}
+
+.tone-trace.is-correct {
+  border-color: var(--green);
+  box-shadow: 0 4px 0 rgba(62, 155, 111, 0.45), 0 0 0 4px rgba(62, 155, 111, 0.16),
+    inset 0 1px 0 #fff;
+}
+
+.tone-trace.is-locked .trace-guide:not(.is-answer) {
+  opacity: 0.18;
+}
+
+.tone-trace.is-correct .trace-line {
+  stroke: var(--green);
+  opacity: 0.55;
+  filter: drop-shadow(0 0 6px rgba(62, 155, 111, 0.5));
+}
+
+/* 答对时让轨迹跟答案曲线同色，两条线叠在一起才不乱 */
+.tone-trace.is-correct.tone-1 .trace-line {
+  stroke: var(--blue);
+  filter: drop-shadow(0 0 6px rgba(59, 130, 196, 0.45));
+}
+
+.tone-trace.is-correct.tone-2 .trace-line {
+  stroke: var(--orange);
+  filter: drop-shadow(0 0 6px rgba(240, 138, 42, 0.45));
+}
+
+.tone-trace.is-correct.tone-3 .trace-line {
+  stroke: var(--green);
+}
+
+.tone-trace.is-correct.tone-4 .trace-line {
+  stroke: var(--red);
+}
+
+.tone-trace.is-wrong {
+  border-color: var(--red);
+  box-shadow: 0 4px 0 rgba(217, 83, 79, 0.35), inset 0 1px 0 #fff;
+}
+
+.tone-trace.is-wrong .trace-line {
+  stroke: var(--red);
+  filter: drop-shadow(0 0 4px rgba(217, 83, 79, 0.35));
+}
+
+/* 揭示答案后，孩子那一笔退成灰色，彩色的那条就是标准调型 */
+.tone-trace.is-wrong.is-locked .trace-line {
+  stroke: #97a3ac;
+  opacity: 0.6;
+  filter: none;
+}
+
+.tone-trace.is-locked {
+  cursor: default;
+}
+
+.trace-axis {
+  position: absolute;
+  left: 8px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.trace-axis-high {
+  top: 8px;
+}
+
+.trace-axis-low {
+  bottom: 8px;
+}
+
+.trace-verdict {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.94);
+  border: 1.5px solid currentColor;
+  box-shadow: 0 2px 0 rgba(34, 56, 74, 0.12);
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.trace-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---------- 词语关 / 拼写关卡牌 ---------- */
+
+.syllable-block {
+  border: 2px solid #d8ceb9;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffefa, #f5eedd);
+  box-shadow: 0 3px 0 rgba(34, 56, 74, 0.1);
+}
+
+.tone-pill {
+  border-width: 2px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffefa, #f3ecdc);
+  box-shadow: 0 3px 0 rgba(34, 56, 74, 0.14);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+}
+
+.tone-pill:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(34, 56, 74, 0.16);
+}
+
+.tone-pill.is-selected {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(34, 56, 74, 0.24);
+}
+
+.preview-box {
+  border-width: 2px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffbf2, #f6eeda);
+  box-shadow: inset 0 2px 6px rgba(34, 56, 74, 0.06);
+}
+
+.option-btn {
+  border-width: 2px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffefa, #f4eddd);
+  box-shadow: 0 3px 0 rgba(34, 56, 74, 0.12);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+}
+
+.option-btn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(34, 56, 74, 0.16);
+}
+
+/* ---------- 动效 ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .tone-trace.is-correct {
+    animation: trace-win 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tone-trace.is-wrong {
+    animation: trace-shake 0.32s ease-in-out;
+  }
+}
+
+@keyframes trace-win {
+  0% {
+    transform: scale(0.98);
+  }
+  55% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes trace-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}

@@ -2,17 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Progress } from '../game/progress'
+import { emptyProgress, type Progress } from '../game/progress'
 import { Parent } from './Parent'
 
-const EMPTY: Progress = {
-  attempts: [],
-  badges: [],
-  dailyCount: 0,
-  lastDaily: null,
-  caseStars: {},
-  score: 0
-}
+const EMPTY: Progress = emptyProgress()
 
 beforeEach(() => {
   vi.spyOn(Math, 'random').mockReturnValue(0)

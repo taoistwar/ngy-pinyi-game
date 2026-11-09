@@ -41,6 +41,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
   const combo = useCombo((count) => npc.cheerCombo(count))
   const timedOut = listen.expired
   const shownCombo = wrong > 0 || timedOut ? 0 : combo.combo
+  const score = sumPoints(results.map((item) => item.points))
 
   const preview = answered
     ? word.parts.map((part) => markTone(part.base, part.tone)).join(' ')
@@ -162,7 +163,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
   function next() {
     if (!answered) return
     if (isLast) {
-      onFinish({ config, results, attempts, score: sumPoints(results.map((item) => item.points)) })
+      onFinish({ config, results, attempts, score })
       return
     }
     const nextIndex = index + 1
@@ -183,6 +184,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
       total={questions.length}
       mode={2}
       combo={shownCombo}
+      score={score}
       onExit={exit}
       footer={
         answered ? (

@@ -54,6 +54,14 @@ export const TONE_DESCRIPTIONS: Record<number, string> = {
   4: '四声往下降，像滑滑梯。'
 }
 
+export const TONE_SYMBOLS: Record<number, string> = {
+  0: '·',
+  1: 'ˉ',
+  2: 'ˊ',
+  3: 'ˇ',
+  4: 'ˋ'
+}
+
 export const TONE_PATHS: Record<number, string> = {
   0: 'M 54 28 h 12',
   1: 'M 12 22 L 108 22',

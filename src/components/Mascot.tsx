@@ -6,12 +6,47 @@ type Props = {
   size?: number
   className?: string
   hat?: HatStyle
+  glasses?: string
+  lens?: string
 }
 
-export function Mascot({ mood = 'idle', size = 96, className = '', hat = 'none' }: Props) {
+const GLASSES_LOOKS = ['round', 'square', 'gold'] as const
+const LENS_LOOKS = ['wood', 'brass', 'gold'] as const
+
+type GlassesLook = (typeof GLASSES_LOOKS)[number]
+type LensLook = (typeof LENS_LOOKS)[number]
+
+const FRAME_COLORS: Record<GlassesLook, string> = {
+  round: '#2f9e8f',
+  square: '#3f6fb5',
+  gold: '#d9a427'
+}
+
+const HANDLE_COLORS: Record<LensLook, string> = {
+  wood: '#8b5e3c',
+  brass: '#c0873c',
+  gold: '#d9a427'
+}
+
+function pick<T extends string>(value: string | undefined, looks: readonly T[], fallback: T): T {
+  return value && looks.includes(value as T) ? (value as T) : fallback
+}
+
+export function Mascot({
+  mood = 'idle',
+  size = 96,
+  className = '',
+  hat = 'none',
+  glasses = 'round',
+  lens = 'wood'
+}: Props) {
   const cheer = mood === 'cheer'
   const think = mood === 'think'
   const listen = mood === 'listen'
+  const glassesLook = pick(glasses, GLASSES_LOOKS, 'round')
+  const lensLook = pick(lens, LENS_LOOKS, 'wood')
+  const frame = FRAME_COLORS[glassesLook]
+  const handle = HANDLE_COLORS[lensLook]
 
   return (
     <svg
@@ -135,9 +170,98 @@ export function Mascot({ mood = 'idle', size = 96, className = '', hat = 'none' 
       <circle cx="38" cy="76" r="6" fill="#e8654f" opacity="0.35" />
       <circle cx="102" cy="76" r="6" fill="#e8654f" opacity="0.35" />
 
-      <g transform="rotate(-18 110 96)">
-        <circle cx="110" cy="96" r="12" fill="#fffdf7" fillOpacity="0.65" stroke="#23384a" strokeWidth="4" />
-        <line x1="118" y1="104" x2="128" y2="114" stroke="#23384a" strokeWidth="5" strokeLinecap="round" />
+      <g data-glasses={glassesLook}>
+        {glassesLook === 'square' ? (
+          <>
+            <rect
+              x="42.5"
+              y="49"
+              width="23"
+              height="21"
+              rx="4"
+              fill="#fffdf7"
+              fillOpacity="0.28"
+              stroke={frame}
+              strokeWidth="3"
+            />
+            <rect
+              x="74.5"
+              y="49"
+              width="23"
+              height="21"
+              rx="4"
+              fill="#fffdf7"
+              fillOpacity="0.28"
+              stroke={frame}
+              strokeWidth="3"
+            />
+            <path d="M65.5 58 H74.5" stroke={frame} strokeWidth="3" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle
+              cx="54"
+              cy="60"
+              r="11"
+              fill="#fffdf7"
+              fillOpacity="0.28"
+              stroke={frame}
+              strokeWidth="3"
+            />
+            <circle
+              cx="86"
+              cy="60"
+              r="11"
+              fill="#fffdf7"
+              fillOpacity="0.28"
+              stroke={frame}
+              strokeWidth="3"
+            />
+            <path
+              d="M65 57 Q70 53 75 57"
+              fill="none"
+              stroke={frame}
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </>
+        )}
+        <path d="M42.5 55 L31 51" stroke={frame} strokeWidth="3" strokeLinecap="round" />
+        <path d="M97.5 55 L109 51" stroke={frame} strokeWidth="3" strokeLinecap="round" />
+        {glassesLook === 'gold' && (
+          <path
+            d="M93 45 l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"
+            fill="#f2c14e"
+            stroke="#23384a"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        )}
+      </g>
+
+      <g transform="rotate(-18 110 96)" data-lens={lensLook}>
+        <circle
+          cx="110"
+          cy="96"
+          r="12"
+          fill="#fffdf7"
+          fillOpacity="0.65"
+          stroke={lensLook === 'gold' ? '#d9a427' : '#23384a'}
+          strokeWidth="4"
+        />
+        {lensLook === 'brass' && (
+          <circle cx="110" cy="96" r="12" fill="none" stroke="#c0873c" strokeWidth="2" />
+        )}
+        {lensLook === 'gold' && (
+          <path
+            d="M110 89 l2.2 4.5 4.9.7-3.5 3.5.8 4.9-4.4-2.3-4.4 2.3.8-4.9-3.5-3.5 4.9-.7z"
+            fill="#f2c14e"
+            stroke="#23384a"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        )}
+        <line x1="118" y1="104" x2="128" y2="114" stroke={handle} strokeWidth="5" strokeLinecap="round" />
       </g>
     </svg>
   )

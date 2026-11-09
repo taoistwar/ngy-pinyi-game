@@ -4,9 +4,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BY_BASE } from '../../data/syllables'
 import type { RoundConfig, ToneQuestion } from '../../game/adaptive'
-import type { Progress } from '../../game/progress'
+import { emptyProgress, type Progress } from '../../game/progress'
 import { comboReply, localHint } from '../../game/npc'
 import { playSuccess, playSyllable, playToneContour, playFanfare } from '../../game/audio'
+import { drawTone, installPointerEvent } from '../../test/trace'
 import { ToneRound } from './ToneRound'
 
 vi.mock('../../game/audio', () => ({
@@ -40,15 +41,10 @@ vi.mock('../../game/npc', () => ({
   }))
 }))
 
+installPointerEvent()
+
 const CONFIG = { mode: 1 as const, count: 1, filter: 'all' as const }
-const PROGRESS: Progress = {
-  attempts: [],
-  badges: [],
-  dailyCount: 0,
-  lastDaily: null,
-  caseStars: {},
-  score: 0
-}
+const PROGRESS: Progress = emptyProgress()
 
 function question(): ToneQuestion {
   const group = BY_BASE.get('ma')
@@ -56,13 +52,13 @@ function question(): ToneQuestion {
   return { kind: 'tone', target: group[1], options: group }
 }
 
-function renderRound(overrides: Partial<RoundConfig> = {}) {
+function renderRound(overrides: Partial<RoundConfig> = {}, questions?: ToneQuestion[]) {
   const onExit = vi.fn()
   const onFinish = vi.fn()
   const view = render(
     <ToneRound
       config={{ ...CONFIG, ...overrides }}
-      questions={[question()]}
+      questions={questions ?? [question()]}
       onExit={onExit}
       onFinish={onFinish}
     />
@@ -84,10 +80,6 @@ function renderQuestions(count: number, overrides: Partial<RoundConfig> = {}) {
   return { ...view, onFinish }
 }
 
-function toneCards(container: HTMLElement): HTMLButtonElement[] {
-  return Array.from(container.querySelectorAll<HTMLButtonElement>('.tone-card'))
-}
-
 beforeEach(() => {
   vi.clearAllMocks()
 })
@@ -102,7 +94,7 @@ describe('ToneRound', () => {
     const user = userEvent.setup()
     const { container, onFinish } = renderRound()
 
-    await user.click(toneCards(container)[1])
+    drawTone(container, 2)
 
     expect(screen.getByText('正确答案')).toBeTruthy()
     expect(playSuccess).toHaveBeenCalledTimes(1)
@@ -123,11 +115,26 @@ describe('ToneRound', () => {
     })
   })
 
-  it('records a wrong first choice and reveals after three misses', async () => {
+  it('wipes the ink when the next question comes up', async () => {
     const user = userEvent.setup()
+    const group = BY_BASE.get('ma')
+    if (!group) throw new Error('missing ma')
+    const second: ToneQuestion = { kind: 'tone', target: group[0], options: group }
+    const { container } = renderRound({}, [question(), second])
+
+    drawTone(container, 2)
+    expect(container.querySelector('.trace-line')).not.toBeNull()
+
+    await user.click(await screen.findByRole('button', { name: '下一题' }))
+
+    expect(container.querySelector('.trace-line')).toBeNull()
+    expect(container.querySelector('.trace-verdict')).toBeNull()
+  })
+
+  it('records the drawn tone as the first choice and reveals after three misses', () => {
     const { container, onFinish } = renderRound()
 
-    await user.click(toneCards(container)[0])
+    drawTone(container, 1)
 
     expect(screen.queryByText('正确答案')).toBeNull()
     expect(localHint).toHaveBeenLastCalledWith(
@@ -135,18 +142,18 @@ describe('ToneRound', () => {
     )
     expect(screen.getByRole('button', { name: '听调型提示' })).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: '听调型提示' }))
+    fireEvent.click(screen.getByRole('button', { name: '听调型提示' }))
     expect(playToneContour).toHaveBeenCalledWith(2)
 
-    await user.click(toneCards(container)[2])
-    await user.click(toneCards(container)[3])
+    drawTone(container, 3)
+    drawTone(container, 4)
 
     expect(screen.getByText('正确答案')).toBeTruthy()
     expect(localHint).toHaveBeenLastCalledWith(
       expect.objectContaining({ hintLevel: 3, tone: 2 })
     )
 
-    await user.click(screen.getByRole('button', { name: '查看侦查结果' }))
+    fireEvent.click(screen.getByRole('button', { name: '查看侦查结果' }))
 
     const summary = onFinish.mock.calls[0][0]
     expect(summary.results[0]).toMatchObject({
@@ -169,7 +176,7 @@ describe('ToneRound', () => {
     const { container, onFinish } = renderRound()
 
     await user.click(screen.getByRole('button', { name: '让调调提示' }))
-    await user.click(toneCards(container)[1])
+    drawTone(container, 2)
     await user.click(screen.getByRole('button', { name: '查看侦查结果' }))
 
     const summary = onFinish.mock.calls[0][0]
@@ -181,8 +188,8 @@ describe('ToneRound', () => {
     const user = userEvent.setup()
     const { container, onFinish } = renderRound()
 
-    await user.click(toneCards(container)[0])
-    await user.click(toneCards(container)[1])
+    drawTone(container, 1)
+    drawTone(container, 2)
     await user.click(screen.getByRole('button', { name: '查看侦查结果' }))
 
     const summary = onFinish.mock.calls[0][0]
@@ -190,21 +197,36 @@ describe('ToneRound', () => {
     expect(summary.score).toBe(5)
   })
 
-  it('disables wrong options once they are chosen', async () => {
-    const user = userEvent.setup()
+  it('lets the child draw again after a miss', () => {
     const { container } = renderRound()
 
-    await user.click(toneCards(container)[0])
+    drawTone(container, 1)
 
-    expect(toneCards(container)[0].disabled).toBe(true)
-    expect(toneCards(container)[2].disabled).toBe(false)
+    expect(container.querySelector('.tone-trace.is-wrong')).toBeTruthy()
+    expect(screen.queryByText('正确答案')).toBeNull()
+
+    drawTone(container, 2)
+
+    expect(container.querySelector('.tone-trace.is-correct')).toBeTruthy()
+  })
+
+  it('ignores a tap that never became a stroke', () => {
+    const { container } = renderRound()
+    const board = container.querySelector<HTMLElement>('.tone-trace')
+    if (!board) throw new Error('missing trace board')
+
+    fireEvent.pointerDown(board, { clientX: 140, clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(board, { clientX: 140, clientY: 300, pointerId: 1 })
+
+    expect(screen.getByText(/太短啦/)).toBeTruthy()
+    expect(screen.queryByText('正确答案')).toBeNull()
   })
 
   it('stops counting first-try success after the ten second window', () => {
     vi.useFakeTimers()
     const { container, onFinish } = renderRound({ difficulty: 'normal' })
 
-    expect(container.querySelector('.tone-curve')).toBeNull()
+    expect(container.querySelector('.trace-guide')).toBeNull()
     expect(screen.getByText('10 秒作答 · 可重听 2 次')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '播放声音' }))
@@ -215,7 +237,7 @@ describe('ToneRound', () => {
     })
     expect(screen.getByText(/时间到/)).toBeTruthy()
 
-    fireEvent.click(toneCards(container)[1])
+    drawTone(container, 2)
     fireEvent.click(screen.getByRole('button', { name: '查看侦查结果' }))
 
     const summary = onFinish.mock.calls[0][0]
@@ -242,12 +264,12 @@ describe('ToneRound', () => {
     const { container } = renderQuestions(3)
 
     for (let i = 0; i < 2; i += 1) {
-      await user.click(toneCards(container)[1])
+      drawTone(container, 2)
       await user.click(screen.getByRole('button', { name: '下一题' }))
     }
     expect(screen.getByText('连对 2 题')).toBeTruthy()
 
-    await user.click(toneCards(container)[1])
+    drawTone(container, 2)
 
     expect(comboReply).toHaveBeenCalledWith(3)
   })
@@ -257,7 +279,7 @@ describe('ToneRound', () => {
     const { container } = renderQuestions(5)
 
     for (let i = 0; i < 5; i += 1) {
-      await user.click(toneCards(container)[1])
+      drawTone(container, 2)
       expect(playFanfare).toHaveBeenCalledTimes(i === 4 ? 1 : 0)
       if (i < 4) await user.click(screen.getByRole('button', { name: '下一题' }))
     }
@@ -269,23 +291,23 @@ describe('ToneRound', () => {
     const user = userEvent.setup()
     const { container } = renderQuestions(3)
 
-    await user.click(toneCards(container)[1])
+    drawTone(container, 2)
     await user.click(screen.getByRole('button', { name: '下一题' }))
 
-    await user.click(toneCards(container)[0])
-    await user.click(toneCards(container)[1])
+    drawTone(container, 1)
+    drawTone(container, 2)
     await user.click(screen.getByRole('button', { name: '下一题' }))
 
-    await user.click(toneCards(container)[1])
+    drawTone(container, 2)
 
     expect(comboReply).not.toHaveBeenCalled()
     expect(screen.queryByText(/连对/)).toBeNull()
   })
 
-  it('shows curves and keeps listening unlimited in easy mode', () => {
+  it('shows all four reference curves and keeps listening unlimited in easy mode', () => {
     const { container } = renderRound({ difficulty: 'easy' })
 
-    expect(container.querySelectorAll('.tone-card .tone-curve')).toHaveLength(4)
+    expect(container.querySelectorAll('.trace-guide')).toHaveLength(4)
     const play = screen.getByRole('button', { name: '播放声音' })
 
     for (let i = 0; i < 5; i += 1) fireEvent.click(play)
@@ -298,6 +320,14 @@ describe('ToneRound', () => {
     )
   })
 
+  it('reveals the reference curves once the question is settled', () => {
+    const { container } = renderRound({ difficulty: 'normal' })
+
+    drawTone(container, 2)
+
+    expect(container.querySelectorAll('.trace-guide')).toHaveLength(4)
+  })
+
   it('collects case clue cards in the header as first-try answers pile up', async () => {
     const user = userEvent.setup()
     const { container } = renderQuestions(10, { caseId: 'case1' })
@@ -306,21 +336,60 @@ describe('ToneRound', () => {
     expect(container.querySelectorAll('.clue-dot.is-found')).toHaveLength(0)
 
     for (let i = 0; i < 2; i += 1) {
-      await user.click(toneCards(container)[1])
+      drawTone(container, 2)
       await user.click(screen.getByRole('button', { name: '下一题' }))
     }
 
-    await user.click(toneCards(container)[1])
+    drawTone(container, 2)
 
     expect(container.querySelectorAll('.clue-dot.is-found')).toHaveLength(1)
     expect(screen.getByText('线索 1 / 4')).toBeTruthy()
     expect(container.querySelectorAll('.clue-dot.is-new')).toHaveLength(1)
   })
 
-  it('hides the clue track outside of a case', async () => {
+  it('collects clue cards for the daily mystery story as well', async () => {
+    const user = userEvent.setup()
+    const { container } = renderQuestions(5, { daily: true, storyId: 'case2' })
+
+    expect(container.querySelectorAll('.clue-dot')).toHaveLength(4)
+
+    drawTone(container, 2)
+    await user.click(screen.getByRole('button', { name: '下一题' }))
+    drawTone(container, 2)
+
+    expect(container.querySelectorAll('.clue-dot.is-found')).toHaveLength(1)
+    expect(screen.getByText('线索 1 / 4')).toBeTruthy()
+  })
+
+  it('hides the clue track outside of a case', () => {
     const { container } = renderQuestions(2)
 
     expect(container.querySelectorAll('.clue-dot')).toHaveLength(0)
     expect(screen.queryByText(/线索/)).toBeNull()
+  })
+
+  it('keeps the running score in the hud as the round goes', () => {
+    const { container } = renderRound()
+
+    expect(container.querySelector('.score-chip')?.textContent).toContain('0')
+
+    drawTone(container, 2)
+
+    expect(container.querySelector('.score-chip')?.textContent).toContain('10')
+  })
+
+  it('shows one stage node per question and advances the marker as the round goes', async () => {
+    const user = userEvent.setup()
+    const { container } = renderQuestions(3)
+
+    expect(container.querySelectorAll('.stage-node')).toHaveLength(3)
+    expect(container.querySelectorAll('.stage-node.is-done')).toHaveLength(0)
+    expect(container.querySelectorAll('.stage-node.is-current')).toHaveLength(1)
+
+    drawTone(container, 2)
+    await user.click(screen.getByRole('button', { name: '下一题' }))
+
+    expect(container.querySelectorAll('.stage-node.is-done')).toHaveLength(1)
+    expect(container.querySelectorAll('.stage-node.is-current')).toHaveLength(1)
   })
 })

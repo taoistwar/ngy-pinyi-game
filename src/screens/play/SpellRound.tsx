@@ -44,9 +44,14 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
   const preview = spellText(selection, target)
   const listen = useListenSession(config.difficulty, answered)
   const combo = useCombo((count) => npc.cheerCombo(count))
-  const clues = clueProgress(config.caseId, results.filter((item) => item.correct).length, questions.length)
+  const clues = clueProgress(
+    config.caseId ?? config.storyId,
+    results.filter((item) => item.correct).length,
+    questions.length
+  )
   const timedOut = listen.expired
   const shownCombo = wrong > 0 || timedOut ? 0 : combo.combo
+  const score = sumPoints(results.map((item) => item.points))
 
   function exit() {
     if (answeredCount > 0 && !window.confirm('退出后本局成绩不会保存，确定离开吗？')) return
@@ -153,7 +158,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
   function next() {
     if (!answered) return
     if (isLast) {
-      onFinish({ config, results, attempts, score: sumPoints(results.map((item) => item.points)) })
+      onFinish({ config, results, attempts, score })
       return
     }
     setIndex((current) => current + 1)
@@ -179,6 +184,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
       mode={3}
       combo={shownCombo}
       clues={clues}
+      score={score}
       onExit={exit}
       footer={
         answered ? (

@@ -119,6 +119,7 @@ server/index.js
 补充约束：
 
 - `src/game/tone.ts` 必须保持为**无依赖的纯工具叶子模块**；它不能被 `data/game/screens` 反向 import。
+- `src/game/gear.ts` / `streak.ts` / `case-stories.ts` / `trace.ts` 同样是叶子纯模块：不 import `progress`、`screens`、`components`。允许的方向只有 `progress.ts → gear.ts / streak.ts`、`screens → case-stories.ts / gear.ts / streak.ts`；`Mascot` 只接收 look 字符串，不 import `gear.ts`。
 - `src/data/*` 可以依赖 `src/game/tone.ts` 和 `src/data/` 内部更低层的数据模块（必须单向、不得成环），不得依赖 `adaptive`、`progress`、`audio`、`npc`、`screens`。
 - `src/game/*` 不得 import `screens/*` 或 `components/*`。
 - `src/components/*` 不得 import `screens/*`。
@@ -142,14 +143,25 @@ server/index.js
 
 | 文件 | 当前行数 | 说明 |
 | --- | --- | --- |
-| [src/styles/play.css](src/styles/play.css) | 599 | **已贴 600 预警线**：下次改动前先拆（按关卡拆 play-tone / play-word / play-spell） |
-| [src/styles/home.css](src/styles/home.css) | 564 | 新增代码前先确认余量 |
+| [src/styles/play.css](src/styles/play.css) | 599 | **已贴 600 预警线**：下次改动前先拆（按关卡拆 play-tone / play-word / play-spell）；答题页新增样式请放 play-game / play-cards，不要再往上加 |
+| [src/styles/play-game.css](src/styles/play-game.css) | 393 | 答题关卡场景、开场横幅、HUD、监听舱、底栏（2026-11-08 新增） |
+| [src/styles/play-cards.css](src/styles/play-cards.css) | 259 | 调型画板、词关/拼写关卡牌、画板动效（2026-11-09 起含涂鸦玩法） |
+| [src/game/trace.ts](src/game/trace.ts) | 164 | 调型涂鸦判定：重采样、四声标准曲线、高度+方向距离（2026-11-09 新增） |
+| [src/screens/play/ToneTrace.tsx](src/screens/play/ToneTrace.tsx) | 164 | 调型画板组件：采点、渲染、判定态（2026-11-09 新增） |
+| [src/styles/home.css](src/styles/home.css) | 564 | 新增代码前先确认余量；连签与装备样式已另起 `gear.css`，不要再往上加 |
+| [src/screens/Home.tsx](src/screens/Home.tsx) | 432 | 当前最大页面文件；首页三 Tab（今日悬案 / 练习 / 我的）+ 装备面板挂载 + 小游戏试玩入口 |
+| [src/game/progress.ts](src/game/progress.ts) | 221 | localStorage 唯一入口，含 `dailyStreak` / `perfectRounds` / `equipped` 读写与旧存档兜底 |
+| [src/game/case-stories.ts](src/game/case-stories.ts) | 249 | 9 个案件的报案单、嫌疑人、线索与结案文案 + `cluesEarned` / `clueProgress`（2026-11-09 新增） |
+| [src/styles/gear.css](src/styles/gear.css) | 208 | 连签药丸、装备卡、结算奖励（2026-11-09 新增，为避免继续堆 `home.css`） |
+| [src/styles/minigame.css](src/styles/minigame.css) | 334 | 打地鼠原型：洞口/地鼠牌/命中与敲错动画/HUD/收工面板/原型说明/380px 断点（2026-11-09 新增） |
+| [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx) | 184 | 打地鼠原型页：冒头/逃跑/收工三态与 HUD（2026-11-09 新增） |
+| [src/game/mole.ts](src/game/mole.ts) | 83 | **原型假数据层**：写死题库 + `pickMoleTurn` / `moleScore` / `moleVerdict`；用户确认后换成 adaptive 出题并接进度（2026-11-09 新增） |
 | [src/styles/result.css](src/styles/result.css) | 432 | 余量充足 |
-| [src/screens/adventure/PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts) | 405 | 当前最大 TSX/TS 逻辑文件 |
+| [src/screens/adventure/PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts) | 405 | 当前最大 TS 逻辑文件 |
 | [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 399 | 冒险 React 封装 |
-| [src/screens/play/SpellRound.tsx](src/screens/play/SpellRound.tsx) | 309 | 当前最大 TSX 文件 |
+| [src/screens/play/SpellRound.tsx](src/screens/play/SpellRound.tsx) | 315 | 当前最大关卡 TSX 文件 |
 
-> 2026-11-07 复核：`play.css` 从 508 长到 599（case-stories / 首页 Tab 批次累积），**下一次动 play.css 之前必须先拆**，不要再往上加。
+> 2026-11-09 复核：`play.css` 从 508 长到 599（case-stories / 首页 Tab 批次累积），**下一次动 play.css 之前必须先拆**，不要再往上加；本轮游戏性加强（报案单、线索、连签、装备）没有再动 `play.css` 与 `home.css`，新样式分别落在 `gear.css` 与 `play-cards.css`；同日的小游戏原型样式另起 `minigame.css`，首页只多了一张入口卡（`Home.tsx` 413 → 432）。
 
 拆分沿用以下边界：
 
@@ -186,6 +198,7 @@ server/index.js
 - 测试文件与被测模块同目录，客户端命名 `*.test.ts` / `*.test.tsx`；`server/npc.test.js` 保持普通 JS（不在 `tsc` 的 include 范围内）。
 - 当前已覆盖：
   - `src/game/tone.ts`：标调位置、轻声、`iu/ui`、`ü`
+  - `src/game/trace.ts`：四声标准调型形状、误触/过短笔画、重采样、平/升/V/降的判定、手抖容错
   - `src/data/syllables.ts`：合法组合、总数、整体认读、三拼、`j/q/x + ü`
   - `src/data/words.ts`：≥300 词、ID/词语唯一、逐字合法音节、`markTone` 渲染、与 `pinyin-pro` 参考读音比对、无词音节的汉字兜底
   - `src/data/single-char-fallbacks.ts`：≥500 条兜底、键为合法基本音节、值为单个汉字、首读音与目标音节一致、关键兜底字覆盖
@@ -194,9 +207,16 @@ server/index.js
   - `src/game/upgrade.ts`：升档阈值、样本不足、跨档隔离、只看最近窗口、困难封顶
   - `src/game/difficulty.ts`：三档语速、10 秒窗口、播放次数、曲线显示与非法值回退
   - `src/game/level.ts`：徽章数映射侦探等级、下一级查询、非法值回退
-  - `src/components/Mascot.tsx`：默认无帽、按等级渲染侦探帽
+  - `src/components/Mascot.tsx`：默认无帽、按等级渲染侦探帽、按装备渲染眼镜与放大镜（未知 look 回退圆框+木柄）
   - `src/game/report.ts`：正确率、星级、易错项、混淆对
-  - `src/game/progress.ts`：存储读写、5000 上限、每日完成、徽章、损坏数据
+  - `src/game/progress.ts`：存储读写、5000 上限、每日完成、徽章、损坏数据；连签（`markDailyDone`）、`addPerfectRound`、`gearStats`、`equipGear` 门槛与跨槽位拒绝、三个新字段的旧存档兜底（`equipped` 只校验 id 属于该槽位，不收回已装备）
+  - `src/game/streak.ts`：日差非法日期回退、连签 +1、断签回 1、同日重复不再涨、`currentStreak` 过期记 0、连签文案
+  - `src/game/gear.ts`：6 件装备两槽位、默认装备存在、`unlockedGear` 门槛、`looksFor` 未知 id 回退、`gearLabel` 未知返回空串
+  - `src/game/case-stories.ts`：9 案齐备、每案 3 名不重复嫌疑人、`culprit` 落在索引内、至少 4 条线索、按案件查故事与未知 id 回退、`cluesEarned` 的 0/满对/中间档与非法值、`clueProgress` 按案件取线索总数、非案件局与未知案件返回 null
+  - `src/game/daily.ts`：每日一案、同日稳定、次日轮换、一个周期内不重复、跨月/跨年仍轮转、非法日期回退首案、与案件定义和报案单配对
+  - `src/screens/CaseBrief.tsx`：报案单渲染案情与 3 名嫌疑人、无故事时不渲染、点「开始侦查」原样回传 `RoundConfig`
+  - `src/components/CaseClosing.tsx`：线索卡数量、未找到线索的文案、指认错人只标「已排除」并可继续选、指认成功出庆祝与真凶文案
+  - `src/components/GearPanel.tsx`：目标进度行、已装备卡片禁用、未解锁卡片禁用并显示解锁条件、点击回传槽位与 id
   - `server/npc.js`：输入校验、未配置 Key、输出归一化、缓存、上游失败
   - `server/app.js`：健康检查、NPC 400/429/503、静态缓存、SPA 回退、未构建 503
   - `src/game/npc.ts`：本地提示层级、错误类型分流、鼓励/连击文案与长度
@@ -206,14 +226,16 @@ server/index.js
   - `src/data/audio-plan.ts`：录音选字首读音、覆盖与跳过清单
   - `server/audio-manifest.test.js`：校验 `public/audio/manifest.json` 与磁盘上的 mp3 一致
   - `src/screens/play/NpcBubble.tsx`：延迟朗读、提示替换合并、兜底不朗读
-  - `src/screens/play/*.tsx`：三关关键交互（首答结算、三次错误揭示、整体认读、错块标记、10 秒超时、重听限制、轻松档曲线、连击累计与打断）
-  - `src/App.tsx`：一局完整流转、结算写进度与徽章、返回首页、重挂载读取已存报告
-  - `src/screens/Home.tsx`：覆盖数字、每日配置、范围筛选传递、每日锁定、统计与徽章、侦探等级、升档建议
+  - `src/screens/play/*.tsx`：三关关键交互（首答结算、三次错误揭示、整体认读、错块标记、10 秒超时、重听限制、轻松档曲线、连击累计与打断）、案件局线索点数量与点亮数一致、非案件局不渲染线索轨道
+  - `src/App.tsx`：一局完整流转、结算写进度与徽章、返回首页、重挂载读取已存报告、连签与完美侦查写回、结算页庆祝新解锁装备、从"我的"Tab 换装写回 localStorage、进出小游戏原型不写存档
+  - `src/screens/Home.tsx`：覆盖数字、每日配置、范围筛选传递、每日锁定、统计与徽章、侦探等级、升档建议、连签药丸与过期显示、英雄区按装备渲染、"我的"Tab 装备列表与点击、小游戏试玩入口卡（无回调不渲染、有回调传点击）
   - `src/screens/Parent.tsx`：算术门禁、无记录报告、重置确认、返回
-  - `src/screens/Result.tsx`：错题清单与回调、满星文案、每日打卡标记
+  - `src/screens/Result.tsx`：错题清单与回调、满星文案、每日打卡标记、连签文案（0 天不提）、新装备奖励卡（无解锁不显示）
   - `src/screens/adventure/Adventure.tsx`：Phaser 在 `postBoot` 后带 data 挂场景（防 `init` 拿不到 level）、启动失败提示与重试、卸载销毁实例、三扇门全开→冲旗结算、掉坑耗尽三血失败
   - `src/game/platform.ts` 的 `safeRespawnPoint`：掉坑重生的取点规则（出生点兜底、平台边缘内收、浮台、非支撑位置原样返回）
   - `src/game/platform.ts` 的 `gateTriggerRect`：门的判定区要覆盖跳跃最高点（跳着穿过也触发），但够不到门上方的浮台
+  - `src/game/mole.ts`（**原型假数据层**）：题库全部合法且数量 ≥ 局数、目标必在牌中、`pinyin === markTone`、牌携带真实 `Syllable`、洞号不重复且在板内、同音节一声一张、随机数→声调映射、题库轮取与回绕、`moleScore` 连对封顶与非法值、`moleVerdict` 三档与 0 局兜底
+  - `src/screens/minigame/MoleRush.tsx`：冒牌并只播一次目标音、敲中加分并立刻进下一只、敲错只灰牌不扣分且仍可敲对、超时逃跑后重新冒牌、8 只全中出金牌侦探且 `localStorage` 为空、全跑掉出见习侦探并能重开、返回回调
 - 尚未覆盖：真实语音/真机、部署后环境与纯视觉断点；这些无法在本机自动化，验收时必须在交付说明中写明。
 - 涉及随机出题时，mock `Math.random`，让测试可重复；不要断言“随机结果大概是”。
 - 不要 mock 被测对象本身；只 mock 外部边界（网络、时间、随机、存储）。
@@ -230,7 +252,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 38 个测试文件、310 个测试全部通过。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 46 个测试文件、413 个测试全部通过（2026-11-09 实测）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 
@@ -249,6 +271,7 @@ npm run build
 - 后端可以 fake，但 fake 必须放在 service 边界后面，通过 `src/game/*` 的接口注入；不要在每个组件里写零散的 `setTimeout` 假逻辑。
 - 在用户确认 UI 之前，不要自行投入后端实现，除非任务明确要求做后端。
 - fake 不得静默留在生产路径里。未接真实后端时，在 CURRENT_STATE 和交付说明中明确标注“当前为本地假数据”，并保留 TODO 说明替换点。
+- **当前在用的 fake（2026-11-09）**：`src/game/mole.ts` 是「声调打地鼠」原型的假数据层（写死 12 个基本音节、不读 adaptive、不写 Progress），页面 `src/screens/minigame/MoleRush.tsx` 与首页入口卡都标了「试玩原型 · 不存进度」。**用户确认交互后**必须按 TDD 换成真实题库 + 难度档节奏 + 成绩入库，并删掉假数据层与原型说明；不要把它当成已完成的玩法写进参赛说明。详见 CURRENT_STATE §7.J / §9。
 - UI 确认后，后端按 TDD 实现：先写失败测试，再写实现，最后替换 fake；替换时尽量不改 UI。
 - 纯重构、纯样式修正、纯文档任务不适用“UI 先行”，但仍受其他规则约束。
 

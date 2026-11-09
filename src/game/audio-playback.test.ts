@@ -110,4 +110,27 @@ describe('recording playback', () => {
     expect(audioInstances[0].playbackRate).toBe(0.9)
     expect(speak).not.toHaveBeenCalled()
   })
+
+  it('plays the tone contour, not mispronounced pinyin, when a syllable has neither recording nor character', async () => {
+    manifest([])
+    const { playSyllable } = await import('./audio')
+
+    // s_e_3 (sě) has no recording and no usable single character, so it must not
+    // read the marked-pinyin string as English letters; it falls back to the tone contour.
+    await playSyllable(SYLLABLE_BY_ID.get('s_e_3')!, 1)
+
+    expect(speak).not.toHaveBeenCalled()
+  })
+
+  it('speaks the fallback character when a syllable has a character but no recording', async () => {
+    manifest([])
+    const { playSyllable } = await import('./audio')
+
+    // s_e_4 (sè) has no recording in this manifest but does have a character (色),
+    // so it is spoken as a real Chinese syllable rather than the pinyin string.
+    await playSyllable(SYLLABLE_BY_ID.get('s_e_4')!, 1)
+
+    expect(speak).toHaveBeenCalledTimes(1)
+    expect(speak.mock.calls[0][0].text).toBe('色')
+  })
 })

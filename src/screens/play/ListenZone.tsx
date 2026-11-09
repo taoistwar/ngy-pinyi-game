@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
+
+const PULSE_MS = 1100
+
 function SpeakerIcon() {
   return (
     <svg
@@ -29,16 +33,43 @@ export function ListenZone({
   disabled?: boolean
   hint?: string | null
 }) {
+  const [playing, setPlaying] = useState(false)
+  const timer = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+    },
+    []
+  )
+
+  function trigger(handler: () => void) {
+    if (disabled) return
+    handler()
+    setPlaying(true)
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setPlaying(false), PULSE_MS)
+  }
+
   return (
-    <div className="listen-wrap">
+    <div className={`listen-wrap ${playing ? 'is-playing' : ''}`.trim()}>
       <div className="listen-zone">
-        <button className="listen-btn" onClick={onPlay} disabled={disabled}>
-          <SpeakerIcon />
-          <span>{label}</span>
-        </button>
+        <div className="listen-disc">
+          <span className="listen-ripple" aria-hidden="true" />
+          <button className="listen-btn" onClick={() => trigger(onPlay)} disabled={disabled}>
+            <SpeakerIcon />
+            <span className="listen-label">{label}</span>
+            <span className="listen-waves" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </button>
+        </div>
         <button
-          className="soft-btn square"
-          onClick={onSlow}
+          className="soft-btn square slow-btn"
+          onClick={() => trigger(onSlow)}
           aria-label="慢速播放"
           disabled={disabled}
         >

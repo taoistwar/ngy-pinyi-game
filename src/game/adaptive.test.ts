@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WHOLE_SYLLABLES } from '../data/syllables'
-import type { Attempt, Progress } from './progress'
+import { emptyProgress, type Attempt, type Progress } from './progress'
 import { buildRound, buildSpellQuestion, type SpellQuestion, type ToneQuestion } from './adaptive'
 
 function progress(attempts: Attempt[] = []): Progress {
-  return { attempts, badges: [], dailyCount: 0, lastDaily: null, caseStars: {}, score: 0 }
+  return { ...emptyProgress(), attempts }
 }
 
 function attempt(overrides: Partial<Attempt>): Attempt {

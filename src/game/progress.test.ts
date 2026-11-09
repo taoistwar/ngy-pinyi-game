@@ -4,9 +4,12 @@ import {
   BADGES,
   CASE_BADGES,
   addBadges,
+  addPerfectRound,
   addScore,
   appendAttempts,
   caseBadgeId,
+  equipGear,
+  gearStats,
   isDailyDone,
   loadProgress,
   markDailyDone,
@@ -52,7 +55,17 @@ function attempt(index: number): Attempt {
 }
 
 function empty() {
-  return { attempts: [], badges: [], dailyCount: 0, lastDaily: null, caseStars: {}, score: 0 }
+  return {
+    attempts: [],
+    badges: [],
+    dailyCount: 0,
+    lastDaily: null,
+    caseStars: {},
+    score: 0,
+    dailyStreak: 0,
+    perfectRounds: 0,
+    equipped: { glasses: 'glasses_round', lens: 'lens_wood' }
+  }
 }
 
 beforeEach(() => {
@@ -181,6 +194,109 @@ describe('badges and daily progress', () => {
     expect(done.lastDaily).toBe(todayKey())
     expect(isDailyDone(done)).toBe(true)
     expect(isDailyDone({ ...done, lastDaily: '2000-01-01' })).toBe(false)
+  })
+})
+
+describe('streak and gear goals', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 10, 9, 12))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('extends the streak when yesterday was also done', () => {
+    const done = markDailyDone({ ...empty(), dailyStreak: 3, lastDaily: '2026-11-08' })
+
+    expect(done.dailyStreak).toBe(4)
+    expect(done.dailyCount).toBe(1)
+  })
+
+  it('restarts the streak after a missed day', () => {
+    expect(markDailyDone({ ...empty(), dailyStreak: 9, lastDaily: '2026-11-05' }).dailyStreak).toBe(1)
+  })
+
+  it('keeps today streak when the daily case is opened twice', () => {
+    const once = markDailyDone({ ...empty(), lastDaily: '2026-11-08', dailyStreak: 2 })
+    expect(once.dailyStreak).toBe(3)
+    expect(markDailyDone(once).dailyStreak).toBe(3)
+  })
+
+  it('counts perfect rounds', () => {
+    expect(addPerfectRound(empty()).perfectRounds).toBe(1)
+    expect(addPerfectRound({ ...empty(), perfectRounds: 4 }).perfectRounds).toBe(5)
+    expect(markDailyDone(empty()).perfectRounds).toBe(0)
+  })
+
+  it('summarises the stats gear is gated on', () => {
+    const progress = {
+      ...empty(),
+      badges: ['first_case', 'case1_clear', 'case2_clear'],
+      dailyStreak: 2,
+      perfectRounds: 4,
+      caseStars: { case1: 3, case2: 1 }
+    }
+
+    expect(gearStats(progress)).toEqual({
+      badges: 3,
+      streak: 2,
+      perfectRounds: 4,
+      casesCleared: 2
+    })
+  })
+
+  it('equips only unlocked gear', () => {
+    const locked = equipGear(empty(), 'glasses', 'glasses_gold')
+    expect(locked.equipped).toEqual({ glasses: 'glasses_round', lens: 'lens_wood' })
+
+    const withStreak = { ...empty(), dailyStreak: 3 }
+    expect(equipGear(withStreak, 'glasses', 'glasses_square').equipped.glasses).toBe('glasses_square')
+    expect(equipGear(withStreak, 'glasses', 'lens_brass').equipped.glasses).toBe('glasses_round')
+    expect(equipGear(withStreak, 'lens', 'lens_wood').equipped).toEqual({
+      glasses: 'glasses_round',
+      lens: 'lens_wood'
+    })
+  })
+
+  it('round-trips streak, perfect rounds and equipped gear through storage', () => {
+    const value = markDailyDone({
+      ...empty(),
+      dailyStreak: 3,
+      perfectRounds: 2,
+      lastDaily: '2026-11-08'
+    })
+    saveProgress(value)
+
+    expect(loadProgress()).toEqual(value)
+  })
+
+  it('fills gear fields for older saves and drops unknown equipped ids', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        attempts: [],
+        badges: [],
+        dailyCount: 5,
+        lastDaily: '2026-11-09',
+        caseStars: {},
+        score: 30,
+        dailyStreak: 'many',
+        perfectRounds: -3,
+        equipped: { glasses: 'glasses_invisible', lens: 'lens_brass' }
+      })
+    )
+
+    expect(loadProgress()).toEqual({
+      ...empty(),
+      dailyCount: 5,
+      lastDaily: '2026-11-09',
+      score: 30,
+      dailyStreak: 0,
+      perfectRounds: 0,
+      equipped: { glasses: 'glasses_round', lens: 'lens_brass' }
+    })
   })
 })
 

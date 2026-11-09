@@ -75,7 +75,7 @@ describe('Result', () => {
 
     expect(screen.getByLabelText('获得 3 星')).toBeTruthy()
     expect(screen.getByText('全对，没有漏掉的线索')).toBeTruthy()
-    expect(screen.getByText('今日侦查打卡完成')).toBeTruthy()
+    expect(screen.getByText('今日悬案已完成')).toBeTruthy()
   })
 
   it('labels a answer given after the window instead of showing a wrong choice', () => {
@@ -175,7 +175,24 @@ describe('Result', () => {
       />
     )
 
-    expect(screen.getByText('今日侦查完成！')).toBeTruthy()
+    expect(screen.getByText('今日悬案完成！')).toBeTruthy()
+  })
+
+  it('closes the daily mystery with clue cards and suspects', () => {
+    const { container } = render(
+      <Result
+        summary={summary({ config: { ...CONFIG, daily: true, storyId: 'case2' } })}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={10}
+      />
+    )
+
+    expect(screen.getByText('结案 · 今日悬案')).toBeTruthy()
+    expect(screen.getByText('声母第一组')).toBeTruthy()
+    expect(screen.getByText('小猴蹦蹦')).toBeTruthy()
+    expect(container.querySelectorAll('.clue-card')).toHaveLength(4)
+    expect(container.querySelectorAll('.suspect-card')).toHaveLength(3)
   })
 
   it('closes the case with every clue card when the round is a case', () => {
@@ -200,5 +217,81 @@ describe('Result', () => {
     )
 
     expect(container.querySelector('.case-closing')).toBeNull()
+  })
+})
+
+describe('Result goals and gear rewards', () => {
+  it('celebrates the daily streak', () => {
+    render(
+      <Result
+        summary={summary()}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={10}
+        streak={4}
+      />
+    )
+
+    expect(screen.getByText('连签 4 天，明天继续保持')).toBeTruthy()
+  })
+
+  it('does not mention the streak when today was not a check-in', () => {
+    render(
+      <Result
+        summary={summary()}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={10}
+        streak={0}
+      />
+    )
+
+    expect(screen.queryByText(/连签/)).toBeNull()
+  })
+
+  it('shows the gear unlocked by this round', () => {
+    render(
+      <Result
+        summary={summary()}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={10}
+        newGear={['glasses_square', 'lens_gold']}
+      />
+    )
+
+    expect(screen.getByText('新装备到手')).toBeTruthy()
+    expect(screen.getByText('方框眼镜')).toBeTruthy()
+    expect(screen.getByText('星徽放大镜')).toBeTruthy()
+  })
+
+  it('shows the gear the detective is wearing', () => {
+    const { container } = render(
+      <Result
+        summary={summary()}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={10}
+        glasses="gold"
+        lens="brass"
+      />
+    )
+
+    expect(container.querySelector('.result-hero .mascot [data-glasses="gold"]')).toBeTruthy()
+    expect(container.querySelector('.result-hero .mascot [data-lens="brass"]')).toBeTruthy()
+  })
+
+  it('hides the gear reward when nothing was unlocked', () => {
+    render(
+      <Result
+        summary={summary()}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={10}
+        newGear={[]}
+      />
+    )
+
+    expect(screen.queryByText('新装备到手')).toBeNull()
   })
 })

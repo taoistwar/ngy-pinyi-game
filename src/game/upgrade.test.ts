@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Difficulty } from './difficulty'
-import type { Attempt, Progress } from './progress'
+import { emptyProgress, type Attempt, type Progress } from './progress'
 import { upgradeSuggestion } from './upgrade'
 
 function attempt(overrides: Partial<Attempt> = {}): Attempt {
@@ -26,14 +26,7 @@ function attempts(count: number, correct: number, difficulty: Difficulty): Attem
   )
 }
 
-const empty: Progress = {
-  attempts: [],
-  badges: [],
-  dailyCount: 0,
-  lastDaily: null,
-  caseStars: {},
-  score: 0
-}
+const empty: Progress = emptyProgress()
 
 describe('upgradeSuggestion', () => {
   it('waits for enough attempts before suggesting an upgrade', () => {

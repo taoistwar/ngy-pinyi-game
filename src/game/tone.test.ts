@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markTone, toneClass, TONE_DESCRIPTIONS, TONE_NAMES, TONE_PATHS } from './tone'
+import { markTone, toneClass, TONE_DESCRIPTIONS, TONE_NAMES, TONE_PATHS, TONE_SYMBOLS } from './tone'
 
 describe('markTone', () => {
   it('marks the four tones on a simple final', () => {
@@ -57,5 +57,11 @@ describe('tone metadata', () => {
   it('builds the css class name', () => {
     expect(toneClass(0)).toBe('tone-0')
     expect(toneClass(4)).toBe('tone-4')
+  })
+
+  it('offers a distinct symbol for each of the four tones', () => {
+    const marks = [1, 2, 3, 4].map((tone) => TONE_SYMBOLS[tone])
+    expect(marks).toEqual(['ˉ', 'ˊ', 'ˇ', 'ˋ'])
+    expect(new Set(marks).size).toBe(4)
   })
 })

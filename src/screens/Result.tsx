@@ -3,6 +3,7 @@ import { starsFor } from '../game/report'
 import { playChestOpen } from '../game/audio'
 import { CASE_BY_ID } from '../game/cases'
 import { cluesEarned, storyFor } from '../game/case-stories'
+import { gearLabel } from '../game/gear'
 import type { RoundSummary } from '../game/round'
 import { CaseClosing } from '../components/CaseClosing'
 import { Celebration } from '../components/Celebration'
@@ -11,6 +12,10 @@ import { Mascot } from '../components/Mascot'
 type Props = {
   summary: RoundSummary
   totalScore: number
+  streak?: number
+  newGear?: string[]
+  glasses?: string
+  lens?: string
   onReplay: () => void
   onHome: () => void
 }
@@ -39,16 +44,27 @@ function Star({ on }: { on: boolean }) {
   )
 }
 
-export function Result({ summary, totalScore, onReplay, onHome }: Props) {
+export function Result({
+  summary,
+  totalScore,
+  streak = 0,
+  newGear = [],
+  glasses = 'round',
+  lens = 'wood',
+  onReplay,
+  onHome
+}: Props) {
   const total = summary.results.length
   const correct = summary.results.filter((result) => result.correct).length
   const rate = total ? correct / total : 0
   const stars = starsFor(rate)
   const wrong = summary.results.filter((result) => !result.correct)
   const mode = summary.config.mode
-  const item = summary.config.caseId ? CASE_BY_ID.get(summary.config.caseId) : undefined
-  const story = storyFor(summary.config.caseId)
+  const storyId = summary.config.caseId ?? summary.config.storyId
+  const item = storyId ? CASE_BY_ID.get(storyId) : undefined
+  const story = storyFor(storyId)
   const cluesFound = story ? cluesEarned(correct, total, story.clues.length) : 0
+  const closingCode = summary.config.caseId ? item?.code : '今日悬案'
   const [chestOpen, setChestOpen] = useState(false)
 
   useEffect(() => {
@@ -78,7 +94,7 @@ export function Result({ summary, totalScore, onReplay, onHome }: Props) {
       </header>
 
       <section className="result-hero">
-        <Mascot mood={stars >= 2 ? 'cheer' : 'encourage'} size={92} />
+        <Mascot mood={stars >= 2 ? 'cheer' : 'encourage'} size={92} glasses={glasses} lens={lens} />
         <div className="star-row" aria-label={`获得 ${stars} 星`}>
           {[1, 2, 3].map((slot) => (
             <Star key={slot} on={slot <= stars} />
@@ -91,7 +107,10 @@ export function Result({ summary, totalScore, onReplay, onHome }: Props) {
         <p className="result-score">本局得分 {summary.score} 分</p>
         <p className="result-total">累计积分 {totalScore}</p>
         <p className="result-message">{MESSAGES[stars]}</p>
-        {summary.config.daily && <span className="daily-done">今日侦查打卡完成</span>}
+        {summary.config.daily && <span className="daily-done">今日悬案已完成</span>}
+        {streak > 0 && (
+          <p className="result-streak">连签 {streak} 天，明天继续保持</p>
+        )}
       </section>
 
       <section className="review">
@@ -116,8 +135,23 @@ export function Result({ summary, totalScore, onReplay, onHome }: Props) {
         )}
       </section>
 
-      {story && item && (
-        <CaseClosing code={item.code} title={item.title} story={story} cluesFound={cluesFound} />
+      {story && item && closingCode && (
+        <CaseClosing code={closingCode} title={item.title} story={story} cluesFound={cluesFound} />
+      )}
+
+      {newGear.length > 0 && (
+        <section className="gear-reward">
+          <h2>新装备到手</h2>
+          <ul className="reward-list">
+            {newGear.map((id) => (
+              <li key={id}>
+                <span className="reward-mark">★</span>
+                <span>{gearLabel(id)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="reward-sub">去首页「我的」里的侦探装备换着戴。</p>
+        </section>
       )}
 
       <div className="result-actions">
@@ -143,7 +177,7 @@ export function Result({ summary, totalScore, onReplay, onHome }: Props) {
           </div>
         </div>
       )}
-      {summary.config.daily && <Celebration key="daily" message="今日侦查完成！" />}
+      {summary.config.daily && <Celebration key="daily" message="今日悬案完成！" />}
     </div>
   )
 }

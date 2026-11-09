@@ -1,5 +1,5 @@
 import type { RoundConfig } from '../game/adaptive'
-import { CASE_BY_ID } from '../game/cases'
+import { CASE_BY_ID, type CaseId } from '../game/cases'
 import { storyFor } from '../game/case-stories'
 import { Mascot } from '../components/Mascot'
 
@@ -10,9 +10,12 @@ type Props = {
 }
 
 export function CaseBrief({ config, onStart, onBack }: Props) {
-  const item = config.caseId ? CASE_BY_ID.get(config.caseId) : undefined
-  const story = storyFor(config.caseId)
+  const storyId: CaseId | undefined = config.caseId ?? config.storyId
+  const item = storyId ? CASE_BY_ID.get(storyId) : undefined
+  const story = storyFor(storyId)
   if (!item || !story) return null
+
+  const daily = Boolean(config.daily)
 
   return (
     <div className="screen brief-screen">
@@ -21,16 +24,16 @@ export function CaseBrief({ config, onStart, onBack }: Props) {
           ←
         </button>
         <div className="brief-heading">
-          <strong>
-            {item.code} · {item.title}
-          </strong>
-          <span>{config.count} 题 · 约 1 分钟</span>
+          <strong>{daily ? `今日悬案 · ${item.code}` : `${item.code} · ${item.title}`}</strong>
+          <span>
+            {daily ? `${item.title} · 每日 5 题` : `${config.count} 题 · 约 1 分钟`}
+          </span>
         </div>
         <Mascot size={52} className="brief-mascot" />
       </header>
 
       <section className="brief-card">
-        <p className="brief-stamp">报案单</p>
+        <p className="brief-stamp">{daily ? '今日悬案' : '报案单'}</p>
         <strong className="brief-reporter">{story.reporter}</strong>
         <p className="brief-line">「{story.reporterLine}」</p>
         <p className="brief-text">{story.brief}</p>
@@ -55,7 +58,7 @@ export function CaseBrief({ config, onStart, onBack }: Props) {
           开始侦查
         </button>
         <button className="soft-btn wide" onClick={onBack}>
-          返回地图
+          {daily ? '返回首页' : '返回地图'}
         </button>
       </div>
 

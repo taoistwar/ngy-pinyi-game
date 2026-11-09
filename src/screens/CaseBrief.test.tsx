@@ -43,6 +43,25 @@ describe('CaseBrief', () => {
     expect(onStart).not.toHaveBeenCalled()
   })
 
+  it('opens as the daily mystery when the round only has a story', () => {
+    const onStart = vi.fn()
+    const daily: RoundConfig = {
+      mode: 1,
+      count: 5,
+      filter: 'all',
+      daily: true,
+      storyId: 'case2'
+    }
+    render(<CaseBrief config={daily} onStart={onStart} onBack={vi.fn()} />)
+
+    expect(screen.getByText('今日悬案')).toBeTruthy()
+    expect(screen.getByText('今日悬案 · 案件 2')).toBeTruthy()
+    expect(screen.getByText(/八块声母砖/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '开始侦查' }))
+    expect(onStart).toHaveBeenCalledWith(daily)
+  })
+
   it('renders nothing for a case without a story', () => {
     const { container } = render(
       <CaseBrief

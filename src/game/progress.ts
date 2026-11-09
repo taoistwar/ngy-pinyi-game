@@ -1,5 +1,7 @@
 import { CASES, type CaseId } from './cases'
 import type { Difficulty } from './difficulty'
+import { DEFAULT_EQUIPPED, GEAR, type Equipped, type GearSlot, type GearStats } from './gear'
+import { nextStreak } from './streak'
 import type { Tone } from './tone'
 
 export type Attempt = {
@@ -26,6 +28,9 @@ export type Progress = {
   lastDaily: string | null
   caseStars: Record<string, number>
   score: number
+  dailyStreak: number
+  perfectRounds: number
+  equipped: Equipped
 }
 
 const STORAGE_KEY = 'tone-detective-v1'
@@ -66,8 +71,34 @@ export function todayKey(date = new Date()): string {
   return `${y}-${m}-${d}`
 }
 
-function emptyProgress(): Progress {
-  return { attempts: [], badges: [], dailyCount: 0, lastDaily: null, caseStars: {}, score: 0 }
+export function emptyProgress(): Progress {
+  return {
+    attempts: [],
+    badges: [],
+    dailyCount: 0,
+    lastDaily: null,
+    caseStars: {},
+    score: 0,
+    dailyStreak: 0,
+    perfectRounds: 0,
+    equipped: { ...DEFAULT_EQUIPPED }
+  }
+}
+
+function readCount(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0
+}
+
+function readEquipped(value: unknown): Equipped {
+  const next: Equipped = { ...DEFAULT_EQUIPPED }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return next
+  const saved = value as Record<string, unknown>
+  for (const slot of Object.keys(next) as GearSlot[]) {
+    const id = saved[slot]
+    if (typeof id !== 'string') continue
+    if (GEAR.some((item) => item.id === id && item.slot === slot)) next[slot] = id
+  }
+  return next
 }
 
 function readCaseStars(value: unknown): Record<string, number> {
@@ -101,7 +132,10 @@ export function loadProgress(): Progress {
       score:
         typeof parsed.score === 'number' && Number.isFinite(parsed.score) && parsed.score >= 0
           ? parsed.score
-          : 0
+          : 0,
+      dailyStreak: readCount(parsed.dailyStreak),
+      perfectRounds: readCount(parsed.perfectRounds),
+      equipped: readEquipped(parsed.equipped)
     }
   } catch {
     return emptyProgress()
@@ -136,11 +170,32 @@ export function addScore(progress: Progress, points: number): Progress {
 }
 
 export function markDailyDone(progress: Progress): Progress {
+  const today = todayKey()
   return {
     ...progress,
     dailyCount: progress.dailyCount + 1,
-    lastDaily: todayKey()
+    lastDaily: today,
+    dailyStreak: nextStreak(progress.dailyStreak, progress.lastDaily, today)
   }
+}
+
+export function addPerfectRound(progress: Progress): Progress {
+  return { ...progress, perfectRounds: progress.perfectRounds + 1 }
+}
+
+export function gearStats(progress: Progress): GearStats {
+  return {
+    badges: progress.badges.length,
+    streak: progress.dailyStreak,
+    perfectRounds: progress.perfectRounds,
+    casesCleared: Object.values(progress.caseStars).filter((stars) => stars >= 1).length
+  }
+}
+
+export function equipGear(progress: Progress, slot: GearSlot, id: string): Progress {
+  const unlocked = GEAR.some((item) => item.id === id && item.slot === slot && item.requires(gearStats(progress)))
+  if (!unlocked || progress.equipped[slot] === id) return progress
+  return { ...progress, equipped: { ...progress.equipped, [slot]: id } }
 }
 
 export function recordCaseStars(progress: Progress, caseId: string, stars: number): Progress {

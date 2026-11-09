@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RoundConfig, WordQuestion } from '../../game/adaptive'
-import type { Progress } from '../../game/progress'
+import { emptyProgress, type Progress } from '../../game/progress'
 import { playSuccess, playWord } from '../../game/audio'
 import { WORDS } from '../../data/words'
 import { comboReply } from '../../game/npc'
@@ -40,14 +40,7 @@ vi.mock('../../game/npc', () => ({
 }))
 
 const CONFIG = { mode: 2 as const, count: 1, filter: 'all' as const }
-const PROGRESS: Progress = {
-  attempts: [],
-  badges: [],
-  dailyCount: 0,
-  lastDaily: null,
-  caseStars: {},
-  score: 0
-}
+const PROGRESS: Progress = emptyProgress()
 
 function renderRound(overrides: Partial<RoundConfig> = {}, questionCount = 1) {
   const word = WORDS.find((item) => item.id === 'mama')
