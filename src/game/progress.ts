@@ -27,6 +27,8 @@ export type Attempt = {
   timedOut?: boolean
   /** 三拼拼写题孩子选的介母；旧数据缺省 = undefined。 */
   chosenMedial?: string
+  /** 整体认读拼写题孩子选的整词 base（如 'zhi'）；旧数据缺省 = undefined。 */
+  chosenWhole?: string
 }
 
 export type MasteryEntry = {
