@@ -1,4 +1,4 @@
-# CURRENT_STATE — 声调侦探
+﻿# CURRENT_STATE — 声调侦探
 
 > 项目：`tone-detective` / 《声调侦探》
 > 更新：2026-11-10
@@ -18,6 +18,8 @@
 - **隐私边界**：只上送结构化题目与音频信息，不接收自由文本、姓名、声音或账号；公开仓库里的 issue 会带这些题目信息（不含个人信息）。
 - **已验证**：本地 mock GitHub 跑过真实 HTTP 链路（health → 400 → 201，GitHub payload 含标题/正文且 token 只在 header）；1920 行内的 jsdom 用例覆盖三关按钮三态与答后重听。
 - **未验证**：无真实 `GITHUB_TOKEN`，没有真的在 GitHub 上建过 issue；没有可视浏览器，360px 下题干行与按钮的实际观感未截图核对。
+
+**同日稍后（最新一笔）**：打地鼠棋盘末行居中，关闭 §7.J 遗留的粗糙点④（纯样式，只动 `minigame.css` 349 → 353 行，玩法参数一律未动），360/375/390px 生产构建实测末行左右留白相等、每行仍 3 洞、横竖均无滚动、控制台 0 消息，详见 **§7.M**。**当前全量基线：52 测试文件 / 535 用例全绿**（2026-11-10 11:44 实测，比上面两节记的 533 多出的 2 例来自 Step 9 补弱项批次 `3a23f9c`）；`npm run build` 通过（88 模块）。上面 §7.K / §7.L 里的 493 / 533 是各自批次的自测值，保留作历史记录，不要当成当前基线。
 
 **2026-11-09 EGM 设计产出：「个人错项练习系统」设计文档**（纯设计任务，未改任何运行代码、未跑测试）。流程：egm-brainstorm（7 路 Goldfish 并行压测 → 根目录 concepts_brief.md）→ egm-draft（→ [docs/designs/个人错项练习系统.md](docs/designs/个人错项练习系统.md)，目录与 [docs/designs/SITEMAP.md](docs/designs/SITEMAP.md) 均为本轮新建）。核心内容：Attempt 加 ttemptsUsed: 1|2|3|4 + chosenMedial、Progress 加 sessions 计数器 + mastery 错项状态（active/learned，软上限 200/100）；错项 key 按题型拆（声调题 ase+目标声调、词题 wordId+partIndex、拼写题 ase+errorBlock 含 medial）；练习 Tab 新增「调调的挑战」入口（active 池 ≥5 才显示），独立 uildMasteryRound 选题（不走 daptive.ts 的 30% 新题配额）；连续 3 个 session 首答对自动转 learned；家长报告新增 4 档速度分布（speedDistribution，最近 500 条）。三处对 brief 的修订已在文档 Alternatives 记录并获作者批准：session 改用计数器而非 30 分钟时间戳推断、声调 key 用目标声调而非 wrongTone、uildMasteryRound 独立于 uildRound。**下一步**：已跑完五阶段 8 路 Goldfish 评审（uninterrupted，2026-11-09）：7 Blocker / 14 Major / 18 Nit + 2 条一审撤销。报告在 [docs/designs/review/](docs/designs/review/)（stage5–9 分报告 + consolidated）。两个最致命的 Blocker 已源码核实坐实：(1) `hintUsed` 现定义是 `npc.used || wrong > 0 || timedOut`——答错过一次即 hintUsed=true，照文档过滤规则错池会**恒空**，需拆 `npcUsed`/`timedOut` 独立字段；(2) `NpcErrorType`（`src/game/npc.ts`）与 `server/npc.js` 的 `ERROR_TYPES` 都没有 `medial`，给 `spellErrorType` 加 medial 分支会触发 NPC 400 + 误导性兜底提示，需同步改 `npc.ts`/`server/npc.js`。另有「session=10 题」与现网局数 3/5/8/10 混合不符、「NPC 契约见下」悬空指针、「attemptsUsed 公式未按题型定义」等 5 条 Blocker。
 （注：历史 5 个玩法批次 WIP 已于 2026-11-09 补提交为 `00f21e4`，设计线为 `b4dd11f`，工作区已干净；`design_draft.md` 是过程稿不入库）
@@ -39,7 +41,9 @@
 
 **一处实现期设计修订**：`npcUsed` 语义定为"孩子**主动点了提示按钮**"（三关组件各加 `hintRequested` state，仅提示按钮 handler 置位），而非设计文档字面的"= 原 `npc.used`"。原因：答错会自动触发 `npc.request`（`npc.used` 随之为 true），若 `npcUsed = npc.used`，则所有 `attemptsUsed ≥ 2` 的题都会被过滤，**错池恒空（B1 换了写法没修）**。用 `hintRequested` 后，"自己靠努力第 2/3 次答对"的题进错池（目标行为），只排除主动点提示 / 超时的记录。`hintUsed` 保持 `npc.used || wrong>0 || timedOut` 不变（兼容 `report.ts`）。
 
-**尚未做**：Step 9（练习 Tab"补弱项"入口卡 + 混合 10 题轮渲染器——`buildMasteryRound` 产出混合 kind 题目，需新渲染器，现有 `Play.tsx` 按单题型分发）与 Step 11 浏览器验收。数据记录链（记录 → 掌握退出 → 家长可见）已完整、可测、已提交；补弱项「主动进一轮」入口已完成（Step 9, commit `3a23f9c`）：练习 Tab「调调的挑战」卡（`activeMasteryCount ≥ 5` 才渲染）+ `Play.tsx` 的 `MasteryRound` 混合 10 题轮（`config.mastery` 走 `buildMasteryRound` 选题、逐题委托 Tone/Word/Spell 子关渲染并合并结果，末题交回现有 `App.finish` → 自动写 session + mastery）。全量基线升到 **535 用例全绿**，`npm run build` 通过。未做：① Step 11 浏览器可视截图级验收（360px 无横滚、补弱项一局完整走通、家长报告新区块渲染）——本机拿不到可视表面，仅做到 DOM/逻辑单测；② server HTTP 冒烟（`/api/health`、medial 入参 200）。。基线 **50 测试文件 / 486 用例全绿**（文件数于 2026-11-10 实测为 50，原文记 48），`npm run build` 通过。
+**Step 9 已完成（commit `3a23f9c`，2026-11-10 复核源码属实）**：补弱项「主动进一轮」入口已接上——练习 Tab 的「调调的挑战」卡（[src/screens/Home.tsx:353](src/screens/Home.tsx#L353)，`activeMasteryCount ≥ 5` 才渲染，卡面显示「N 处待加强 · 10 题」）+ [src/screens/Play.tsx:66](src/screens/Play.tsx#L66) 的 `MasteryRound` 混合 10 题轮（`config.mastery` 走 `buildMasteryRound` 选题，逐题委托 Tone/Word/Spell 子关渲染并合并结果，末题交回现有 `App.finish` → 自动写 session + mastery）。数据记录链（记录 → 掌握退出 → 家长可见）自此完整、可测、已提交。该批次自测基线为 **50 测试文件 / 486 用例**（文件数于 2026-11-10 实测为 50，原文记 48）；Step 9 落地后全量升到 **535 用例全绿**，`npm run build` 通过。
+
+**尚未做**：① Step 11 浏览器可视截图级验收（360px 无横滚、补弱项一局完整走通、家长报告新区块渲染）——本机拿不到可视表面，仅做到 DOM/逻辑单测；② server HTTP 冒烟（`/api/health`、medial 入参 200）。
 
 **2026-11-10 游戏性加强第四项已正式化：「声调打地鼠」从原型换成真实玩法（用户已回复「确认」）**。按 AGENTS.md §5，用户确认交互后回到 TDD 把假数据层整层换掉，**仓库里已无任何 fake**：
 
@@ -51,7 +55,7 @@
 
 **基线与验证**：本轮自测 `vitest run` **50 测试文件 / 493 用例全绿**（红→绿见 §7.K），`npm run build` 通过（86 模块，`index-MbA1wDUd.js` 282.20 kB / gzip 102.12 kB，CSS 52.77 kB / gzip 10.57 kB）。**注意工作区是混合树**：并发的「声音报错」批次（§7.L）随后落地，合流后于 2026-11-10 11:16 复测为 **52 文件 / 533 用例全绿**——多出的 2 文件 / 40 用例属该批次，不是本轮产物；本轮自己的 4 个文件仍是 `mole.test.ts` 23 例、`MoleRush.test.tsx` 12 例、`Home.test.tsx`、`App.test.tsx` 13 例。生产构建浏览器实测：题目来自适应题库（`liǎo/liáo/liāo`、`kān/kán/kǎn`、`xiǎ/xiā/xiá` 等，早已超出旧写死池）、命中定格可见、敲错只灰牌不扣分、逃跑后 600ms 换下一只、收工评级正确；跑完 3 局写入 24 条 attempt / score 131 / sessions 3 / **14 条 active 错项**，`dailyCount` 仍 0、`caseStars` 仍 `{}`；360/375/390px 三档棋盘与收工面板**横向溢出 0**，收工两个按钮高 49px 且完整落在 667px 视口内；控制台 0 条消息。
 
-**未验证**：`take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，**没有截图级视觉验收**；真机敲击手感、录音听感、低端机动画性能、以及"5–8 岁孩子觉不觉得好玩"仍未验证。§7.J 列的粗糙点 ①②③ 已修，**④（3 列 5 洞、末行偏空）仍在**。
+**未验证**：`take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，**没有截图级视觉验收**；真机敲击手感、录音听感、低端机动画性能、以及"5–8 岁孩子觉不觉得好玩"仍未验证。§7.J 列的四个粗糙点 ①②③④ **已全部修掉**（④ 见 §7.M）。
 
 **提交状态注意**：小游戏正式化的代码被并发的一次 `git add` 扫进了 `00f21e4`（该 commit 文案仍写「打地鼠原型」，与实际内容不符）；2026-11-10 的 mastery 字段接线修复与本轮文档更新**尚未提交**（用户未要求提交）。
 
@@ -102,7 +106,7 @@ NPC 气泡出现后会用 `speechSynthesis` 朗读调调的台词，与题目音
 
 2026-11-05 已补齐断点可视化验收：用同源临时页面把生产构建嵌进固定 350 / 375 / 390 宽的 iframe，实拍首页（含案件地图与徽章墙）、三关、结算页与家长报告共 12 张，存于 [docs/screenshots/2026-11-05/](docs/screenshots/2026-11-05/)；三档宽度下均无横向溢出，底部主按钮完整落在 667 高视口内。截图来自 iframe 尺寸模拟（DPR 1.25），不是真机。
 
-Vitest 已接入，当前基线 **52 个测试文件、533 个测试**（2026-11-10 实测全绿），覆盖标调、音节数据、词语数据与逐音节覆盖、单字兜底表与录音选字、录音清单、拼写、案件定义/出题池/解锁、案件故事（报案单/嫌疑人/线索/结案文案）、今日悬案按日期轮换、调型涂鸦判定、自适应、难度规则、掌握升级、侦探等级、报告、存储（含案件星级、积分、连签、完美侦查、已装备、sessions/mastery 归一化与配额降级）、个人错项状态机（错项 key 反推/learned 推进/软上限裁剪）、补弱项选题、答题速度分布、连签与装备解锁规则、装备面板、徽章、三关交互（含 10 秒窗口、重听限制、连击与每题积分、线索点、attemptsUsed/npcUsed/timedOut 新字段）、报案单页与结案指认组件、App 流转（含案件徽章发放/不达标不发放、结算页庆祝新解锁装备、换装写回、小游戏成绩入库与错项池接线、未敲就退出不写存档）、首页（含徽章分组与剪影、连签药丸、按装备渲染、小游戏入口卡传范围与档位）、家长门禁与速度分布区块、结算页（含连签与新装备文案）、打地鼠真实逻辑层与页面交互（自适应出题/三档节奏/计分/评级/敲中定格/敲错计数/逃跑/收工/重开/错项池与速度分桶）、NPC 服务与服务端 HTTP 边界、NPC 语音调度、录音播放、合成兜底用字与清单缺失降级、离线注册与 Service Worker 缓存策略、答题页声音报错（载荷打包/音频来源记录/按钮三态/未配置兜底/限流），全部通过；期间修复了词语关答错后错字块不显示的问题。
+Vitest 已接入，当前基线 **52 个测试文件、535 个测试**（2026-11-10 11:44 实测全绿），覆盖标调、音节数据、词语数据与逐音节覆盖、单字兜底表与录音选字、录音清单、拼写、案件定义/出题池/解锁、案件故事（报案单/嫌疑人/线索/结案文案）、今日悬案按日期轮换、调型涂鸦判定、自适应、难度规则、掌握升级、侦探等级、报告、存储（含案件星级、积分、连签、完美侦查、已装备、sessions/mastery 归一化与配额降级）、个人错项状态机（错项 key 反推/learned 推进/软上限裁剪）、补弱项选题、答题速度分布、连签与装备解锁规则、装备面板、徽章、三关交互（含 10 秒窗口、重听限制、连击与每题积分、线索点、attemptsUsed/npcUsed/timedOut 新字段）、报案单页与结案指认组件、App 流转（含案件徽章发放/不达标不发放、结算页庆祝新解锁装备、换装写回、小游戏成绩入库与错项池接线、未敲就退出不写存档）、首页（含徽章分组与剪影、连签药丸、按装备渲染、小游戏入口卡传范围与档位）、家长门禁与速度分布区块、结算页（含连签与新装备文案）、打地鼠真实逻辑层与页面交互（自适应出题/三档节奏/计分/评级/敲中定格/敲错计数/逃跑/收工/重开/错项池与速度分桶）、NPC 服务与服务端 HTTP 边界、NPC 语音调度、录音播放、合成兜底用字与清单缺失降级、离线注册与 Service Worker 缓存策略、答题页声音报错（载荷打包/音频来源记录/按钮三态/未配置兜底/限流），全部通过；期间修复了词语关答错后错字块不显示的问题。
 
 真实录音已生成并接管题目播放：`scripts/generate_audio.py` 用 edge-tts（`zh-CN-XiaoxiaoNeural`）产出 1970 条 mp3（770 个词 + 1200 个可读单音节），`manifest.json` 与磁盘一致；2026-11-05 在生产构建（4371 端口）逐个 `fetch` 全部 1970 条，均为 `200 audio/mpeg`，`/audio/manifest.json` 返回 `Cache-Control: no-cache`，三关实播 mp3，语音合成只剩 NPC 台词与 408 个没有录音的带调组合。两轮 F0 质检把 30 个被合成器读错调的多音字换成单音字重录，并把 4 个无字可用的声调退回语音合成；剩余 59 个可疑轮廓文件已确认无法靠换字修复，需人工复听。2026-11-06 已把复听做成可操作的清单页 [docs/audio-review.html](docs/audio-review.html)（逐组连听四声、显示脚本实测值与可疑原因、可标保留/重录并导出清单），**当天已由用户完成 59 条判定：32 条需重录、27 条保留、0 条待判定**，需重录清单入库在 [scripts/audio-retake.txt](scripts/audio-retake.txt)；导出的"需重录"清单可直接喂给 `python scripts/generate_audio.py --only scripts/audio-retake.txt` 定向重录（2026-11-06 补）。但 2026-11-06 复听后又实测了一轮：同一批文件用 `-20%` / `+20%` 语速重合成，一声的下降斜率没有变好（如 `w_o_1` −5.09 → −5.31 / −5.75），换音色和换同音字此前已确认无效，所以**定向重录只能修"读错调"，修不了这 32 条的轮廓**；真人发音替换那 32 个 mp3 才是有效路径，见第 10 节第 49 条。2026-11-06 用户仍按流程把 32 条按重录清单删除，并跑 `npm run audio:plan && npm run audio:gen`：32 条已用 edge-tts 重新合成，`public/audio` 回到 1970 条、`manifest.json` 与磁盘一致（`server/audio-manifest.test.js` 通过），但按 §10.49 轮廓与听感不变，等价的真人替换（§9 P0 选项①）尚未发生。当前**没有**用真实 Key 联调模型、**没有**实际部署上线；小红书参赛帖发布与官网提交是用户侧待办。
 
@@ -175,7 +179,7 @@ npm run dev
 自动化测试：
 
 ```bash
-npm test           # vitest run，当前 52 个文件 533 个测试（Node 26 需 NODE_OPTIONS=--localstorage-file=<临时文件>，见 §10.51）
+npm test           # vitest run，当前 52 个文件 535 个测试（Node 26 需 NODE_OPTIONS=--localstorage-file=<临时文件>，见 §10.51）
 npm run test:watch
 ```
 
@@ -213,6 +217,7 @@ docker run --rm -p 7860:7860 \
 
 - 多阶段构建、非 root 用户、`EXPOSE 7860`，见 [Dockerfile](Dockerfile)。
 - 2026-11-06 已用当前源码（含 1970 条录音）重新构建：镜像 `localhost/tone-detective:local`，ID `57128b6e9259`，**172 MB**（录音前为 149 MB），构建耗时约 62 秒；容器内 `npm run build` 产物哈希与本地 `dist` 完全一致（`index-CbxqTpxE.js` / `index-CQJbbACH.css`），容器内 `dist` 23.5 MB、`/home/user/app` 33.6 MB、mp3 计数 1970。验收见第 7 节。
+- 2026-11-10 用含个人错项系统（mastery）+ 声音报错 + 打地鼠正式化的最新源码重建镜像 `tone-detective:latest`（ID `278657c248e4`，多阶段 node:20-alpine）：容器 `td-mastery-2` 以 17860:7860 起（本机 7860 被占），`/api/health` 返回 `{"ok":true,"npc":"fallback","report":"fallback"}`；`POST /api/npc` 带 `errorType=medial` 校验放行（503 `npc_not_configured`，非 400）；`/` 出 index.html、`/sw.js` 出 Service Worker，静态与 SPA 回退均正常。容器已清理。
 - 本机验证用 `docker run -p 7861:7860`（7860 被其他服务占用），容器名 `tone-verify`，以 uid 1000 的 `node` 用户运行，Node v20.20.2。
 - 再次构建前先 `podman machine start`（WSL 型机器，12 CPU / 2 GiB）；`node:20-alpine` 已本地打好 tag，无需重新拉取。
 - 本机 Docker Hub 拉取 `node:20-alpine` 会卡在 blob 下载；已改用镜像 `docker.m.daocloud.io/library/node:20-alpine` 拉取后 `docker tag` 成 `node:20-alpine` 再构建，Dockerfile 未改。部署平台若能直连 Docker Hub 则不需要此步骤。
@@ -748,7 +753,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
   - 不点任何牌、让 8 只全部跑掉：收工面板出「收工！/ 见习侦探 / 先听清声调再出手，下一只一定跑不掉。/ 敲中 0 / 8 只 · 得分 0 · 最长连对 0」+「再来一局 / 返回首页」；点再来一局比分归零、洞重新冒牌；点返回首页回到案件地图；
   - **存档零写入**：进出原型与敲中敲错全程，`tone-detective-v1` 内容字节级不变（270 字符，`score: 200 / dailyStreak: 5` 等既有值原样）；控制台 0 条消息（无报错）；
   - **窄屏**：用同源 360×740 iframe 载入生产构建（media query 真实生效）：`document.scrollWidth = 357 = innerWidth`，壳内元素逐个核对无横向溢出，`@max-width:380px` 生效（洞高 100、牌 66 高 / 23px、HUD 11px、gap 8），整屏高 737 < 740 不需要竖向滚动，返回按钮 63×41；收工面板两个按钮各 139×49 并排、底边 345。再把同一 iframe 改 375×667 与 390×844：均无溢出、整屏分别 664 / 841 高落在视口内。
-- **原型里已知的粗糙点（等用户确认后再打磨，不在本轮偷偷改逻辑）**：① 敲中后**立刻**换下一只，所以 `is-hit` 的绿色 bumps 动画在真实浏览器里看不到，敲中的确认只靠 HUD 与提示文案；② 提示文案会留到下一只（逃跑提示会出现在新题干下面）；③ 没有倒计时条，孩子看不到"这只还剩多久"；④ 洞口固定 3 列 5 洞，最后一行只有 2 个洞，视觉上偏空。**→ 2026-11-10 状态：①②③ 已在正式化时修掉（420ms 命中定格 / `advance()` 清提示 / `.mole-timer` 倒计时条），④ 仍未改。**
+- **原型里已知的粗糙点（等用户确认后再打磨，不在本轮偷偷改逻辑）**：① 敲中后**立刻**换下一只，所以 `is-hit` 的绿色 bumps 动画在真实浏览器里看不到，敲中的确认只靠 HUD 与提示文案；② 提示文案会留到下一只（逃跑提示会出现在新题干下面）；③ 没有倒计时条，孩子看不到"这只还剩多久"；④ 洞口固定 3 列 5 洞，最后一行只有 2 个洞，视觉上偏空。**→ 2026-11-10 状态：①②③ 已在正式化时修掉（420ms 命中定格 / `advance()` 清提示 / `.mole-timer` 倒计时条），④ 已于同日稍后修掉（棋盘改 flex 居中，末行 2 洞左右留白相等，见 §7.M）。四个粗糙点全部关闭。**
 - **未验证**：`take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，**没有截图级视觉验收**（观感/配色/间距只经 DOM + 计算样式核对）；真机手指敲击手感、录音与提示音的实际听感、低端机动画性能、以及"5–8 岁孩子觉不觉得好玩"都未验证——最后一条正是需要用户试玩回答的。
 - **分层自检**：新增依赖方向只有 `game/mole.ts → data/syllables + game/tone`（两者都是叶子）、`screens/minigame → components/Celebration + game/mole + game/audio`、`Home/App → screens/minigame`；`mole.ts` 不 import `progress`/`adaptive`/`screens`，无新循环依赖。新增文件行数：`mole.ts` 83、`MoleRush.tsx` 184、`minigame.css` 334，均远低于预警线。
 
@@ -776,7 +781,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
   - 控制台 **0 条消息**（无报错）。验收后已清掉 iframe 与测试存档。
 - **未验证**：`take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，**没有截图级视觉验收**（观感只经 DOM + 计算样式 + 溢出核对）；真机手指敲击手感、录音与提示音实际听感、低端机动画性能、以及"5–8 岁孩子觉不觉得好玩"仍未验证。困难档 1800ms 是否对儿童过赶，只有真人试玩能回答。
 - **分层自检**：`game/mole.ts` 只 import `data/syllables` 类型、`game/adaptive` 类型、`game/difficulty`、`game/progress` 类型、`game/round` 类型、`game/tone`——全是更低层或叶子，不 import screens/components；`screens/minigame → components/Celebration + game/*`；`Home/App → game/mole`（只取 `MOLE_TURNS`）与 `screens/minigame`。**无新循环依赖**。改动文件最大 436 行（`Home.tsx`），全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
-- **已知差距**：① 3 列 5 洞末行偏空（粗糙点 ④）未改；② 牌数固定 3 张，未按难度档加牌或混不同音节；③ 小游戏没有专属徽章（复用通用徽章），需求文档曾提「专属徽章」，本轮未做；④ 敲中定格 420ms 与三档冒头时长是拍脑袋默认值，未经儿童试玩校准。
+- **已知差距**：① ~~3 列 5 洞末行偏空（粗糙点 ④）~~ **已于同日修掉，见 §7.M**；② 牌数固定 3 张，未按难度档加牌或混不同音节；③ 小游戏没有专属徽章（复用通用徽章），需求文档曾提「专属徽章」，本轮未做；④ 敲中定格 420ms 与三档冒头时长是拍脑袋默认值，未经儿童试玩校准。
 
 ### 7.L 答题页声音报错 + 答对后可重听（2026-11-10，TDD + 本地 HTTP 实测）
 
@@ -792,6 +797,22 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **真实 HTTP 链路实测（本地 mock GitHub，端口 4511）**：`/api/health` → `{ok:true,npc:"fallback",report:"configured"}`；空 body → 400 `invalid_report`；合法报错 → 201 `{ok:true,issue:{number:42,url:...}}`；mock 收到的请求为 `POST /repos/demo/tone-detective/issues`、`Authorization: Bearer test-token`，标题 `[声音报错] má（m_a_2） · 二声`，正文包含参数表、`复现步骤` 与原始 JSON。
 - **未验证**：没有真实 `GITHUB_TOKEN`，**没有真的在 GitHub 仓库里建过 issue**；没有可视浏览器，题干行与按钮的 360px 观感、点击后的视觉反馈只经 DOM/测试确认，未截图。
 - **分层自检**：`screens/play → game/issue → game/audio`，`game/issue` 不 import `screens`/`components`；`server/app.js → server/report.js`，`report.js` 不 import app/index；无新循环依赖。新增文件行数 `issue.ts` 149、`report.js` 199、`ReportButton.tsx` 35，均远低于预警线。
+
+### 7.M 打地鼠棋盘末行居中（2026-11-10，纯样式修正，关闭粗糙点④）
+
+- **触发**：§7.J 粗糙点④ / §7.K 已知差距①——`.mole-board` 原为 `display:grid; grid-template-columns:repeat(3,1fr)`，5 个洞排成 3 + 2，末行 2 洞左对齐、右侧空出一整列，视觉偏空。用户已确认交互，属确认后的打磨，不改任何玩法参数（时长 / 牌数 / 洞数一律未动）。
+- **改了什么**：只动 [src/styles/minigame.css](src/styles/minigame.css)（349 → 353 行）。`.mole-board` 改 `display:flex; flex-wrap:wrap; justify-content:center`，间距抽成 `--mole-gap`（默认 10px，`@max-width:380px` 改 8px）；`.mole-hole` 加 `flex: 0 0 calc((100% - 2 * var(--mole-gap)) / 3)`，保证每行仍恰好 3 洞、末行 2 洞居中。用 flex 而非 grid 的原因：grid 无法居中不满的末行（已写进代码注释）。全局 `box-sizing:border-box`，故 basis 含边框与 padding，不需额外补偿。
+- **未自动化验证（如实声明）**：jsdom 没有布局引擎，`getBoundingClientRect` 恒为 0，**纯视觉断点无法写成 Vitest 断言**，本轮没有新增测试（按 AGENTS.md §4 末条与 §5「纯样式修正不适用 UI 先行」）。验证靠生产构建 + 同源 iframe 实测，见下。
+- **基线**：`npm run build` 通过（`tsc --noEmit` 0 错 + 88 模块，`index-DH4q8OZq.js` 289.27 kB / gzip 104.27 kB，`index-sM21fCbB.css` 53.48 kB / gzip 10.72 kB，Phaser 独立 chunk 381.69 kB gzip）；`vitest run` **52 文件 / 535 用例全绿**（9.31s，exit 0）。535 比 §7.K/§7.L 记的 533 多 2 例，来自并发落地的 Step 9 补弱项批次（`3a23f9c`），不是本轮产物；本轮零新增测试。JS 从 §7.L 的 285.44 kB 涨到 289.27 kB 同样来自 Step 9 的 `MasteryRound`（本轮只改 CSS，CSS 仅 53.39 → 53.48 kB / gzip 10.68 → 10.72 kB）。
+- **生产构建浏览器实测（`PORT=4344`，同源 iframe 依次 360×667 / 375×667 / 390×667，media query 真实生效）**：
+  - 三档都进小游戏并测到棋盘：`display:flex / flex-wrap:wrap / justify-content:center`；洞数恒为 5，**按 y 坐标分组恒为 3 + 2 两行**（360/375 是 `{191:3, 299:2}`，390 是 `{194:3, 316:2}`），没有因 flex 舍入退化成每行 2 洞；
+  - **末行左右留白完全相等**：360 → 55.3 / 55.3px，375 → 57.9 / 57.9px，390 → 60.7 / 60.7px（首行恒为 0 / 0，即撑满）；洞宽三档分别 102.7 / 107.7 / 111.5px，洞高 100 / 100 / 112px；
+  - 断点生效：360 与 375 的 `gap` 为 **8px**、洞高 100；390 的 `gap` 为 **10px**、洞高 112；
+  - **横向溢出 0**：三档 `documentElement.scrollWidth === clientWidth`（360/375/390），逐个核对壳内元素无一越界；**竖向也不需滚动**：三档 `scrollHeight === clientHeight === 667`，棋盘底边 398.8 / 398.8 / 427.6px 远在视口内；
+  - 控制台 **0 条消息**。验收用的 iframe 与探针全局变量已删除；探针期间跑完的 4 局测试存档（32 条 attempt、`sessions 4`、`score 27`、时间戳全部落在本次验收窗口内、`dailyCount 0` / `caseStars {}` / `dailyStreak 0`）已确认为本轮产物后从 `tone-detective-v1` 清除，`localStorage` 归零。
+  - 附带验证：这 32 条几乎全是逃跑（`attemptsUsed 4`），`mastery` 的 active 数为 **0**——真实浏览器里再次确认「逃跑按 `timedOut` 过滤、不进错项池」是生效的。
+- **未验证**：仍无截图级视觉验收（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`），"居中后是否真的更好看"只经几何留白相等推断，没有观感确认；真机（iOS Safari / 微信）下的 flex 舍入与亚像素表现未测。
+- **分层自检**：纯 CSS，无新增 import、无依赖方向变化、无循环依赖。`minigame.css` 353 行远低于预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
 ---
 
@@ -818,7 +839,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 每日侦查要有游戏性 | 已升级为「今日悬案」：报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
 | 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」正式玩法：5 洞 3 牌、听一声敲同调、8 只一局、420ms 命中定格 + 倒计时条、收工评级；题库走 `adaptive`（吃范围筛选与错题加权），节奏按三档，成绩经 `App.finishMinigame` 写积分/徽章/attempts/sessions/mastery，不计每日打卡、不写案件星级 | 已完成（2026-11-10，见 §7.K）；专属徽章与按档位加牌未做 |
 | 答题页声音报错（2026-11-10 新增） | 三关题干行右侧「报错」按钮；载荷含题目 + 音频来源 + 页面/构建信息，`POST /api/report` → GitHub Issue（标题、参数表、复现步骤、原始 JSON）；未配置 token 返回 503 且按钮显示「报错失败」 | 已完成（真实 token 未联调）；答对后仍可重听 | 
-| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-08 实测最大为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，新增的 `play-game.css` 393 行、`play-cards.css` 284 行 | 达标 |
+| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-10 实测最大为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `play-game.css` 439 行、`result.css` 432 行、`Home.tsx` 436 行、`minigame.css` 353 行、`play-cards.css` 259 行 | 达标 |
 
 案件地图已补齐剪影与案件专属徽章，离线缓存已接入并完成停服重载验证，真实录音已生成并在浏览器中实际播放，比赛版的对齐重点转为：真实模型联调、魔搭实际上传、真机试听。词库已扩到 770 个常用词并做到 396 / 402 个基本音节各有至少 2 个词，剩余 6 个音节（`o / ei / eng / chua / nou / shei`）没有两个常用词，需在 README/参赛说明中如实说明。积分已接入，但评星仍按首答正确率而非积分；其余未对齐项还有"拖拽卡片"交互方式。不要声称"完全按需求文档完成"。
 

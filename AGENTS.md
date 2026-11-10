@@ -152,7 +152,7 @@ server/index.js
 | [src/styles/result.css](src/styles/result.css) | 432 | 余量充足 |
 | [src/screens/adventure/PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts) | 405 | 当前最大 TS 逻辑文件 |
 | [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 399 | 冒险 React 封装 |
-| [src/styles/minigame.css](src/styles/minigame.css) | 349 | 打地鼠：洞口/地鼠牌/命中与敲错动画/倒计时条/HUD/收工面板/380px 断点 |
+| [src/styles/minigame.css](src/styles/minigame.css) | 353 | 打地鼠：洞口/地鼠牌/命中与敲错动画/倒计时条/HUD/收工面板/末行居中/380px 断点 |
 | [src/screens/play/SpellRound.tsx](src/screens/play/SpellRound.tsx) | 344 | 当前最大关卡 TSX 文件 |
 | [src/game/progress.ts](src/game/progress.ts) | 313 | localStorage 唯一入口，含 `dailyStreak`/`perfectRounds`/`equipped` 与 `sessions`/`mastery` 读写、`readMastery` 归一化、配额降级、旧存档兜底 |
 | [src/screens/Parent.tsx](src/screens/Parent.tsx) | 300 | 家长门禁 + 报告（含答题速度分布区块） |
@@ -170,7 +170,7 @@ server/index.js
 | [src/game/mastery-round.ts](src/game/mastery-round.ts) | 157 | 补弱项选题 `buildMasteryRound`（严重度 × 近期度加权） |
 | [src/game/mole.ts](src/game/mole.ts) | 130 | 打地鼠真实逻辑层：`molePace` / `moleTurn`（吃 adaptive 题目）/ `moleScore` / `moleVerdict` / `moleRecord`；**假数据层已于 2026-11-10 删除** |
 
-> 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。
+> 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439。
 
 拆分沿用以下边界：
 
@@ -267,7 +267,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 52 个测试文件、533 个测试全部通过（2026-11-10 实测）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 52 个测试文件、535 个测试全部通过（2026-11-10 11:44 实测）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 
@@ -350,7 +350,7 @@ curl http://localhost:4344/api/health
 
 - Vite 代理写死 `http://127.0.0.1:7860`；服务端换端口时 NPC 会静默回退本地提示。
 - git 已有首次提交（`26366ac`）；`.gitignore` 已加 `!.env.example` 放行示例文件，并忽略 `.agnes/`（IDE 数据）与 Windows 产生的 `NUL` 垃圾文件。
-- Docker 镜像尚未实际构建过；上线前必须补一次真实 `docker build` 与容器内验收。
+- Docker 镜像已于 2026-11-06 用含 1970 条录音的源码实际构建并验收（镜像 `57128b6e9259`，172 MB，容器内录音播放 / Service Worker 接管 / 停服离线重载均通过，见 CURRENT_STATE §7.A）。**之后源码已多次变动（打地鼠正式化、声音报错、补弱项入口），上线前必须用当前源码重新 `docker build` 并复验一次**；平台侧上传魔搭仍未做。
 
 ---
 
