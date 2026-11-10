@@ -200,3 +200,44 @@
   text-align: left;
 }
 
+
+.speed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.speed-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.speed-label {
+  flex: 0 0 72px;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.speed-value {
+  flex: 0 0 20px;
+  text-align: right;
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.speed-track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eee5d2;
+}
+
+.speed-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+  transition: width 0.3s ease;
+}

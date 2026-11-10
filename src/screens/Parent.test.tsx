@@ -65,4 +65,61 @@ describe('Parent', () => {
     expect(onBack).toHaveBeenCalledTimes(1)
     expect(screen.getByText('家长入口')).toBeTruthy()
   })
+
+  it('shows the answer-speed distribution from attemptsUsed', async () => {
+    const user = userEvent.setup()
+    const base = EMPTY
+    const withAttempts: Progress = {
+      ...base,
+      attempts: [
+        {
+          ts: 1,
+          level: 1,
+          syllableId: 'ma_2',
+          base: 'ma',
+          initial: 'm',
+          final: 'a',
+          tone: 2,
+          chosenTone: 2,
+          correctFirstTry: true,
+          hintUsed: false,
+          attemptsUsed: 1
+        },
+        {
+          ts: 2,
+          level: 1,
+          syllableId: 'ma_3',
+          base: 'ma',
+          initial: 'm',
+          final: 'a',
+          tone: 3,
+          chosenTone: 1,
+          correctFirstTry: false,
+          hintUsed: true,
+          attemptsUsed: 2
+        },
+        {
+          ts: 3,
+          level: 3,
+          syllableId: 'guang_4',
+          base: 'guang',
+          initial: 'g',
+          final: 'uang',
+          tone: 4,
+          chosenTone: 1,
+          correctFirstTry: false,
+          hintUsed: true,
+          attemptsUsed: 4
+        }
+      ]
+    }
+    render(<Parent progress={withAttempts} onBack={vi.fn()} onReset={vi.fn()} />)
+
+    await unlock(user)
+
+    expect(screen.getByText('答题速度分布')).toBeTruthy()
+    // first=1, second=1, third=0, revealed=1, unknown=0
+    expect(screen.getByText('一次就答对')).toBeTruthy()
+    expect(screen.getByText('全错被提示')).toBeTruthy()
+  })
 })

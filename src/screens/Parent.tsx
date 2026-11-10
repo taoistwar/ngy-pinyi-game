@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { COVERAGE } from '../data/syllables'
 import { computeReport, toneName } from '../game/report'
 import { todayKey, type Progress } from '../game/progress'
+import { speedDistribution } from '../game/mastery-distribution'
 
 type Props = {
   progress: Progress
@@ -53,6 +54,14 @@ export function Parent({ progress, onBack, onReset }: Props) {
     const stat = report.byTone.find((item) => item.tone === tone)
     return stat ?? { tone, total: 0, correct: 0 }
   })
+  const speed = speedDistribution(progress.attempts)
+  const speedRows = [
+    { key: 'first', label: '一次就答对', value: speed.first },
+    { key: 'second', label: '第 2 次答对', value: speed.second },
+    { key: 'third', label: '第 3 次答对', value: speed.third },
+    { key: 'revealed', label: '全错被提示', value: speed.revealed },
+    { key: 'unknown', label: '升级前记录', value: speed.unknown }
+  ]
 
   function submitGate() {
     if (Number(input) === gate.answer) {
@@ -226,6 +235,44 @@ export function Parent({ progress, onBack, onReset }: Props) {
                   <p className="key-empty">还没有明显的声调混淆记录。</p>
                 )}
               </div>
+            </div>
+          </section>
+
+          <section className="parent-section">
+            <div className="section-head">
+              <h2>答题速度分布</h2>
+              <span>最近 500 题 · 本设备数据</span>
+            </div>
+            <div className="parent-card">
+              {speed.total === 0 ? (
+                <p className="key-empty">还没有答题记录。</p>
+              ) : (
+                <div className="speed-list">
+                  {speedRows.map((row) => {
+                    const percent =
+                      row.key === 'unknown'
+                        ? 0
+                        : speed.first + speed.second + speed.third + speed.revealed
+                          ? Math.round(
+                              (row.value /
+                                (speed.first + speed.second + speed.third + speed.revealed)) *
+                                100
+                            )
+                          : 0
+                    return (
+                      <div key={row.key} className="speed-item">
+                        <span className="speed-label">{row.label}</span>
+                        <span className="speed-value">{row.value}</span>
+                        {row.key !== 'unknown' && (
+                          <div className="speed-track">
+                            <div className="speed-fill" style={{ width: `${percent}%` }} />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </section>
 
