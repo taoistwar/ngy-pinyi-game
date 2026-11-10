@@ -146,6 +146,9 @@ describe('WordRound', () => {
     expect(summary.attempts[0]).toMatchObject({ chosenTone: 2, correctFirstTry: false })
     expect(summary.attempts[1]).toMatchObject({ chosenTone: 0, correctFirstTry: true })
     expect(summary.attempts[0].hintUsed).toBe(true)
+    // 词级第 2 次确认才全对：attemptsUsed=2 写到每个 part；没点提示按钮
+    expect(summary.attempts[0]).toMatchObject({ attemptsUsed: 2, npcUsed: false })
+    expect(summary.attempts[1]).toMatchObject({ attemptsUsed: 2 })
   })
 
   it('awards half points when the hint was used before a correct answer', async () => {

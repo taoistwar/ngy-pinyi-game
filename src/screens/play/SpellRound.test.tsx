@@ -149,7 +149,9 @@ describe('SpellRound', () => {
       chosenInitial: 'n',
       chosenTone: 2,
       correctFirstTry: false,
-      hintUsed: true
+      hintUsed: true,
+      attemptsUsed: 2,
+      npcUsed: false
     })
   })
 

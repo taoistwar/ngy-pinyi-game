@@ -34,6 +34,8 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [answeredCount, setAnsweredCount] = useState(0)
   const [earned, setEarned] = useState<number | null>(null)
+  // 孩子主动点了提示按钮（区别于答错自动触发的 NPC，用于补弱项错池过滤）
+  const [hintRequested, setHintRequested] = useState(false)
   const npc = useNpc()
 
   const question = questions[index]
@@ -63,7 +65,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
     setSelection((prev) => ({ ...prev, ...patch }))
   }
 
-  function record(firstTry: boolean, first: SpellSelection, solved: boolean, points: number) {
+  function record(firstTry: boolean, first: SpellSelection, solved: boolean, points: number, attemptsUsed: 1 | 2 | 3 | 4) {
     const chosen = spellText(first, target) ?? '未完成'
     setResults((prev) => [
       ...prev,
@@ -90,9 +92,15 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
         chosenTone: first.tone ?? 0,
         chosenInitial: first.initial ?? undefined,
         chosenFinal: first.final ?? undefined,
+        // 补弱项错因判定：介母错因（三拼）与整词 base 错因（整体认读）
+        chosenMedial: first.medial ?? undefined,
+        chosenWhole: first.whole ?? undefined,
         difficulty: config.difficulty,
         correctFirstTry: firstTry,
-        hintUsed: npc.used || wrong > 0 || timedOut
+        hintUsed: npc.used || wrong > 0 || timedOut,
+        attemptsUsed,
+        npcUsed: hintRequested,
+        timedOut
       }
     ])
     setAnsweredCount((count) => count + 1)
@@ -111,7 +119,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
       setEarned(points)
       npc.cheer()
       playSuccess()
-      record(firstTry, first, true, points)
+      record(firstTry, first, true, points, wrong + 1 as 1 | 2 | 3)
       if (firstTry) combo.hit()
       else combo.miss()
       return
@@ -133,7 +141,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
         hintLevel: 3,
         tone: target.tone
       })
-      record(false, first, false, 0)
+      record(false, first, false, 0, 4)
       return
     }
 
@@ -147,6 +155,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
 
   function requestHint() {
     if (answered) return
+    setHintRequested(true)
     npc.request({
       questionId: target.id,
       errorType: target.whole ? 'whole' : 'tone',
@@ -167,6 +176,7 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
     setWrong(0)
     setEarned(null)
     setStatus('asking')
+    setHintRequested(false)
     listen.reset()
     npc.reset()
   }

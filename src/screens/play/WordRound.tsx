@@ -30,6 +30,8 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [answeredCount, setAnsweredCount] = useState(0)
   const [earned, setEarned] = useState<number | null>(null)
+  // 孩子主动点了提示按钮（区别于答错自动触发的 NPC，用于补弱项错池过滤）
+  const [hintRequested, setHintRequested] = useState(false)
   const npc = useNpc()
 
   const question = questions[index]
@@ -60,7 +62,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
     setBadParts((prev) => prev.filter((index) => index !== slot))
   }
 
-  function record(firstTry: boolean, first: Tone[], solved: boolean, points: number) {
+  function record(firstTry: boolean, first: Tone[], solved: boolean, points: number, attemptsUsed: 1 | 2 | 3 | 4) {
     const now = Date.now()
     const newAttempts: Attempt[] = word.parts.map((part, i) => {
       const group = BY_BASE.get(part.base)
@@ -77,7 +79,11 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
         wordId: word.id,
         difficulty: config.difficulty,
         correctFirstTry: !timedOut && first[i] === part.tone,
-        hintUsed: npc.used || wrong > 0 || timedOut
+        hintUsed: npc.used || wrong > 0 || timedOut,
+        // 词级试错次数写到该词每个 part 的 attempt 上（补弱项据此识别弱 part）
+        attemptsUsed,
+        npcUsed: hintRequested,
+        timedOut
       }
     })
 
@@ -113,7 +119,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
       setEarned(points)
       npc.cheer()
       playSuccess()
-      record(firstTry, first, true, points)
+      record(firstTry, first, true, points, wrong + 1 as 1 | 2 | 3)
       if (firstTry) combo.hit()
       else combo.miss()
       return
@@ -138,7 +144,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
         hintLevel: 3,
         tone: focusTone
       })
-      record(false, first, false, 0)
+      record(false, first, false, 0, 4)
       return
     }
 
@@ -152,6 +158,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
 
   function requestHint() {
     if (answered) return
+    setHintRequested(true)
     npc.request({
       questionId: word.id,
       errorType: 'tone',
@@ -174,6 +181,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
     setWrong(0)
     setEarned(null)
     setStatus('asking')
+    setHintRequested(false)
     listen.reset()
     npc.reset()
   }

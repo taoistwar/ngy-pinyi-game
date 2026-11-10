@@ -111,7 +111,10 @@ describe('ToneRound', () => {
       level: 1,
       base: 'ma',
       tone: 2,
-      correctFirstTry: true
+      correctFirstTry: true,
+      attemptsUsed: 1,
+      npcUsed: false,
+      timedOut: false
     })
   })
 
@@ -167,7 +170,10 @@ describe('ToneRound', () => {
       tone: 2,
       chosenTone: 1,
       correctFirstTry: false,
-      hintUsed: true
+      hintUsed: true,
+      attemptsUsed: 4,
+      npcUsed: false,
+      timedOut: false
     })
   })
 
@@ -195,6 +201,30 @@ describe('ToneRound', () => {
     const summary = onFinish.mock.calls[0][0]
     expect(summary.results[0]).toMatchObject({ correct: false, points: 5 })
     expect(summary.score).toBe(5)
+    // 第 2 次才答对：attemptsUsed=2；没点提示按钮，答错自动触发 NPC 不算 npcUsed
+    expect(summary.attempts[0]).toMatchObject({
+      attemptsUsed: 2,
+      correctFirstTry: false,
+      npcUsed: false,
+      timedOut: false
+    })
+  })
+
+  it('marks npcUsed=true when the child taps the hint button', async () => {
+    const user = userEvent.setup()
+    const { container, onFinish } = renderRound()
+
+    // 主动点提示按钮，再答对
+    await user.click(screen.getByRole('button', { name: /调调提示|提示/ }))
+    drawTone(container, 2)
+    await user.click(screen.getByRole('button', { name: '查看侦查结果' }))
+
+    const summary = onFinish.mock.calls[0][0]
+    expect(summary.attempts[0]).toMatchObject({
+      attemptsUsed: 1,
+      correctFirstTry: true,
+      npcUsed: true
+    })
   })
 
   it('lets the child draw again after a miss', () => {
@@ -243,7 +273,13 @@ describe('ToneRound', () => {
     const summary = onFinish.mock.calls[0][0]
     expect(summary.results[0]).toMatchObject({ correct: false, timedOut: true, points: 5 })
     expect(summary.score).toBe(5)
-    expect(summary.attempts[0]).toMatchObject({ correctFirstTry: false, hintUsed: true })
+    expect(summary.attempts[0]).toMatchObject({
+      correctFirstTry: false,
+      hintUsed: true,
+      attemptsUsed: 1,
+      npcUsed: false,
+      timedOut: true
+    })
   })
 
   it('allows exactly two replays in normal mode', () => {

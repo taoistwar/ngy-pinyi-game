@@ -26,6 +26,8 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
   const [results, setResults] = useState<QuestionResult[]>([])
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [answeredCount, setAnsweredCount] = useState(0)
+  // 孩子主动点了提示按钮（区别于答错自动触发的 NPC，用于补弱项错池过滤）
+  const [hintRequested, setHintRequested] = useState(false)
   const [earned, setEarned] = useState<number | null>(null)
   const npc = useNpc()
 
@@ -49,7 +51,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
     onExit()
   }
 
-  function record(firstTry: boolean, chosen: ContourTone, solved: boolean, points: number) {
+  function record(firstTry: boolean, chosen: ContourTone, solved: boolean, points: number, attemptsUsed: 1 | 2 | 3 | 4) {
     setResults((prev) => [
       ...prev,
       {
@@ -75,7 +77,10 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
         chosenTone: chosen,
         difficulty: config.difficulty,
         correctFirstTry: firstTry,
-        hintUsed: npc.used || wrong > 0 || timedOut
+        hintUsed: npc.used || wrong > 0 || timedOut,
+        attemptsUsed,
+        npcUsed: hintRequested,
+        timedOut
       }
     ])
     setAnsweredCount((count) => count + 1)
@@ -101,7 +106,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
       setEarned(points)
       npc.cheer()
       playSuccess()
-      record(firstTry, choice, true, points)
+      record(firstTry, choice, true, points, wrong + 1 as 1 | 2 | 3)
       if (firstTry) combo.hit()
       else combo.miss()
       return
@@ -122,7 +127,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
         hintLevel: 3,
         tone: target.tone
       })
-      record(false, choice, false, 0)
+      record(false, choice, false, 0, 4)
       return
     }
 
@@ -136,6 +141,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
 
   function requestHint() {
     if (answered) return
+    setHintRequested(true)
     npc.request({
       questionId: target.id,
       errorType: 'tone',
@@ -157,6 +163,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
     setWrongChoices([])
     setLastMatch(null)
     setEarned(null)
+    setHintRequested(false)
     listen.reset()
     npc.reset()
   }

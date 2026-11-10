@@ -92,6 +92,11 @@ describe('App', () => {
     expect(saved.badges).toEqual(expect.arrayContaining(['first_case', 'three_star']))
     expect(saved.badges).not.toContain('case1_clear')
 
+    // 个人错项接线：一局结算后 sessions 计数 +1，mastery 字段落库（首答对 → 无 active 错项）
+    expect(saved.sessions).toBe(1)
+    expect(saved.mastery).toEqual({})
+    expect(saved.attempts[0].attemptsUsed).toBe(1)
+
     const homeButtons = screen.getAllByRole('button', { name: '返回首页' })
     await user.click(homeButtons[homeButtons.length - 1])
     await tapTab(user, '我的')

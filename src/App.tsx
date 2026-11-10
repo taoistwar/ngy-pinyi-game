@@ -12,6 +12,7 @@ import {
   addPerfectRound,
   addScore,
   appendAttempts,
+  bumpSession,
   caseBadgeId,
   equipGear,
   gearStats,
@@ -24,6 +25,7 @@ import {
   todayKey,
   type Progress
 } from './game/progress'
+import { registerRoundSettlements } from './game/mastery'
 import { looksFor, unlockedGear, type GearSlot } from './game/gear'
 import { currentStreak } from './game/streak'
 import { starsFor } from './game/report'
@@ -70,6 +72,14 @@ export function App() {
     const before = unlockedGear(gearStats(progress))
     let next = appendAttempts(progress, summary.attempts)
     next = addScore(next, summary.score)
+
+    // 个人错项：登记本局错项 + 推进"已学会"。session = 任意一次结算（+1，B5①）
+    const sessionKey = (progress.sessions ?? 0) + 1
+    next = bumpSession(next)
+    next = {
+      ...next,
+      mastery: registerRoundSettlements(summary.attempts, next.mastery ?? {}, sessionKey)
+    }
 
     if (summary.config.daily && !isDailyDone(progress)) {
       next = markDailyDone(next)
