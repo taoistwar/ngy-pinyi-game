@@ -18,7 +18,7 @@ import type { RoundProps, Status } from './types'
 const TONE_BUTTON_ORDER: Tone[] = [1, 2, 3, 4, 0]
 const TONE_BUTTON_LABELS: Record<number, string> = { 0: '轻', 1: '一', 2: '二', 3: '三', 4: '四' }
 
-export function WordRound({ config, questions, onExit, onFinish }: RoundProps<WordQuestion>) {
+export function WordRound({ config, questions, onExit, onFinish, progress }: RoundProps<WordQuestion>) {
   const [index, setIndex] = useState(0)
   const [selections, setSelections] = useState<(Tone | null)[]>(
     () => new Array(questions[0].word.parts.length).fill(null)
@@ -39,6 +39,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
   const word = question.word
   const answered = status !== 'asking'
   const isLast = index === questions.length - 1
+  const lastOfRound = progress ? progress.index === progress.total - 1 : isLast
   const complete = selections.every((tone) => tone !== null)
   const listen = useListenSession(config.difficulty, answered)
   const combo = useCombo((count) => npc.cheerCombo(count))
@@ -189,8 +190,8 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
 
   return (
     <PlayChrome
-      index={index}
-      total={questions.length}
+      index={progress?.index ?? index}
+      total={progress?.total ?? questions.length}
       mode={2}
       combo={shownCombo}
       score={score}
@@ -198,7 +199,7 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
       footer={
         answered ? (
           <button className="primary-btn wide" onClick={next}>
-            {isLast ? '查看侦查结果' : '下一题'}
+            {lastOfRound ? '查看侦查结果' : '下一题'}
           </button>
         ) : (
           <div className="footer-actions">

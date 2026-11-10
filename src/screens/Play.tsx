@@ -81,6 +81,7 @@ function MasteryRound({
 
   const question = questions[index]
   const isLast = index === questions.length - 1
+  const progress = { index, total: questions.length }
 
   if (!question) return null
 
@@ -99,9 +100,7 @@ function MasteryRound({
   }
 
   function exit() {
-    if (results.length > 0) {
-      window.confirm?.('退出后本局成绩不会保存，确定离开吗？')
-    }
+    if (results.length > 0 && !window.confirm('退出后本局成绩不会保存，确定离开吗？')) return
     onExit()
   }
 
@@ -111,14 +110,11 @@ function MasteryRound({
   return (
     <div className="app-shell">
       {question.kind === 'word' ? (
-        <WordRound key={index} config={config} questions={[question]} onExit={subOnExit} onFinish={subOnFinish} />
+        <WordRound key={index} config={config} questions={[question]} onExit={subOnExit} onFinish={subOnFinish} progress={progress} />
       ) : question.kind === 'spell' ? (
-        <SpellRound key={index} config={config} questions={[question]} onExit={subOnExit} onFinish={subOnFinish} />
+        <SpellRound key={index} config={config} questions={[question]} onExit={subOnExit} onFinish={subOnFinish} progress={progress} />
       ) : (
-        <ToneRound key={index} config={config} questions={[question]} onExit={subOnExit} onFinish={subOnFinish} />
-      )}
-      {index > 0 && (
-        <p className="mastery-progress">第 {index + 1} / {questions.length} 题</p>
+        <ToneRound key={index} config={config} questions={[question]} onExit={subOnExit} onFinish={subOnFinish} progress={progress} />
       )}
     </div>
   )

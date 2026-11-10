@@ -17,7 +17,7 @@ import { useListenSession } from './useListenSession'
 import { useNpc } from './useNpc'
 import type { RoundProps, Status } from './types'
 
-export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<ToneQuestion>) {
+export function ToneRound({ config, questions, onExit, onFinish, progress }: RoundProps<ToneQuestion>) {
   const [index, setIndex] = useState(0)
   const [wrong, setWrong] = useState(0)
   const [status, setStatus] = useState<Status>('asking')
@@ -36,6 +36,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
   const target = question.target
   const answered = status !== 'asking'
   const isLast = index === questions.length - 1
+  const lastOfRound = progress ? progress.index === progress.total - 1 : isLast
   const listen = useListenSession(config.difficulty, answered)
   const combo = useCombo((count) => npc.cheerCombo(count))
   const clues = clueProgress(
@@ -171,8 +172,8 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
 
   return (
     <PlayChrome
-      index={index}
-      total={questions.length}
+      index={progress?.index ?? index}
+      total={progress?.total ?? questions.length}
       mode={1}
       combo={shownCombo}
       clues={clues}
@@ -181,7 +182,7 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
       footer={
         answered ? (
           <button className="primary-btn wide" onClick={next}>
-            {isLast ? '查看侦查结果' : '下一题'}
+            {lastOfRound ? '查看侦查结果' : '下一题'}
           </button>
         ) : (
           <div className="footer-actions">
