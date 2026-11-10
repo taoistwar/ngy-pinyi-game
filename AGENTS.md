@@ -153,12 +153,12 @@ server/index.js
 | [src/screens/adventure/PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts) | 405 | 当前最大 TS 逻辑文件 |
 | [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 399 | 冒险 React 封装 |
 | [src/styles/minigame.css](src/styles/minigame.css) | 353 | 打地鼠：洞口/地鼠牌/命中与敲错动画/倒计时条/HUD/收工面板/末行居中/380px 断点 |
-| [src/screens/play/SpellRound.tsx](src/screens/play/SpellRound.tsx) | 344 | 当前最大关卡 TSX 文件 |
+| [src/screens/play/SpellRound.tsx](src/screens/play/SpellRound.tsx) | 345 | 当前最大关卡 TSX 文件；支持外层轮次进度（补弱项） |
 | [src/game/progress.ts](src/game/progress.ts) | 313 | localStorage 唯一入口，含 `dailyStreak`/`perfectRounds`/`equipped` 与 `sessions`/`mastery` 读写、`readMastery` 归一化、配额降级、旧存档兜底 |
 | [src/screens/Parent.tsx](src/screens/Parent.tsx) | 300 | 家长门禁 + 报告（含答题速度分布区块） |
-| [src/screens/play/WordRound.tsx](src/screens/play/WordRound.tsx) | 297 | 词语辨调关卡 |
+| [src/screens/play/WordRound.tsx](src/screens/play/WordRound.tsx) | 298 | 词语辨调关卡 |
 | [src/styles/play-cards.css](src/styles/play-cards.css) | 259 | 调型画板、词关/拼写关卡牌、画板动效（2026-11-09 起含涂鸦玩法） |
-| [src/screens/play/ToneRound.tsx](src/screens/play/ToneRound.tsx) | 253 | 单音节辨调（调型涂鸦）关卡 |
+| [src/screens/play/ToneRound.tsx](src/screens/play/ToneRound.tsx) | 254 | 单音节辨调（调型涂鸦）关卡 |
 | [src/game/case-stories.ts](src/game/case-stories.ts) | 249 | 9 个案件的报案单、嫌疑人、线索与结案文案 + `cluesEarned` / `clueProgress`（2026-11-09 新增） |
 | [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx) | 244 | 打地鼠正式页：`play/hit/duck/end` 四态、命中定格、倒计时条、HUD 与收工面板 |
 | [src/App.tsx](src/App.tsx) | 243 | 页面状态机；共享 `record()` 写档案，`finish()` 跳结算页、`finishMinigame()` 只写库 |
@@ -170,7 +170,7 @@ server/index.js
 | [src/game/mastery-round.ts](src/game/mastery-round.ts) | 157 | 补弱项选题 `buildMasteryRound`（严重度 × 近期度加权） |
 | [src/game/mole.ts](src/game/mole.ts) | 130 | 打地鼠真实逻辑层：`molePace` / `moleTurn`（吃 adaptive 题目）/ `moleScore` / `moleVerdict` / `moleRecord`；**假数据层已于 2026-11-10 删除** |
 
-> 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439。
+> 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439；补弱项页头修复让 `SpellRound.tsx` 344 → 345、`WordRound.tsx` 297 → 298、`ToneRound.tsx` 253 → 254、`Play.tsx` 126 → 121（删掉重复进度行、退出确认改为接返回值）。
 
 拆分沿用以下边界：
 
@@ -238,6 +238,7 @@ server/index.js
   - `server/audio-manifest.test.js`：校验 `public/audio/manifest.json` 与磁盘上的 mp3 一致
   - `src/screens/play/NpcBubble.tsx`：延迟朗读、提示替换合并、兜底不朗读
   - `src/screens/play/*.tsx`：三关关键交互（首答结算、三次错误揭示、整体认读、错块标记、10 秒超时、重听限制、轻松档曲线、连击累计与打断）、案件局线索点数量与点亮数一致、非案件局不渲染线索轨道、答对后仍可重听、报错按钮提交与失败重试、`attemptsUsed`/`npcUsed`（仅主动点提示按钮）/`timedOut`/`chosenMedial`/`chosenWhole` 新字段写回
+  - `src/screens/Play.tsx`：补弱项 10 题轮由外层进度驱动页头计数（`第 N / 10 题`，不再每题 `1 / 1`）、末题才显示「查看侦查结果」、结算合并 10 题结果交回一次 `onFinish`、退出确认点「取消」留在本局
   - `src/App.tsx`：一局完整流转、结算写进度与徽章、返回首页、重挂载读取已存报告、连签与完美侦查写回、结算页庆祝新解锁装备、从"我的"Tab 换装写回 localStorage、小游戏成绩入库（不跳结算页、不计每日、不写案件星级）、小游戏敲错进错项池且干净重开推进 `firstTrySessions`、未敲就退出小游戏不写存档、`sessions` 计数与 `mastery` 落库
   - `src/screens/Home.tsx`：覆盖数字、每日配置、范围筛选传递、每日锁定、统计与徽章、侦探等级、升档建议、连签药丸与过期显示、英雄区按装备渲染、"我的"Tab 装备列表与点击、小游戏入口卡（无回调不渲染、文案无原型字样、把所选范围与档位一起传出）
   - `src/screens/Parent.tsx`：算术门禁、无记录报告、重置确认、返回、答题速度分布区块（4+1 档）
@@ -267,7 +268,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 52 个测试文件、535 个测试全部通过（2026-11-10 11:44 实测）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 53 个测试文件、538 个测试全部通过（2026-11-10 14:03 实测）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 

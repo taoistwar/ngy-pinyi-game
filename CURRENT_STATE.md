@@ -19,7 +19,9 @@
 - **已验证**：本地 mock GitHub 跑过真实 HTTP 链路（health → 400 → 201，GitHub payload 含标题/正文且 token 只在 header）；1920 行内的 jsdom 用例覆盖三关按钮三态与答后重听。
 - **未验证**：无真实 `GITHUB_TOKEN`，没有真的在 GitHub 上建过 issue；没有可视浏览器，360px 下题干行与按钮的实际观感未截图核对。
 
-**同日稍后（最新一笔）**：打地鼠棋盘末行居中，关闭 §7.J 遗留的粗糙点④（纯样式，只动 `minigame.css` 349 → 353 行，玩法参数一律未动），360/375/390px 生产构建实测末行左右留白相等、每行仍 3 洞、横竖均无滚动、控制台 0 消息，详见 **§7.M**。**当前全量基线：52 测试文件 / 535 用例全绿**（2026-11-10 11:44 实测，比上面两节记的 533 多出的 2 例来自 Step 9 补弱项批次 `3a23f9c`）；`npm run build` 通过（88 模块）。上面 §7.K / §7.L 里的 493 / 533 是各自批次的自测值，保留作历史记录，不要当成当前基线。
+**最新一笔（2026-11-10）**：修补弱项 10 题轮「每题都显示第 1 / 1 题、按钮写查看侦查结果」的缺陷——外层轮次进度通过 `RoundProps.progress` 传给三关子组件，`PlayChrome` 与按钮文案改用外层进度（`next()` 里的 `isLast` 语义不动，子关仍能交回 `onFinish`），并删掉已被页头取代的重复进度行 `.mastery-progress`；同轮修掉「退出确认点取消仍退出」（`MasteryRound.exit` 原来丢弃了 `window.confirm` 的返回值）。浏览器 360px 实测 10 题页头依次为 `第 1 / 10 → 第 10 / 10 题`、按钮只有末题显示「查看侦查结果」、无横滚、整轮落库 7 → 17 条、家长报告「答题速度分布」正常渲染、退出确认两分支正确，详见 **§7.N**。**当前全量基线：53 测试文件 / 538 用例全绿**（2026-11-10 14:03 实测）；`npm run build` 通过（89 模块）。下面 §7.M 记的 52 / 535 是该批次的自测值，保留作历史记录，不要当成当前基线。
+
+**同日稍早**：打地鼠棋盘末行居中，关闭 §7.J 遗留的粗糙点④（纯样式，只动 `minigame.css` 349 → 353 行，玩法参数一律未动），360/375/390px 生产构建实测末行左右留白相等、每行仍 3 洞、横竖均无滚动、控制台 0 消息，详见 **§7.M**。§7.K / §7.L 里的 493 / 533 是各自批次的自测值，同样保留作历史。
 
 **2026-11-09 EGM 设计产出：「个人错项练习系统」设计文档**（纯设计任务，未改任何运行代码、未跑测试）。流程：egm-brainstorm（7 路 Goldfish 并行压测 → 根目录 concepts_brief.md）→ egm-draft（→ [docs/designs/个人错项练习系统.md](docs/designs/个人错项练习系统.md)，目录与 [docs/designs/SITEMAP.md](docs/designs/SITEMAP.md) 均为本轮新建）。核心内容：Attempt 加 ttemptsUsed: 1|2|3|4 + chosenMedial、Progress 加 sessions 计数器 + mastery 错项状态（active/learned，软上限 200/100）；错项 key 按题型拆（声调题 ase+目标声调、词题 wordId+partIndex、拼写题 ase+errorBlock 含 medial）；练习 Tab 新增「调调的挑战」入口（active 池 ≥5 才显示），独立 uildMasteryRound 选题（不走 daptive.ts 的 30% 新题配额）；连续 3 个 session 首答对自动转 learned；家长报告新增 4 档速度分布（speedDistribution，最近 500 条）。三处对 brief 的修订已在文档 Alternatives 记录并获作者批准：session 改用计数器而非 30 分钟时间戳推断、声调 key 用目标声调而非 wrongTone、uildMasteryRound 独立于 uildRound。**下一步**：已跑完五阶段 8 路 Goldfish 评审（uninterrupted，2026-11-09）：7 Blocker / 14 Major / 18 Nit + 2 条一审撤销。报告在 [docs/designs/review/](docs/designs/review/)（stage5–9 分报告 + consolidated）。两个最致命的 Blocker 已源码核实坐实：(1) `hintUsed` 现定义是 `npc.used || wrong > 0 || timedOut`——答错过一次即 hintUsed=true，照文档过滤规则错池会**恒空**，需拆 `npcUsed`/`timedOut` 独立字段；(2) `NpcErrorType`（`src/game/npc.ts`）与 `server/npc.js` 的 `ERROR_TYPES` 都没有 `medial`，给 `spellErrorType` 加 medial 分支会触发 NPC 400 + 误导性兜底提示，需同步改 `npc.ts`/`server/npc.js`。另有「session=10 题」与现网局数 3/5/8/10 混合不符、「NPC 契约见下」悬空指针、「attemptsUsed 公式未按题型定义」等 5 条 Blocker。
 （注：历史 5 个玩法批次 WIP 已于 2026-11-09 补提交为 `00f21e4`，设计线为 `b4dd11f`，工作区已干净；`design_draft.md` 是过程稿不入库）
@@ -43,7 +45,7 @@
 
 **Step 9 已完成（commit `3a23f9c`，2026-11-10 复核源码属实）**：补弱项「主动进一轮」入口已接上——练习 Tab 的「调调的挑战」卡（[src/screens/Home.tsx:353](src/screens/Home.tsx#L353)，`activeMasteryCount ≥ 5` 才渲染，卡面显示「N 处待加强 · 10 题」）+ [src/screens/Play.tsx:66](src/screens/Play.tsx#L66) 的 `MasteryRound` 混合 10 题轮（`config.mastery` 走 `buildMasteryRound` 选题，逐题委托 Tone/Word/Spell 子关渲染并合并结果，末题交回现有 `App.finish` → 自动写 session + mastery）。数据记录链（记录 → 掌握退出 → 家长可见）自此完整、可测、已提交。该批次自测基线为 **50 测试文件 / 486 用例**（文件数于 2026-11-10 实测为 50，原文记 48）；Step 9 落地后全量升到 **535 用例全绿**，`npm run build` 通过。
 
-**尚未做**：① Step 11 浏览器可视截图级验收（360px 无横滚、补弱项一局完整走通、家长报告新区块渲染）——本机拿不到可视表面，仅做到 DOM/逻辑单测；② server HTTP 冒烟（`/api/health`、medial 入参 200）。
+**尚未做**：① Step 11 的**截图级**视觉验收——本机 `take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`；已用 360px 同源 iframe 在生产构建上跑通补弱项整轮、家长报告速度分布与 DOM 几何（无横滚，见 §7.N），但没有像素截图；② server HTTP 冒烟（`/api/health`、medial 入参 200）。
 
 **2026-11-10 游戏性加强第四项已正式化：「声调打地鼠」从原型换成真实玩法（用户已回复「确认」）**。按 AGENTS.md §5，用户确认交互后回到 TDD 把假数据层整层换掉，**仓库里已无任何 fake**：
 
@@ -106,7 +108,7 @@ NPC 气泡出现后会用 `speechSynthesis` 朗读调调的台词，与题目音
 
 2026-11-05 已补齐断点可视化验收：用同源临时页面把生产构建嵌进固定 350 / 375 / 390 宽的 iframe，实拍首页（含案件地图与徽章墙）、三关、结算页与家长报告共 12 张，存于 [docs/screenshots/2026-11-05/](docs/screenshots/2026-11-05/)；三档宽度下均无横向溢出，底部主按钮完整落在 667 高视口内。截图来自 iframe 尺寸模拟（DPR 1.25），不是真机。
 
-Vitest 已接入，当前基线 **52 个测试文件、535 个测试**（2026-11-10 11:44 实测全绿），覆盖标调、音节数据、词语数据与逐音节覆盖、单字兜底表与录音选字、录音清单、拼写、案件定义/出题池/解锁、案件故事（报案单/嫌疑人/线索/结案文案）、今日悬案按日期轮换、调型涂鸦判定、自适应、难度规则、掌握升级、侦探等级、报告、存储（含案件星级、积分、连签、完美侦查、已装备、sessions/mastery 归一化与配额降级）、个人错项状态机（错项 key 反推/learned 推进/软上限裁剪）、补弱项选题、答题速度分布、连签与装备解锁规则、装备面板、徽章、三关交互（含 10 秒窗口、重听限制、连击与每题积分、线索点、attemptsUsed/npcUsed/timedOut 新字段）、报案单页与结案指认组件、App 流转（含案件徽章发放/不达标不发放、结算页庆祝新解锁装备、换装写回、小游戏成绩入库与错项池接线、未敲就退出不写存档）、首页（含徽章分组与剪影、连签药丸、按装备渲染、小游戏入口卡传范围与档位）、家长门禁与速度分布区块、结算页（含连签与新装备文案）、打地鼠真实逻辑层与页面交互（自适应出题/三档节奏/计分/评级/敲中定格/敲错计数/逃跑/收工/重开/错项池与速度分桶）、NPC 服务与服务端 HTTP 边界、NPC 语音调度、录音播放、合成兜底用字与清单缺失降级、离线注册与 Service Worker 缓存策略、答题页声音报错（载荷打包/音频来源记录/按钮三态/未配置兜底/限流），全部通过；期间修复了词语关答错后错字块不显示的问题。
+Vitest 已接入，当前基线 **53 个测试文件、538 个测试**（2026-11-10 14:03 实测全绿），覆盖标调、音节数据、词语数据与逐音节覆盖、单字兜底表与录音选字、录音清单、拼写、案件定义/出题池/解锁、案件故事（报案单/嫌疑人/线索/结案文案）、今日悬案按日期轮换、调型涂鸦判定、自适应、难度规则、掌握升级、侦探等级、报告、存储（含案件星级、积分、连签、完美侦查、已装备、sessions/mastery 归一化与配额降级）、个人错项状态机（错项 key 反推/learned 推进/软上限裁剪）、补弱项选题、补弱项轮次的页头计数与末题按钮文案（`Play.tsx` 外层进度透传）、答题速度分布、连签与装备解锁规则、装备面板、徽章、三关交互（含 10 秒窗口、重听限制、连击与每题积分、线索点、attemptsUsed/npcUsed/timedOut 新字段）、报案单页与结案指认组件、App 流转（含案件徽章发放/不达标不发放、结算页庆祝新解锁装备、换装写回、小游戏成绩入库与错项池接线、未敲就退出不写存档）、首页（含徽章分组与剪影、连签药丸、按装备渲染、小游戏入口卡传范围与档位）、家长门禁与速度分布区块、结算页（含连签与新装备文案）、打地鼠真实逻辑层与页面交互（自适应出题/三档节奏/计分/评级/敲中定格/敲错计数/逃跑/收工/重开/错项池与速度分桶）、NPC 服务与服务端 HTTP 边界、NPC 语音调度、录音播放、合成兜底用字与清单缺失降级、离线注册与 Service Worker 缓存策略、答题页声音报错（载荷打包/音频来源记录/按钮三态/未配置兜底/限流），全部通过；期间修复了词语关答错后错字块不显示的问题。
 
 真实录音已生成并接管题目播放：`scripts/generate_audio.py` 用 edge-tts（`zh-CN-XiaoxiaoNeural`）产出 1970 条 mp3（770 个词 + 1200 个可读单音节），`manifest.json` 与磁盘一致；2026-11-05 在生产构建（4371 端口）逐个 `fetch` 全部 1970 条，均为 `200 audio/mpeg`，`/audio/manifest.json` 返回 `Cache-Control: no-cache`，三关实播 mp3，语音合成只剩 NPC 台词与 408 个没有录音的带调组合。两轮 F0 质检把 30 个被合成器读错调的多音字换成单音字重录，并把 4 个无字可用的声调退回语音合成；剩余 59 个可疑轮廓文件已确认无法靠换字修复，需人工复听。2026-11-06 已把复听做成可操作的清单页 [docs/audio-review.html](docs/audio-review.html)（逐组连听四声、显示脚本实测值与可疑原因、可标保留/重录并导出清单），**当天已由用户完成 59 条判定：32 条需重录、27 条保留、0 条待判定**，需重录清单入库在 [scripts/audio-retake.txt](scripts/audio-retake.txt)；导出的"需重录"清单可直接喂给 `python scripts/generate_audio.py --only scripts/audio-retake.txt` 定向重录（2026-11-06 补）。但 2026-11-06 复听后又实测了一轮：同一批文件用 `-20%` / `+20%` 语速重合成，一声的下降斜率没有变好（如 `w_o_1` −5.09 → −5.31 / −5.75），换音色和换同音字此前已确认无效，所以**定向重录只能修"读错调"，修不了这 32 条的轮廓**；真人发音替换那 32 个 mp3 才是有效路径，见第 10 节第 49 条。2026-11-06 用户仍按流程把 32 条按重录清单删除，并跑 `npm run audio:plan && npm run audio:gen`：32 条已用 edge-tts 重新合成，`public/audio` 回到 1970 条、`manifest.json` 与磁盘一致（`server/audio-manifest.test.js` 通过），但按 §10.49 轮廓与听感不变，等价的真人替换（§9 P0 选项①）尚未发生。当前**没有**用真实 Key 联调模型、**没有**实际部署上线；小红书参赛帖发布与官网提交是用户侧待办。
 
@@ -179,7 +181,7 @@ npm run dev
 自动化测试：
 
 ```bash
-npm test           # vitest run，当前 52 个文件 535 个测试（Node 26 需 NODE_OPTIONS=--localstorage-file=<临时文件>，见 §10.51）
+npm test           # vitest run，当前 53 个文件 538 个测试（Node 26 需 NODE_OPTIONS=--localstorage-file=<临时文件>，见 §10.51）
 npm run test:watch
 ```
 
@@ -814,6 +816,27 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **未验证**：仍无截图级视觉验收（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`），"居中后是否真的更好看"只经几何留白相等推断，没有观感确认；真机（iOS Safari / 微信）下的 flex 舍入与亚像素表现未测。
 - **分层自检**：纯 CSS，无新增 import、无依赖方向变化、无循环依赖。`minigame.css` 353 行远低于预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
+### 7.N 补弱项 10 题轮的页头计数与末题按钮（2026-11-10，TDD，Step 11 验收发现）
+
+- **触发**：Step 11 浏览器验收补弱项入口时发现，`MasteryRound` 逐题把 `[question]`（单元素数组）交给子关渲染，子关里 `index === questions.length - 1` 恒为 0 === 0，于是 **10 题每一题的页头都写「第 1 / 1 题」、主按钮都写「查看侦查结果」**。这是 `3a23f9c` 的功能缺陷，不是测试环境问题：同一现象在 jsdom（`第 1 / 1 题`）与生产构建浏览器（`headerCounter: "第 1 / 1 题"` ×10）都复现。
+- **先红后绿**：新增 [src/screens/Play.test.tsx](src/screens/Play.test.tsx)（先 2 例，退出确认补到 3 例），先跑出红——`expected '…第 1 / 1 题…' to contain '第 1 / 2 题'`、`expected <button>查看侦查结果</button> to be null`；再实现转绿。测试只 mock 音频 / NPC / 报错三个外部边界，出题与结算走真实代码。
+- **改了什么**：
+  - [src/screens/play/types.ts](src/screens/play/types.ts) 的 `RoundProps` 新增可选 `progress?: { index; total }`；
+  - 三关（Tone/Word/Spell）用 `progress?.index ?? index` / `progress?.total ?? questions.length` 喂给 `PlayChrome`，按钮文案改用 `lastOfRound`（有外层进度时按外层判末题，否则退回 `isLast`）；**`next()` 里的 `isLast` 不动**——子关只有 1 题，必须继续靠它把结果交回 `onFinish`；
+  - [src/screens/Play.tsx](src/screens/Play.tsx) 的 `MasteryRound` 计算 `progress = { index, total }` 并传给三个子关；顺带删掉已被正确页头取代的重复进度行 `<p className="mastery-progress">`（原先是给 1 / 1 页头打的补丁，无样式、无测试引用）。
+- **同一轮验收还修了退出确认**：`MasteryRound.exit()` 原来只弹 `window.confirm`、**不接返回值**，点「取消」也照样退出（三关子关与打地鼠、家长重置都接了返回值，只有这里漏了）。改为 `if (results.length > 0 && !window.confirm(...)) return`；先补失败用例（`Play.test.tsx` 第 3 例）再实现，浏览器实测点取消仍停留 `第 2 / 10 题`、点确定回首页，且中途退出不写存档（attempts 保持 8 条）。
+- **基线**：`vitest run` **53 文件 / 538 用例全绿**（9.09s / 8.63s / 8.77s 三次实测，exit 0；比 §7.M 的 535 多出的 3 例是本轮新增）；`tsc --noEmit` 0 错；`npm run build` 通过（89 模块，`index-DEde9w10.js` 289.60 kB / gzip 104.44 kB，CSS `index-sM21fCbB.css` 53.48 kB / gzip 10.72 kB 未变）。
+- **生产构建浏览器实测（`PORT=4344`，360×667 同源 iframe，bundle 确认为 `index-DEde9w10.js`）**：
+  - 页头逐题 `第 1 / 10 题 … 第 10 / 10 题`（10 条全对）；按钮前 9 题「下一题」、第 10 题「查看侦查结果」；
+  - 重复进度行 `.mastery-progress` 数量 **0**；`scrollWidth === clientWidth === 345`（360 视口减滚动条），无横滚；
+  - 整轮结束出结算页（`侦查报告`），存档从 7 条 attempt 增到 **17 条**、`sessions 1`，控制台 0 错误；
+  - 家长报告：算术门禁 `8 × 7` 通过后「答题速度分布」渲染出 5 行（一次就答对 0 / 第 2 次答对 0 / 第 3 次答对 0 / 全错被提示 10 / 升级前记录 0），与这轮 10 题全部首答错、`attemptsUsed 4` 完全一致；
+  - 一次探针曾读到保存前快照（速度分布只有种子 8 条、结算页未出现），用同一种子复跑两次均为 7 → 17 条且无异常，判定为探针点击丢失，已排除产品缺陷；
+  - 退出确认两分支：`confirm` 返回 false 时停留原题（页头仍 `第 2 / 10 题`），返回 true 时回首页；家长报告在 360px 下 `scrollWidth = clientWidth = 345`，卡片宽 309、右边界 327，未越界。
+  - 探针期间写入的测试存档已还原为进入验收前的原值（13 条 attempt、`sessions 1`），iframe 与 `window.__probe*` 全部删除。
+- **未验证**：仍无截图级视觉验收（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`）；ToneRound / WordRound 两种 kind 的补弱项子关只经单测覆盖，浏览器里这轮 10 题恰好全是 spell 题。
+- **分层自检**：`Play.tsx` 与 `screens/play/*` 同属 screens 层，只多传一个展示用 prop；无新增跨层 import、无循环依赖。`SpellRound 345 / WordRound 298 / ToneRound 254 / Play.tsx 121` 行，均远低于预警线。
+
 ---
 
 ## 8. 需求文档 vs 当前实现（重要）
@@ -838,7 +861,8 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 案件地图、星级、徽章、每日侦查（MVP 列表） | 案件地图、星级、徽章（9 枚案件专属徽章 + 5 枚成就）、每日均有；未解锁案件显示剪影 | 已完成 |
 | 每日侦查要有游戏性 | 已升级为「今日悬案」：报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
 | 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」正式玩法：5 洞 3 牌、听一声敲同调、8 只一局、420ms 命中定格 + 倒计时条、收工评级；题库走 `adaptive`（吃范围筛选与错题加权），节奏按三档，成绩经 `App.finishMinigame` 写积分/徽章/attempts/sessions/mastery，不计每日打卡、不写案件星级 | 已完成（2026-11-10，见 §7.K）；专属徽章与按档位加牌未做 |
-| 答题页声音报错（2026-11-10 新增） | 三关题干行右侧「报错」按钮；载荷含题目 + 音频来源 + 页面/构建信息，`POST /api/report` → GitHub Issue（标题、参数表、复现步骤、原始 JSON）；未配置 token 返回 503 且按钮显示「报错失败」 | 已完成（真实 token 未联调）；答对后仍可重听 | 
+| 答题页声音报错（2026-11-10 新增） | 三关题干行右侧「报错」按钮；载荷含题目 + 音频来源 + 页面/构建信息，`POST /api/report` → GitHub Issue（标题、参数表、复现步骤、原始 JSON）；未配置 token 返回 503 且按钮显示「报错失败」 | 已完成（真实 token 未联调）；答对后仍可重听 |
+| 个人错项「调调的挑战」（补弱项 10 题轮） | 练习 Tab 卡片（active 错项 ≥5 才显示，卡面「N 处待加强 · 10 题」）；混合 10 题逐题委托三关渲染，页头按外层进度显示 `第 N / 10 题`、仅末题按钮为「查看侦查结果」，整轮合并结算写入 `sessions` / `mastery`；家长报告含答题速度分布 | 已完成（2026-11-10，缺陷修复见 §7.N） | 
 | 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-10 实测最大为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `play-game.css` 439 行、`result.css` 432 行、`Home.tsx` 436 行、`minigame.css` 353 行、`play-cards.css` 259 行 | 达标 |
 
 案件地图已补齐剪影与案件专属徽章，离线缓存已接入并完成停服重载验证，真实录音已生成并在浏览器中实际播放，比赛版的对齐重点转为：真实模型联调、魔搭实际上传、真机试听。词库已扩到 770 个常用词并做到 396 / 402 个基本音节各有至少 2 个词，剩余 6 个音节（`o / ei / eng / chua / nou / shei`）没有两个常用词，需在 README/参赛说明中如实说明。积分已接入，但评星仍按首答正确率而非积分；其余未对齐项还有"拖拽卡片"交互方式。不要声称"完全按需求文档完成"。
@@ -853,6 +877,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - 另外两个候选小游戏（听音配对翻牌、限时声调接力）**没有做**；打地鼠这一版已被确认并正式化，要不要继续铺新小游戏由用户决定。
 - 已完成的三块仍有可见收尾项：词语辨调（`WordRound`）没有对应案件，因此拿不到线索点——若要让三个模式都吃到线索系统，得先决定"词关挂哪个案件"，属产品决策，不是纯技术活。
 - 视觉层本轮只做了 DOM 结构 + 计算样式 + 360/375/390px 溢出核对，**没有截图级验收**（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`）；下次能在有可见 viewport 的浏览器里跑时，优先复核报案单、线索卡、装备卡与打地鼠棋盘的实际观感。
+- Step 11 的**功能级**浏览器验收已于 2026-11-10 完成：补弱项 10 题整轮（页头 `1 / 10 → 10 / 10`、末题按钮、整轮落库、家长报告速度分布）与 360px 无横滚均在生产构建上实测通过（见 §7.N）；**唯一还缺的是截图级像素验收**，不需要再重复跑功能流程。
 
 ### P0 用户侧，不能替用户做
 
