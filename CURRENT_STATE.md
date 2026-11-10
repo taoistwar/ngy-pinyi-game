@@ -9,9 +9,11 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-10 §7.O 后实测）：`vitest run` 53 文件 / 539 用例全绿，`tsc --noEmit` 0 错，`npm run build` 通过。**
+**当前全量基线（2026-11-10 §7.P 后实测）：`vitest run` 53 文件 / 539 用例全绿，`tsc --noEmit` 0 错，`npm run build` 通过。**
 
-**最新一笔（2026-11-10）：补齐 `lǎi`（`l_ai_3`）缺失的录音**（详见 **§7.O**）：根因是 lǎi 在基础 CJK 区没有任何汉字可读、唯一候选「襰」会被 edge-tts 合出和 lài 一样的四声降轮廓而弃用；改用 CJK 扩展 A 区的正规 lǎi 单音字「䂾」（康熙字典"里亥切，来上声"），在 `audio-plan.ts` 的 `AUDIO_CHAR_OVERRIDES` 登记 `lai:3 → 䂾`，生成 `l_ai_3.mp3`（清单 1971 条），F0 核验为低平三声轮廓（span +0.23），与二声升（+3.23）/四声降（−4.09）可区分。TDD：`audio-plan.test.ts` 新增 `MANUALLY_VERIFIED_OVERRIDES` 白名单（pinyin-pro 未收录的扩展区字按康熙字典手工登记参考读音），先红后绿。
+**最新一笔（2026-11-10）：补齐 `nōu`（`n_ou_1`）缺失的录音，并引入「真人录音保护」管线**（详见 **§7.P**）：`nōu` 在基础 CJK 区无汉字可读、唯一候选 `𱞆`（扩展 H 区 U+31786）被 edge-tts 全部 8 个中文音色拒绝、合不出 mp3，且 nōu 一声只有 `𱞆` 一个字、无替代常用字。用户 17:12 提供真人 `nōu` wav，转成 `n_ou_1.mp3` 入库；新增 `NO_EDGE_TTS` 集合 + `hasRecordingText()` 把这条人声录音排进 edge-tts 计划之外（防将来 `--force` 全量重录时 edge-tts 失败删掉磁盘人声文件），`audio-plan.json` 1971 条（不含 n_ou_1）、`manifest.json` 1972 条（含）；`𱞆` 同时登记给浏览器 speechSynthesis 兜底。F0 核验 n_ou_1 为一声（span +0.08，几乎平），与 n_ou_4 四声（−2.33）可分。
+
+**同日较早：补齐 `lǎi`（`l_ai_3`）缺失的录音**（§7.O）：根因是 lǎi 在基础 CJK 区没有任何汉字可读、唯一候选「襰」会被 edge-tts 合出和 lài 一样的四声降轮廓而弃用；改用 CJK 扩展 A 区的正规 lǎi 单音字「䂾」（康熙字典"里亥切，来上声"），在 `audio-plan.ts` 的 `AUDIO_CHAR_OVERRIDES` 登记 `lai:3 → 䂾`，生成 `l_ai_3.mp3`，F0 核验为低平三声轮廓（span +0.23），与二声升（+3.23）/四声降（−4.09）可区分。TDD：`audio-plan.test.ts` 新增 `MANUALLY_VERIFIED_OVERRIDES` 白名单（pinyin-pro 未收录的扩展区字按外部字典手工登记参考读音），先红后绿。
 
 **2026-11-10 答题页「声音报错」+ 答对后可重听**（TDD：先写测试跑红再实现；`vitest run` **52 文件 / 533 用例全绿**，`tsc --noEmit` 0 错，`vite build` 通过 88 模块）：
 
@@ -870,6 +872,21 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **基线**：`vitest run` **53 文件 / 539 用例全绿**（比 §7.N 记的 538 多 1 例，来自 `audio-plan.test.ts` 新增的白名单校验）；`tsc --noEmit` 0 错；`npm run build` 通过（90 模块，CSS 未变）。
 - **未验证**：`䂾` 是 CJK 扩展 A 的**生僻字**，edge-tts 合成听感可能有个体差异（本机只核过 F0 轮廓，未做真人试听）；若魔搭/Windows 上音色有偏差，按 §2.6 复听工具单独处理。真机试听 5–8 岁是否能从这条录音区分"三声 = 最低"仍未做（同 §7.K 遗留项）。
 - **分层自检**：改动只在 `src/data/` 内部（`audio-plan.ts` 与 `audio-plan.test.ts`）+ 数据文件 `public/audio/l_ai_3.mp3` 与 `manifest.json`，无新增 import、无跨层调用、无循环依赖。`single-char-fallbacks.ts` 保持原状（`lai: '...赖'`），因为 `lǎi` 走的是 `AUDIO_CHAR_OVERRIDES` 而非 fallback 表。
+
+---
+
+### 7.P 补 `nōu`（n_ou_1）录音缺失 + 真人录音入管线（2026-11-10）
+
+- **现象与根因（与 §7.O 同型但有一个关键区别）**：用户反馈 `nōu` 对应音频没播放。实际 `n_ou_1.mp3` 在磁盘 / 清单 / 录音计划三处都没有，兜底表 `nou: '...耨'` 一声位是 `'.'`，所以也只会发调型提示音。根因：`nou` 一声（nōu）在基础 CJK 区没有任何汉字可读，唯一候选是 `𱞆`（心部，U+31786，zdic.net 简/繁字典"读音 nōu，愤恨，厌恶"）。
+- **与 lǎi 的关键区别**：`䂾`（扩展 A 区 U+40BE）edge-tts 合得出 mp3；但 `𱞆`（扩展 **H** 区 U+31786）比 lǎi 生僻得多——实测 **edge-tts 全部 8 个中文音色都报 "No audio was received"，合不出 mp3**；且字典里 nōu 一声只有 `𱞆` 一个字，没有能替代录音的常用字。所以 nōu **没法像 lǎi 那样自动拿到合成录音**。
+- **解法（用户 17:12 提供真人录音 `D:\tmp\talk\nōu_f6c7a7.wav`，走 §7.B1 / §10.49 认可的"人声替换、保留文件名"路径）**：
+  - `ffmpeg` 把 0.48s / 24 kHz 单声道 wav 转成 `public/audio/n_ou_1.mp3`（libmp3lame -qscale 2，16 kHz，3,500 字节 ≥500 通过）。
+  - 数据层 [src/data/audio-plan.ts](src/data/audio-plan.ts)：`AUDIO_CHAR_OVERRIDES` 加 `'nou:1': '𱞆'`（同时作为浏览器 speechSynthesis 兜底字）；新增集合 **`NO_EDGE_TTS = new Set(['nou:1'])`** 与助手 `hasRecordingText()`——把这条**真人录音**排进 edge-tts 计划之外，防将来 `--force` 全量重录时 edge-tts 失败把磁盘人声文件删掉（它仍照常进 manifest，因为磁盘上真有 mp3）。`export-audio-plan.ts` 的计划生成循环改用 `hasRecordingText` 把关，所以 `audio-plan.json` 是 1971 条（不含 n_ou_1），而 `manifest.json` 是 1972 条（含磁盘上的 `n_ou_1.mp3`）。
+  - 测试层：`audio-plan.test.ts` 的 `MANUALLY_VERIFIED_OVERRIDES` 登记 `'nou:1' → 'nou1'`（pinyin-pro 未收录 𱞆，按 zdic.net 手工登记）；「单字」断言用**码点数**（`[...char]`）而非 `string.length`——𱞆 在 JS 里是代理对（length 2），直接 `toHaveLength(1)` 会误判，这是本轮踩到的坑。`server/audio-manifest.test.js` 的"有可读汉字就该有 mp3"守卫改用 `hasRecordingText`（已内含 NO_EDGE_TTS 豁免），不再要求 n_ou_1 必须有 edge-tts 合成。
+- **F0 轮廓核验**：`check_tone_contours.py` 方法抽 `n_ou_1`（人声）与 `n_ou_4`（耨）：`n_ou_1` **span +0.08**（几乎完全平，一声 ✓），`n_ou_4` span −2.33（降调四声 ✓），两者清晰可分，人声确为一声 nōu。
+- **基线**：`vitest run` **53 文件 / 539 用例全绿**（与 §7.O 持平，本轮净增 0 例——`audio-plan.test.ts` 的 nōu 断言并入既有用例、manifest 守卫是改写非新增）；`tsc --noEmit` 0 错；`npm run build` 通过。
+- **未验证**：真人 nōu 录音的实际**听感**（音高、清晰度、与录音库其它条目的响度一致性）未做真人试听，只核了 F0 轮廓；5–8 岁孩子能否从这条录音把 nōu 认成一（一声），仍属 §7.K 遗留的"真机试玩"未验证项。
+- **分层自检**：改动集中在 `src/data/audio-plan.ts`（+测试）、`scripts/export-audio-plan.ts`（计划生成器，仍只 import `data/audio-plan`，不越层）、数据文件 `public/audio/n_ou_1.mp3` 与 `manifest.json`；`NO_EDGE_TTS` / `hasRecordingText` 都是 `audio-plan.ts` 的叶子导出，无新增循环依赖。
 
 ---
 
