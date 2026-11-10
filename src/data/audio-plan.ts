@@ -10,6 +10,15 @@ export const AUDIO_CHAR_OVERRIDES: Record<string, string> = {
   // 汉字库，程序无法校验首读音，参考读音改在 audio-plan.test.ts 的
   // MANUALLY_VERIFIED_OVERRIDES 里按外部字典（康熙字典）手写登记。
   'lai:3': '䂾',
+  // nōu 没有基础汉字（nou 的常用字只有 nòu「耨」）；𱞆 是 nōu 的正规单音字
+  // （心部，U+31786，现代字典「读音 nōu，愤恨，厌恶」）。它落在 CJK 扩展 H 区，
+  // 比 lǎi 的 䂾（扩展 A）生僻得多：edge-tts 全部 8 个中文音色都报
+  // "No audio was received"，合不出 mp3。所以 n_ou_1.mp3 用 2026-11-10 用户提供的
+  // 真人 nōu 录音（wav 转 mp3），并列入 NO_EDGE_TTS 把它排除在 edge-tts 录音计划
+  // 之外（防将来 --force 全量重录时 edge-tts 失败把磁盘人声文件删掉）；𱞆 同时登记
+  // 给浏览器 speechSynthesis 兜底。它超出 pinyin-pro 字典，参考读音在
+  // audio-plan.test.ts 的 MANUALLY_VERIFIED_OVERRIDES 里按外部字典（zdic.net 简/繁）手写登记。
+  'nou:1': '𱞆',
   'pian:2': '骈',
   'ga:1': '旮',
   'juan:3': '捲',
@@ -46,8 +55,25 @@ export const AUDIO_CHAR_OVERRIDES: Record<string, string> = {
 // 找不到单音字可用的声调：不生成录音，交给浏览器语音合成兜底，正式版需要人工补录。
 export const AUDIO_SKIP = new Set(['dei:3', 'jue:3', 'li:1', 'ning:3'])
 
+// 不交给 edge-tts 合成语料库的声调（key 为 `${base}:${tone}`）。
+// 目前只有一类：由**真人录音**提供的 mp3，edge-tts 合不出来也不该去覆盖它——
+// 把这些 key 排进 edge-tts 计划之外，防将来 `--force` 全量重录时 edge-tts 失败把
+// 磁盘上的人声文件删掉。它们仍保留 TTS 汉字（AUDIO_CHAR_OVERRIDES）给浏览器
+// speechSynthesis 兜底，并照常进 manifest（磁盘上有对应 mp3）。
+// nou:1 → 𱞆（心部 U+31786，扩展 H 区）：edge-tts 全部 8 个中文音色报
+// "No audio was received"，n_ou_1.mp3 用 2026-11-10 用户提供的真人 nōu 录音（wav 转 mp3）。
+export const NO_EDGE_TTS = new Set(['nou:1'])
+
 export function audioTextFor(base: string, tone: Tone): string | undefined {
   const key = `${base}:${tone}`
   if (AUDIO_SKIP.has(key)) return undefined
   return AUDIO_CHAR_OVERRIDES[key] ?? characterFor(base, tone)
+}
+
+/** 该音节会不会产出一条 edge-tts 录音（mp3）。供录音计划生成与清单一致性校验共用。
+ *  NO_EDGE_TTS 里的音节不走 edge-tts（由真人录音或浏览器 TTS 提供），其余照旧。 */
+export function hasRecordingText(base: string, tone: Tone): boolean {
+  const key = `${base}:${tone}`
+  if (NO_EDGE_TTS.has(key)) return false
+  return audioTextFor(base, tone) !== undefined
 }

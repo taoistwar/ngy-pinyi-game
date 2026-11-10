@@ -14,7 +14,9 @@ function firstReading(char: string): string {
 // 其 edge-tts 声调轮廓已用 F0 自相关单独验证过（scripts/check_tone_contours.py 的方法）。
 const MANUALLY_VERIFIED_OVERRIDES: Record<string, string> = {
   // 䂾 石部 U+40BE 康熙「里亥切，来上声，磨也」→ lǎi（三声）
-  'lai:3': 'lai3'
+  'lai:3': 'lai3',
+  // 𱞆 心部 U+31786 现代字典「读音 nōu，愤恨，厌恶」（zdic.net）→ nōu（一声）
+  'nou:1': 'nou1'
 }
 
 /** 解析 override 字符的参考读音：有手工登记则用登记值，否则用 pinyin-pro。 */
@@ -59,7 +61,9 @@ describe('audio plan', () => {
     for (const [key, ref] of Object.entries(MANUALLY_VERIFIED_OVERRIDES)) {
       const [base, tone] = key.split(':')
       const char = AUDIO_CHAR_OVERRIDES[key]
-      expect(char, `override ${key} must be a single char`).toHaveLength(1)
+      // 补充平面（CJK 扩展 B 及以上，如 𱞆 U+31786）的汉字在 JS 里是代理对，
+      // string length 为 2；用码点数（展开为迭代码点）判断"单个汉字"。
+      expect([...char], `override ${key} must be a single code point`).toHaveLength(1)
       expect(ref, `manual reading for ${key}`).toBe(`${base}${tone}`)
     }
   })
@@ -70,5 +74,6 @@ describe('audio plan', () => {
     expect(audioTextFor('zhang', 3)).toBe('掌')
     expect(audioTextFor('dei', 3)).toBeUndefined()
     expect(audioTextFor('lai', 3)).toBe('䂾')
+    expect(audioTextFor('nou', 1)).toBe('𱞆')
   })
 })

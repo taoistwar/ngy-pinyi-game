@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { audioTextFor } from '../src/data/audio-plan'
+import { audioTextFor, hasRecordingText } from '../src/data/audio-plan'
 import { SYLLABLES } from '../src/data/syllables'
 import { WORDS } from '../src/data/words'
 
@@ -13,6 +13,10 @@ for (const word of WORDS) {
 }
 
 for (const syllable of SYLLABLES) {
+  // 只为"由 edge-tts 合成 mp3"的音节写计划条目。NO_EDGE_TTS 里的音节（如
+  // nou:1 → 𱞆）不交给 edge-tts——n_ou_1.mp3 用真人录音，需保护它不被全量
+  // --force 重录时 edge-tts 覆盖/删除，所以这里跳过；文件与 manifest 仍由磁盘为准。
+  if (!hasRecordingText(syllable.base, syllable.tone)) continue
   const text = audioTextFor(syllable.base, syllable.tone)
   if (text) items.push({ file: `${syllable.id}.mp3`, text, label: syllable.pinyin, tone: syllable.tone })
 }
