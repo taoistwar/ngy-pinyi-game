@@ -3,6 +3,13 @@ import { characterFor } from './words'
 
 // 单字多音时语音合成会读成常用读音，改用同音单音字保证声调正确。
 export const AUDIO_CHAR_OVERRIDES: Record<string, string> = {
+  // lǎi 没有基础汉字（曾用襰，但 edge-tts 把它合成了和 lài 一样的四声降轮廓，
+  // 会误导孩子，弃用）；䂾 是 lǎi 的正规单音字（石部，U+40BE，康熙字典「里亥切，
+  // 来上声，磨也」），edge-tts 合出的是三声低轮廓，与 lài（降）/ lái（升）可区分
+  // （F0 复核见 scripts/check_tone_contours.py 的方法）。它超出 pinyin-pro 的基础
+  // 汉字库，程序无法校验首读音，参考读音改在 audio-plan.test.ts 的
+  // MANUALLY_VERIFIED_OVERRIDES 里按外部字典（康熙字典）手写登记。
+  'lai:3': '䂾',
   'pian:2': '骈',
   'ga:1': '旮',
   'juan:3': '捲',

@@ -4,14 +4,33 @@ import { BY_BASE, SYLLABLES } from './syllables'
 import { AUDIO_CHAR_OVERRIDES, AUDIO_SKIP, audioTextFor } from './audio-plan'
 
 function firstReading(char: string): string {
-  return (pinyin(char, { type: 'array', toneType: 'num', multiple: true }) as string[])[0]
+  const r = pinyin(char, { type: 'array', toneType: 'num', multiple: true }) as string[]
+  // pinyin-pro 对基础汉字以外的字会原样返回；这里统一标为未解析（空串）。
+  return r[0] === char ? '' : r[0]
+}
+
+// pinyin-pro 的汉字库不覆盖 CJK 扩展区（U+3400–U+4DBF）。
+// 以下 override 的选字落在扩展区，参考读音按康熙字典手工登记；
+// 其 edge-tts 声调轮廓已用 F0 自相关单独验证过（scripts/check_tone_contours.py 的方法）。
+const MANUALLY_VERIFIED_OVERRIDES: Record<string, string> = {
+  // 䂾 石部 U+40BE 康熙「里亥切，来上声，磨也」→ lǎi（三声）
+  'lai:3': 'lai3'
+}
+
+/** 解析 override 字符的参考读音：有手工登记则用登记值，否则用 pinyin-pro。 */
+function refReading(key: string, char: string): string {
+  if (key in MANUALLY_VERIFIED_OVERRIDES) return MANUALLY_VERIFIED_OVERRIDES[key]
+  return firstReading(char)
 }
 
 describe('audio plan', () => {
   it('uses single-reading characters whose first reading matches the target tone', () => {
     const mismatches = Object.entries(AUDIO_CHAR_OVERRIDES).filter(([key, char]) => {
       const match = key.match(/^(.+):([1-4])$/)
-      return !match || firstReading(char) !== `${match[1]}${match[2]}`
+      if (!match) return true
+      const ref = refReading(key, char)
+      if (!ref) return true
+      return ref !== `${match[1]}${match[2]}`
     })
     expect(mismatches).toEqual([])
   })
@@ -28,9 +47,21 @@ describe('audio plan', () => {
   it('keeps every planned syllable on its reference reading', () => {
     const mismatches = SYLLABLES.filter((syllable) => {
       const text = audioTextFor(syllable.base, syllable.tone)
-      return text && firstReading(text) !== `${syllable.base}${syllable.tone}`
+      if (!text) return false
+      const key = `${syllable.base}:${syllable.tone}`
+      const ref = refReading(key, text)
+      return !ref || ref !== `${syllable.base}${syllable.tone}`
     }).map((syllable) => syllable.id)
     expect(mismatches).toEqual([])
+  })
+
+  it('manually verifies overrides pinyin-pro cannot resolve', () => {
+    for (const [key, ref] of Object.entries(MANUALLY_VERIFIED_OVERRIDES)) {
+      const [base, tone] = key.split(':')
+      const char = AUDIO_CHAR_OVERRIDES[key]
+      expect(char, `override ${key} must be a single char`).toHaveLength(1)
+      expect(ref, `manual reading for ${key}`).toBe(`${base}${tone}`)
+    }
   })
 
   it('prefers the override character for polyphonic syllables', () => {
@@ -38,5 +69,6 @@ describe('audio plan', () => {
     expect(audioTextFor('hang', 2)).toBe('航')
     expect(audioTextFor('zhang', 3)).toBe('掌')
     expect(audioTextFor('dei', 3)).toBeUndefined()
+    expect(audioTextFor('lai', 3)).toBe('䂾')
   })
 })
