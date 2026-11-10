@@ -19,6 +19,7 @@ import { ListenZone } from './ListenZone'
 import { NpcBubble } from './NpcBubble'
 import { OptionGroup } from './OptionGroup'
 import { PlayChrome } from './PlayChrome'
+import { ReportButton } from './ReportButton'
 import { useCombo } from './useCombo'
 import { useListenSession } from './useListenSession'
 import { useNpc } from './useNpc'
@@ -216,7 +217,25 @@ export function SpellRound({ config, questions, onExit, onFinish }: RoundProps<S
       }
     >
       <div className="question-panel">
-        <p className="question-title">听音节，把声母、韵母和声调拼起来。</p>
+        <div className="question-row">
+          <p className="question-title">听音节，把声母、韵母和声调拼起来。</p>
+          <ReportButton
+            key={index}
+            draft={{
+              mode: 3,
+              questionId: target.id,
+              label: target.pinyin,
+              base: target.base,
+              initial: target.initial,
+              final: target.final,
+              tone: target.tone,
+              detail: target.whole ? '整体认读' : target.triple ? '三拼' : undefined,
+              difficulty: config.difficulty,
+              caseId: config.caseId,
+              storyId: config.storyId
+            }}
+          />
+        </div>
         <ListenZone
           onPlay={() => listen.play((rate) => void playSyllable(target, rate))}
           onSlow={() => listen.play((rate) => void playSyllable(target, rate), true)}

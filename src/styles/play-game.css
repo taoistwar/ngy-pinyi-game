@@ -252,6 +252,52 @@
   box-shadow: 0 0 0 3px rgba(47, 158, 143, 0.18);
 }
 
+.question-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.question-row .question-title {
+  align-self: center;
+  min-width: 0;
+}
+
+.report-btn {
+  flex: 0 0 auto;
+  min-height: 26px;
+  border: 1.5px dashed rgba(34, 56, 74, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.92);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.report-btn:disabled {
+  cursor: default;
+}
+
+.report-btn.is-sending {
+  opacity: 0.65;
+}
+
+.report-btn.is-sent {
+  border-style: solid;
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.report-btn.is-failed {
+  border-color: #d2604a;
+  color: #d2604a;
+}
+
 .answer-strip {
   border: 2px solid #bfe3d8;
   border-radius: 14px;

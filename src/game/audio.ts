@@ -7,6 +7,23 @@ let unlocked = false
 let manifest: Set<string> | null = null
 let currentAudio: HTMLAudioElement | null = null
 
+export type AudioSource = 'file' | 'speech' | 'tone'
+
+export type PlaybackInfo = {
+  file: string
+  source: AudioSource
+  text?: string
+  rate: number
+  at: number
+}
+
+let lastPlayback: PlaybackInfo | null = null
+
+// 供「报错」功能记录孩子实际听到的是录音、语音合成还是调型提示音。
+export function lastPlaybackInfo(): PlaybackInfo | null {
+  return lastPlayback
+}
+
 function ensureContext(): AudioContext | null {
   if (audioContext) return audioContext
   const Ctor =
@@ -179,14 +196,25 @@ export function speakNpc(line: string): void {
   }
 }
 
-function playToneFallback(speakText: string | undefined, rate: number, tone?: number): void {
+function playToneFallback(
+  file: string,
+  speakText: string | undefined,
+  rate: number,
+  tone?: number
+): void {
   // 有可用汉字才用语音合成读汉字；没有汉字时不要再读带调拼音（浏览器会把
   // "sě" / "zà" 这类读成英文字母），改为播放调型提示音，至少把声调讲清楚。
   if (speakText) {
-    if ('speechSynthesis' in window) speak(speakText, rate)
+    if ('speechSynthesis' in window) {
+      speak(speakText, rate)
+      lastPlayback = { file, source: 'speech', text: speakText, rate, at: Date.now() }
+    }
     return
   }
-  if (tone) playToneContour(tone)
+  if (tone) {
+    playToneContour(tone)
+    lastPlayback = { file, source: 'tone', rate, at: Date.now() }
+  }
 }
 
 async function playFile(
@@ -199,7 +227,7 @@ async function playFile(
   const files = await getManifest()
 
   if (!files.has(file)) {
-    playToneFallback(speakText, rate, tone)
+    playToneFallback(file, speakText, rate, tone)
     return
   }
 
@@ -212,8 +240,9 @@ async function playFile(
     audio.playbackRate = rate
     currentAudio = audio
     await audio.play()
+    lastPlayback = { file, source: 'file', rate, at: Date.now() }
   } catch {
-    playToneFallback(speakText, rate, tone)
+    playToneFallback(file, speakText, rate, tone)
   }
 }
 

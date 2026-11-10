@@ -2,12 +2,45 @@ import express from 'express'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createNpcHandler, npcConfigured } from './npc.js'
+import { createReportHandler, reportConfigured } from './report.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DIST = path.resolve(__dirname, '..', 'dist')
 
 const WINDOW_MS = 60_000
-const LIMIT = 30
+const NPC_LIMIT = 30
+const REPORT_LIMIT = 5
+
+function createRateLimiter(limit) {
+  const hits = new Map()
+
+  return {
+    middleware(req, res, next) {
+      const key = req.ip || req.socket.remoteAddress || 'unknown'
+      const now = Date.now()
+      const entry = hits.get(key)
+
+      if (!entry || now - entry.start > WINDOW_MS) {
+        hits.set(key, { start: now, count: 1 })
+        next()
+        return
+      }
+
+      entry.count += 1
+      if (entry.count > limit) {
+        res.status(429).json({ error: 'rate_limited' })
+        return
+      }
+      next()
+    },
+    sweep() {
+      const now = Date.now()
+      for (const [key, entry] of hits) {
+        if (now - entry.start > WINDOW_MS * 2) hits.delete(key)
+      }
+    }
+  }
+}
 
 export function createApp({ distDir = DEFAULT_DIST } = {}) {
   const app = express()
@@ -21,40 +54,25 @@ export function createApp({ distDir = DEFAULT_DIST } = {}) {
     next()
   })
 
-  const hits = new Map()
-
-  function rateLimit(req, res, next) {
-    const key = req.ip || req.socket.remoteAddress || 'unknown'
-    const now = Date.now()
-    const entry = hits.get(key)
-
-    if (!entry || now - entry.start > WINDOW_MS) {
-      hits.set(key, { start: now, count: 1 })
-      next()
-      return
-    }
-
-    entry.count += 1
-    if (entry.count > LIMIT) {
-      res.status(429).json({ error: 'rate_limited' })
-      return
-    }
-    next()
-  }
+  const npcLimiter = createRateLimiter(NPC_LIMIT)
+  const reportLimiter = createRateLimiter(REPORT_LIMIT)
 
   const cleaner = setInterval(() => {
-    const now = Date.now()
-    for (const [key, entry] of hits) {
-      if (now - entry.start > WINDOW_MS * 2) hits.delete(key)
-    }
+    npcLimiter.sweep()
+    reportLimiter.sweep()
   }, WINDOW_MS * 2)
   cleaner.unref()
 
   app.get('/api/health', (req, res) => {
-    res.json({ ok: true, npc: npcConfigured() ? 'configured' : 'fallback' })
+    res.json({
+      ok: true,
+      npc: npcConfigured() ? 'configured' : 'fallback',
+      report: reportConfigured() ? 'configured' : 'fallback'
+    })
   })
 
-  app.post('/api/npc', rateLimit, createNpcHandler())
+  app.post('/api/npc', npcLimiter.middleware, createNpcHandler())
+  app.post('/api/report', reportLimiter.middleware, createReportHandler())
 
   app.use(
     express.static(distDir, {

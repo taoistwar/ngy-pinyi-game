@@ -9,6 +9,7 @@ import { BY_BASE } from '../../data/syllables'
 import { ListenZone } from './ListenZone'
 import { NpcBubble } from './NpcBubble'
 import { PlayChrome } from './PlayChrome'
+import { ReportButton } from './ReportButton'
 import { useCombo } from './useCombo'
 import { useListenSession } from './useListenSession'
 import { useNpc } from './useNpc'
@@ -214,7 +215,21 @@ export function WordRound({ config, questions, onExit, onFinish }: RoundProps<Wo
       }
     >
       <div className="question-panel">
-        <p className="question-title">听词语，给每个字标上声调。</p>
+        <div className="question-row">
+          <p className="question-title">听词语，给每个字标上声调。</p>
+          <ReportButton
+            key={index}
+            draft={{
+              mode: 2,
+              questionId: `word_${word.id}`,
+              label: word.word,
+              detail: word.parts.map((part) => markTone(part.base, part.tone)).join(' '),
+              difficulty: config.difficulty,
+              caseId: config.caseId,
+              storyId: config.storyId
+            }}
+          />
+        </div>
         <div className="word-display">{word.word}</div>
         <ListenZone
           onPlay={() => listen.play((rate) => void playWord(word, rate))}

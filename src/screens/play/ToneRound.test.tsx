@@ -7,6 +7,7 @@ import type { RoundConfig, ToneQuestion } from '../../game/adaptive'
 import { emptyProgress, type Progress } from '../../game/progress'
 import { comboReply, localHint } from '../../game/npc'
 import { playSuccess, playSyllable, playToneContour, playFanfare } from '../../game/audio'
+import { reportQuestion } from '../../game/issue'
 import { drawTone, installPointerEvent } from '../../test/trace'
 import { ToneRound } from './ToneRound'
 
@@ -39,6 +40,14 @@ vi.mock('../../game/npc', () => ({
     hintLevel: 0,
     highlight: 'none'
   }))
+}))
+
+vi.mock('../../game/issue', () => ({
+  reportQuestion: vi.fn().mockResolvedValue({
+    ok: true,
+    number: 12,
+    url: 'https://github.com/o/r/issues/12'
+  })
 }))
 
 installPointerEvent()
@@ -427,5 +436,54 @@ describe('ToneRound', () => {
 
     expect(container.querySelectorAll('.stage-node.is-done')).toHaveLength(1)
     expect(container.querySelectorAll('.stage-node.is-current')).toHaveLength(1)
+  })
+
+  it('lets the child hear the sound again after answering, even when replays are used up', () => {
+    const { container } = renderRound({ difficulty: 'normal' })
+    const play = screen.getByRole('button', { name: '播放声音' })
+
+    fireEvent.click(play)
+    fireEvent.click(play)
+    fireEvent.click(play)
+    expect(play).toHaveProperty('disabled', true)
+
+    drawTone(container, 2)
+
+    expect(play).toHaveProperty('disabled', false)
+    fireEvent.click(play)
+    expect(playSyllable).toHaveBeenCalledTimes(4)
+  })
+
+  it('reports the current question and its audio to the issue tracker', async () => {
+    const user = userEvent.setup()
+    renderRound({ difficulty: 'hard', caseId: 'case1' })
+
+    await user.click(screen.getByRole('button', { name: '报告声音有问题' }))
+
+    expect(reportQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 1,
+        questionId: 'm_a_2',
+        label: 'má',
+        base: 'ma',
+        initial: 'm',
+        final: 'a',
+        tone: 2,
+        difficulty: 'hard',
+        caseId: 'case1'
+      })
+    )
+    expect(await screen.findByText('已报错')).toBeTruthy()
+  })
+
+  it('lets the child retry when the report could not be sent', async () => {
+    const user = userEvent.setup()
+    vi.mocked(reportQuestion).mockResolvedValueOnce({ ok: false, error: 'network' })
+    renderRound()
+
+    await user.click(screen.getByRole('button', { name: '报告声音有问题' }))
+
+    expect(await screen.findByText('报错失败')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '报告声音有问题' })).toHaveProperty('disabled', false)
   })
 })

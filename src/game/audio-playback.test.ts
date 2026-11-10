@@ -122,6 +122,37 @@ describe('recording playback', () => {
     expect(speak).not.toHaveBeenCalled()
   })
 
+  it('remembers that the sound came from the recording, for the report button', async () => {
+    manifest(['zero_a_1.mp3'])
+    const { playSyllable, lastPlaybackInfo } = await import('./audio')
+
+    await playSyllable(SYLLABLE_BY_ID.get('zero_a_1')!, 0.9)
+
+    expect(lastPlaybackInfo()).toMatchObject({
+      file: 'zero_a_1.mp3',
+      source: 'file',
+      rate: 0.9
+    })
+  })
+
+  it('remembers the fallback character when speech synthesis was used', async () => {
+    manifest([])
+    const { playSyllable, lastPlaybackInfo } = await import('./audio')
+
+    await playSyllable(SYLLABLE_BY_ID.get('s_e_4')!, 1)
+
+    expect(lastPlaybackInfo()).toMatchObject({ file: 's_e_4.mp3', source: 'speech', text: '色' })
+  })
+
+  it('remembers the tone contour when no recording and no character exist', async () => {
+    manifest([])
+    const { playSyllable, lastPlaybackInfo } = await import('./audio')
+
+    await playSyllable(SYLLABLE_BY_ID.get('s_e_3')!, 1)
+
+    expect(lastPlaybackInfo()).toMatchObject({ file: 's_e_3.mp3', source: 'tone' })
+  })
+
   it('speaks the fallback character when a syllable has a character but no recording', async () => {
     manifest([])
     const { playSyllable } = await import('./audio')

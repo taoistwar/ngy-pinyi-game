@@ -10,6 +10,7 @@ import { TONE_NAMES } from '../../game/tone'
 import { ListenZone } from './ListenZone'
 import { NpcBubble } from './NpcBubble'
 import { PlayChrome } from './PlayChrome'
+import { ReportButton } from './ReportButton'
 import { ToneTrace } from './ToneTrace'
 import { useCombo } from './useCombo'
 import { useListenSession } from './useListenSession'
@@ -197,7 +198,24 @@ export function ToneRound({ config, questions, onExit, onFinish }: RoundProps<To
       }
     >
       <div className="question-panel">
-        <p className="question-title">听一听，这是第几声？</p>
+        <div className="question-row">
+          <p className="question-title">听一听，这是第几声？</p>
+          <ReportButton
+            key={index}
+            draft={{
+              mode: 1,
+              questionId: target.id,
+              label: target.pinyin,
+              base: target.base,
+              initial: target.initial,
+              final: target.final,
+              tone: target.tone,
+              difficulty: config.difficulty,
+              caseId: config.caseId,
+              storyId: config.storyId
+            }}
+          />
+        </div>
         <ListenZone
           onPlay={() => listen.play((rate) => void playSyllable(target, rate))}
           onSlow={() => listen.play((rate) => void playSyllable(target, rate), true)}

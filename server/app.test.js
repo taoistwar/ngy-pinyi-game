@@ -10,12 +10,27 @@ async function loadApp(env = {}, options = {}) {
   vi.resetModules()
   vi.unstubAllEnvs()
   vi.stubEnv('MODELSCOPE_API_KEY', '')
+  vi.stubEnv('GITHUB_TOKEN', '')
+  vi.stubEnv('GITHUB_REPO', '')
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
   const { createApp } = await import('./app.js')
   return createApp({ distDir, ...options })
 }
 
 const NPC_CONTEXT = { questionId: 'ma_1', errorType: 'tone', hintLevel: 1, tone: 2 }
+const REPORT = {
+  reason: 'audio',
+  mode: 1,
+  questionId: 'm_a_2',
+  label: 'má',
+  base: 'ma',
+  initial: 'm',
+  final: 'a',
+  tone: 2,
+  audioFile: 'm_a_2.mp3',
+  audioSource: 'file',
+  rate: 1
+}
 
 beforeEach(async () => {
   distDir = await mkdtemp(path.join(tmpdir(), 'tone-app-'))
@@ -35,14 +50,21 @@ describe('health and headers', () => {
     const response = await request(app).get('/api/health')
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ ok: true, npc: 'fallback' })
+    expect(response.body).toEqual({ ok: true, npc: 'fallback', report: 'fallback' })
   })
 
   it('reports configured mode with a key', async () => {
     const app = await loadApp({ MODELSCOPE_API_KEY: 'test-key' })
     const response = await request(app).get('/api/health')
 
-    expect(response.body).toEqual({ ok: true, npc: 'configured' })
+    expect(response.body).toEqual({ ok: true, npc: 'configured', report: 'fallback' })
+  })
+
+  it('reports the issue tracker state', async () => {
+    const app = await loadApp({ GITHUB_TOKEN: 'token', GITHUB_REPO: 'o/r' })
+    const response = await request(app).get('/api/health')
+
+    expect(response.body.report).toBe('configured')
   })
 
   it('sets baseline security headers and hides express', async () => {
@@ -82,6 +104,38 @@ describe('npc route', () => {
     }
 
     const limited = await request(app).post('/api/npc').send(NPC_CONTEXT)
+    expect(limited.status).toBe(429)
+    expect(limited.body).toEqual({ error: 'rate_limited' })
+  })
+})
+
+describe('report route', () => {
+  it('rejects an invalid report before checking the configuration', async () => {
+    const app = await loadApp()
+    const response = await request(app).post('/api/report').send({})
+
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual({ error: 'invalid_report' })
+  })
+
+  it('returns 503 when the issue tracker is not configured', async () => {
+    const app = await loadApp()
+    const response = await request(app).post('/api/report').send(REPORT)
+
+    expect(response.status).toBe(503)
+    expect(response.body).toEqual({ error: 'report_not_configured' })
+  })
+
+  it('rate limits the 6th report in a minute', async () => {
+    const app = await loadApp()
+    let last
+
+    for (let index = 0; index < 5; index += 1) {
+      last = await request(app).post('/api/report').send(REPORT)
+      expect(last.status).toBe(503)
+    }
+
+    const limited = await request(app).post('/api/report').send(REPORT)
     expect(limited.status).toBe(429)
     expect(limited.body).toEqual({ error: 'rate_limited' })
   })

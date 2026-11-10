@@ -41,11 +41,17 @@ export function useListenSession(difficulty: Difficulty | undefined, answered: b
   const [plays, setPlays] = useState(0)
   const playsLeft = rules.maxPlays === null ? null : Math.max(0, rules.maxPlays - plays)
   const exhausted = playsLeft === 0
-  const canPlay = !answered && !exhausted
+  // 答题后答案已经公布，允许反复听这段声音：不再计时，也不再扣重听次数。
+  const canPlay = answered || !exhausted
 
   function play(playFn: (rate: number) => void, slow = false) {
-    if (!canPlay) return
-    playFn(slow ? Math.max(0.5, rules.speechRate * 0.7) : rules.speechRate)
+    const rate = slow ? Math.max(0.5, rules.speechRate * 0.7) : rules.speechRate
+    if (answered) {
+      playFn(rate)
+      return
+    }
+    if (exhausted) return
+    playFn(rate)
     timer.start()
     setPlays((count) => count + 1)
   }

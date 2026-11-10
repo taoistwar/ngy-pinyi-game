@@ -7,6 +7,7 @@ import type { RoundConfig, SpellQuestion } from '../../game/adaptive'
 import { emptyProgress, type Progress } from '../../game/progress'
 import { localHint, comboReply } from '../../game/npc'
 import { playSuccess } from '../../game/audio'
+import { reportQuestion } from '../../game/issue'
 import { SpellRound } from './SpellRound'
 
 vi.mock('../../game/audio', () => ({
@@ -37,6 +38,14 @@ vi.mock('../../game/npc', () => ({
     hintLevel: 0,
     highlight: 'none'
   }))
+}))
+
+vi.mock('../../game/issue', () => ({
+  reportQuestion: vi.fn().mockResolvedValue({
+    ok: true,
+    number: 33,
+    url: 'https://github.com/o/r/issues/33'
+  })
 }))
 
 const CONFIG = { mode: 3 as const, count: 1, filter: 'all' as const }
@@ -275,5 +284,31 @@ describe('SpellRound', () => {
     await user.click(screen.getByRole('button', { name: '检查拼写' }))
 
     expect(comboReply).toHaveBeenCalledWith(3)
+  })
+
+  it('reports the syllable audio to the issue tracker', async () => {
+    const user = userEvent.setup()
+    renderRound({
+      kind: 'spell',
+      target: syllable('ma', 2),
+      initialOptions: ['m', 'n', 'b', 'p'],
+      finalOptions: ['a', 'o', 'e', 'i'],
+      toneOptions: [1, 2, 3, 4]
+    })
+
+    await user.click(screen.getByRole('button', { name: '报告声音有问题' }))
+
+    expect(reportQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 3,
+        questionId: 'm_a_2',
+        label: 'má',
+        base: 'ma',
+        initial: 'm',
+        final: 'a',
+        tone: 2
+      })
+    )
+    expect(await screen.findByText('已报错')).toBeTruthy()
   })
 })

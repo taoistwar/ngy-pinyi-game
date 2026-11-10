@@ -7,6 +7,7 @@ import { emptyProgress, type Progress } from '../../game/progress'
 import { playSuccess, playWord } from '../../game/audio'
 import { WORDS } from '../../data/words'
 import { comboReply } from '../../game/npc'
+import { reportQuestion } from '../../game/issue'
 import { WordRound } from './WordRound'
 
 vi.mock('../../game/audio', () => ({
@@ -37,6 +38,14 @@ vi.mock('../../game/npc', () => ({
     hintLevel: 0,
     highlight: 'none'
   }))
+}))
+
+vi.mock('../../game/issue', () => ({
+  reportQuestion: vi.fn().mockResolvedValue({
+    ok: true,
+    number: 21,
+    url: 'https://github.com/o/r/issues/21'
+  })
 }))
 
 const CONFIG = { mode: 2 as const, count: 1, filter: 'all' as const }
@@ -215,5 +224,22 @@ describe('WordRound', () => {
     await user.click(screen.getByRole('button', { name: '确认声调' }))
 
     expect(comboReply).toHaveBeenCalledWith(3)
+  })
+
+  it('reports the word audio to the issue tracker', async () => {
+    const user = userEvent.setup()
+    renderRound({ caseId: 'case2' })
+
+    await user.click(screen.getByRole('button', { name: '报告声音有问题' }))
+
+    expect(reportQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 2,
+        questionId: 'word_mama',
+        label: '妈妈',
+        caseId: 'case2'
+      })
+    )
+    expect(await screen.findByText('已报错')).toBeTruthy()
   })
 })
