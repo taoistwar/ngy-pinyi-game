@@ -16,7 +16,8 @@
     "audio:check": "python scripts/check_tone_contours.py",
     "audio:dups": "python scripts/check_duplicate_clips.py",
     "audio:review": "python scripts/check_tone_contours.py --report scripts/audio-review.json && python scripts/build_audio_review.py",
-    "audio:review:quick": "python scripts/check_tone_contours.py --only-flagged-from scripts/audio-review.json --report scripts/audio-review.json && python scripts/build_audio_review.py"
+    "audio:review:quick": "python scripts/check_tone_contours.py --only-flagged-from scripts/audio-review.json --report scripts/audio-review.json && python scripts/build_audio_review.py",
+    "words:select": "vite-node scripts/select-playable-words.ts"
   },
   "dependencies": {
     "express": "^4.21.2",
