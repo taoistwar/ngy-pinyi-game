@@ -14,6 +14,23 @@
 
 **再下一步**：已按 `egm-resolve` auto accept（B4① 确认按钮计数 + B5① 任意 finish() 计 session）修订设计文档——7 Blocker / 14 Major / 18 Nit 全部处理（拆 `npcUsed`/`timedOut` 字段修 B1 错池恒空、补 `npc.ts`+`server/npc.js` 的 medial 契约修 B3、抽 `question-options.ts` 共享叶子修 M1、`finish()` 顺序锁定、attemptsUsed 分题型表、session 改任意 finish()、B7 改逐模块 TDD）。设计文档已就绪，可直接按 §Detailed Implementation Plan 开工。（先 B1/B3 两个坐实 Blocker，再 B4/B5/B7，最后 Major/Nit 批量清理），之后按 §Detailed Implementation Plan 的 TDD 步骤实施。
 
+
+**2026-11-09 个人错项系统实施（数据链落地，Step 1–8 + 10，全绿基线 486 测试）**。按设计文档 TDD 逐模块实现并各自单独 commit：
+
+- `778aee0` 抽 `question-options.ts` 纯叶子（选项构造共享层，adaptive 与 mastery-round 共用，避免易混声母选项双份漂移）
+- `c1d5105` `progress.ts` schema 扩展（`attemptsUsed`/`npcUsed`/`timedOut`/`chosenMedial` + `sessions`/`mastery` + `readMastery` 归一化 + `saveProgress` 配额降级 + `bumpSession`）
+- `c9099ac` `Attempt` 补 `chosenWhole`（整体认读拼写题的整词 base）
+- `9619d78` `mastery.ts` 错项状态机（`registerRoundSettlements` / learned 判定 / 软上限 200·100 / `activeMasteryCount` / `activeMasteryKeys`）
+- `e8184be` medial 契约链（`spellErrorType` 加 medial 分支优先级 `initial>medial>tone>final` + `npc.ts` union/localHint + `server/npc.js` 白名单）
+- `22748b5` `mastery-round.ts` 补弱项选题（`buildMasteryRound` + `masteryQuestionFor`，严重度 × 近期度加权）
+- `3c5cdcf` `mastery-distribution.ts`（`speedDistribution` 4+1 档速度分布）
+- `b639e93` 三关组件写新字段（`attemptsUsed`/`npcUsed`/`timedOut`/`chosenMedial`/`chosenWhole`）+ `App.tsx` 接 `session`/`mastery` 数据链
+- `0581860` 家长报告新增"答题速度分布"区块（复用 `speedDistribution`，parent.css 加 `.speed-*`）
+
+**一处实现期设计修订**：`npcUsed` 语义定为"孩子**主动点了提示按钮**"（三关组件各加 `hintRequested` state，仅提示按钮 handler 置位），而非设计文档字面的"= 原 `npc.used`"。原因：答错会自动触发 `npc.request`（`npc.used` 随之为 true），若 `npcUsed = npc.used`，则所有 `attemptsUsed ≥ 2` 的题都会被过滤，**错池恒空（B1 换了写法没修）**。用 `hintRequested` 后，"自己靠努力第 2/3 次答对"的题进错池（目标行为），只排除主动点提示 / 超时的记录。`hintUsed` 保持 `npc.used || wrong>0 || timedOut` 不变（兼容 `report.ts`）。
+
+**尚未做**：Step 9（练习 Tab"补弱项"入口卡 + 混合 10 题轮渲染器——`buildMasteryRound` 产出混合 kind 题目，需新渲染器，现有 `Play.tsx` 按单题型分发）与 Step 11 浏览器验收。数据记录链（记录 → 掌握退出 → 家长可见）已完整、可测、已提交；补弱项"主动进一轮"入口待接。基线 **48 测试文件 / 486 用例全绿**，`npm run build` 通过。
+
 **2026-11-09 游戏性加强第四项：「声调打地鼠」可点 UI 原型（本地假数据，等用户确认交互）**。按 AGENTS.md §5「UI 先行」只做到"能点、能走通"：新页面 [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx)（5 个洞口、每轮 3 只地鼠举着同音节不同声调的拼音牌、听一声敲同调那只、8 只一局、收工评级 + 再来一局），假数据全部关在 [src/game/mole.ts](src/game/mole.ts)（写死 12 个基本音节的题库、`pickMoleTurn` / `moleScore` / `moleVerdict`，文件头注明是原型假数据层与替换点），样式独立在 [src/styles/minigame.css](src/styles/minigame.css)（不再往 564 行的 `home.css` / 599 行的 `play.css` 上堆）。入口是首页「今日」Tab 声调冒险下方的「小游戏试玩 · 原型 · 不存进度」卡，`App.tsx` 加 `minigame` 屏幕。**不读自适应出题、不写 Progress、不发徽章、不计连签**，页面里也明写这一点；生产构建实测进出原型前后 `tone-detective-v1` 字节级不变。基线升到 **46 文件 / 413 测试**，`npm run build` 通过（83 模块，index JS 274.89 kB / gzip 99.83 kB，CSS 52.10 kB）。**下一步要用户拍板**：这个交互与节奏是否好玩（详见 §7.J 与 §9），确认后才回到 TDD 换真实题库、按难度档调节奏、把成绩写进侦探档案。
 
 三关可玩的核心玩法版本已实现并通过生产构建，案件地图（主线 1–6 + 专项 A/B/C）已接入首页与顺序解锁，服务端、Docker 镜像与部署文档齐备；2026-11-06 已用包含 1970 条录音的当前源码重新 `docker build`（镜像 `57128b6e9259`，172 MB）并完成容器内验收——含录音播放、Service Worker 接管、停服离线重载与答题，尚未上传魔搭创空间。
