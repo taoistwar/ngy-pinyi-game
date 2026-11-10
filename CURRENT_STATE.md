@@ -9,6 +9,10 @@
 
 ## 0. 一句话状态
 
+**当前全量基线（2026-11-10 §7.O 后实测）：`vitest run` 53 文件 / 539 用例全绿，`tsc --noEmit` 0 错，`npm run build` 通过。**
+
+**最新一笔（2026-11-10）：补齐 `lǎi`（`l_ai_3`）缺失的录音**（详见 **§7.O**）：根因是 lǎi 在基础 CJK 区没有任何汉字可读、唯一候选「襰」会被 edge-tts 合出和 lài 一样的四声降轮廓而弃用；改用 CJK 扩展 A 区的正规 lǎi 单音字「䂾」（康熙字典"里亥切，来上声"），在 `audio-plan.ts` 的 `AUDIO_CHAR_OVERRIDES` 登记 `lai:3 → 䂾`，生成 `l_ai_3.mp3`（清单 1971 条），F0 核验为低平三声轮廓（span +0.23），与二声升（+3.23）/四声降（−4.09）可区分。TDD：`audio-plan.test.ts` 新增 `MANUALLY_VERIFIED_OVERRIDES` 白名单（pinyin-pro 未收录的扩展区字按康熙字典手工登记参考读音），先红后绿。
+
 **2026-11-10 答题页「声音报错」+ 答对后可重听**（TDD：先写测试跑红再实现；`vitest run` **52 文件 / 533 用例全绿**，`tsc --noEmit` 0 错，`vite build` 通过 88 模块）：
 
 - **答对后仍可听**：`src/screens/play/useListenSession.ts` 的 `canPlay` 改为 `answered || !exhausted`；答题后 `play()` 只播放，不再启动 10 秒计时、也不消耗重听次数。三关共用该 hook。
@@ -799,6 +803,21 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **真实 HTTP 链路实测（本地 mock GitHub，端口 4511）**：`/api/health` → `{ok:true,npc:"fallback",report:"configured"}`；空 body → 400 `invalid_report`；合法报错 → 201 `{ok:true,issue:{number:42,url:...}}`；mock 收到的请求为 `POST /repos/demo/tone-detective/issues`、`Authorization: Bearer test-token`，标题 `[声音报错] má（m_a_2） · 二声`，正文包含参数表、`复现步骤` 与原始 JSON。
 - **未验证**：没有真实 `GITHUB_TOKEN`，**没有真的在 GitHub 仓库里建过 issue**；没有可视浏览器，题干行与按钮的 360px 观感、点击后的视觉反馈只经 DOM/测试确认，未截图。
 - **分层自检**：`screens/play → game/issue → game/audio`，`game/issue` 不 import `screens`/`components`；`server/app.js → server/report.js`，`report.js` 不 import app/index；无新循环依赖。新增文件行数 `issue.ts` 149、`report.js` 199、`ReportButton.tsx` 35，均远低于预警线。
+- **2026-11-10 15:14 用户实机复现「点报错 → 报错失败」（纯环境/配置问题，非代码 bug，未改任何代码）**：
+  - 现象：Vite 开发服务器（5173）把 `/api` 代理到 `http://127.0.0.1:7860`（[vite.config.ts:14](vite.config.ts#L14)），控制台报 `http proxy error: /api/report — ECONNREFUSED 127.0.0.1:7860`。说明**后端没在 7860 上跑**（只起了 `npm run dev`，没起 `npm run server`）。
+  - 链路：`reportQuestion` 的 `fetch('/api/report')` 走 Vite 代理 → 代理连不上 7860 → 前端拿到网络错误 → `catch` 归一化为 `{ ok:false, error:'network' }` → `ReportButton` 进入 `failed` 态显示「报错失败」（可再点重试）。**这一步与 §7.L 设计一致，属正常兜底，不是崩溃/白屏。**
+  - 复核（2026-11-10 15:19，本机 Node 26）：确认 7860 当时无监听（`Get-NetTCPConnection -LocalPort 7860` 为空）；后台起 `node server/index.js` 后 `GET /api/health` → `{ok:true,npc:"fallback",report:"fallback"}`；带合法 body `POST /api/report` → **503**（`report:"fallback"`，未配 `GITHUB_TOKEN`/`GITHUB_REPO`）。
+  - **结论：即便后端起来了，未配 `GITHUB_TOKEN`/`GITHUB_REPO` 时 `/api/report` 仍按设计返回 503 `report_not_configured`，按钮仍显示「报错失败」（§6 / §9 P0：未配置时如实 503、不伪造成功）。要真正让「报错」成功，需先配置 GitHub token（见 §9 P0 第 1 条）。** 本机 7860 后台进程是我验证时起的，正常开发应在终端 A 跑 `npm run server`、终端 B 跑 `npm run dev`。
+  - **可选改进（未做，需用户拍板）**：`ReportButton` 现在只笼统显示「报错失败」，用户分不清是「后端没起」还是「没配 GitHub token」。可考虑把 `reportQuestion` 返回的 `error`（`network` / `report_not_configured` / `report_failed` / `http_5xx`）透到按钮 `title`/文案，便于自助排查。属 UI 微调，按 TDD 先补 `ReportButton.test.tsx` 失败用例再实现。
+  - **2026-11-10 15:23 端口错配（15:42 已解决）**：用户跑 `npm run server` 实际落在 **4344**（其 PowerShell 会话里 `PORT=4344`，`server/index.js` 读 `process.env.PORT || 7860`），但 `npm run dev`（5173）的 `/api` 代理写死 **127.0.0.1:7860**（[vite.config.ts:14](vite.config.ts#L14)），两者对不上 → 代理仍 `ECONNREFUSED` → 报错仍失败。修法：让后端落在 7860（清掉 PORT 覆盖或显式 `$env:PORT='7860'; npm run server`）。
+  - **2026-11-10 15:42 进展（端口已对上，卡到限流）**：用户按指引把后端对准 7860，代理通了、请求真打到了 `/api/report`，返回 **429 `{"error":"rate_limited"}`**——`server/app.js` 里 `REPORT_LIMIT = 5 次/分/IP`，内存计数、按 `req.ip` 限流，这是此前连点「报错」重试累计超过 5 次/分触发的设计行为（§6 / §7.L），等约 1 分钟或重启 `npm run server` 即可解除。即便解除限流，当前 `/api/health` 是 `report:"fallback"`（未配 `GITHUB_TOKEN`/`GITHUB_REPO`），`/api/report` 仍会 503 `report_not_configured`、按钮仍「报错失败」；要真正显示「已报错」需配 token 后重启后端（§9 P0）。429 与 503 在按钮上同为「报错失败」无法自助区分，正是 15:14 记录里那条可选 UI 改进（把 `error` 码透到按钮文案/tooltip）的价值所在。
+  - **2026-11-10 16:19 端口抢占（WSL study-studio 截胡 7860，仍未解决）**：用户等过限流窗口后再点「报错」，收到的不再是我们后端的 `{"error":...}` 而是 **401 `{"detail":"未登录或登录已过期"}`**——这是 FastAPI 风格的响应体，**不是本项目任何接口会返回的形状**（§6：我们的 `/api/report` 只会给 `rate_limited / report_not_configured / report_failed / http_5xx`）。定位证据链（2026-11-10 16:30 本机实测，Node 26 + WSL2 Ubuntu-24.04）：
+    - 7860 上**同时**有两方：我们的 node 后端（pid 28212，`0.0.0.0:7860` LISTEN，15:40 `npm run server` 起的，进程仍活着）和 **WSL 的 `wslrelay.exe`**（pid 49804，持有 `127.0.0.1:7860` 连接）。
+    - WSL `ss -ltnp` 查到 `python3`（pid 21944）正占 `0.0.0.0:7860`，`/proc/21944/cmdline` 是 `/home/developer/demo/study-studio/.venv/bin/python3 main.py`——**用户在 WSL Ubuntu-24.04 里跑的 `study-studio` 项目**（WSL2 通过 wslrelay 把它的 7860 发布到 Windows 环回口，且抢在 node 之前绑定 `127.0.0.1:7860`）。
+    - 所以 Vite 代理（`http://127.0.0.1:7860`，[vite.config.ts:14](vite.config.ts#L14)）的请求被 study-studio 截走 → 401 `detail`；我们的 node 被 WSL 的发布端口"盖住"，`127.0.0.1` 这条环回路根本没落到 node 上。
+    - **对照验证**：把我们的后端临时改绑到空闲的 **7861**（`$env:PORT='7861'; node server/index.js`），`/api/health` 正常返回 `{"ok":true,"npc":"fallback","report":"fallback"}`（验证完已 `Stop-Process` 停掉），证明后端本身没问题，纯粹是 7860 被 WSL 抢占。
+    - **解法（两条，任选；都不改本仓库代码）**：① 让 Vite 代理指向一个**没被 WSL 占的端口**并让后端落在同端口——把 `vite.config.ts` 的 proxy 改成 `http://127.0.0.1:7861`、后端 `$env:PORT='7861'; npm run server`（但 §6 魔搭硬约束要求线上容器监听 7860，**这是本机开发端口冲突，不是改线上端口**，改完开发代理记得别把 7861 写进部署文档）；或 ② **停掉 WSL 里那个 study-studio 服务**（`wsl -d Ubuntu-24.04 -- bash -lc "sudo pkill -f 'study-studio/.venv/bin/python3 main.py'"` 或停掉对应 systemd/容器），释放 7860 后我们的 node（pid 28212）自然接管，前端无需改动。**推荐 ②**，因为 §6/§2 都把 7860 定为本项目魔搭约定的唯一端口，改动仓库 proxy 会增加本地/线上口径分叉。
+    - **仍未验证**：401 出现的那次是 study-studio 的登录态问题还是它本身就在裸听 7860 未鉴权，未深究；与本仓库功能无关，不属 P0。
 
 ### 7.M 打地鼠棋盘末行居中（2026-11-10，纯样式修正，关闭粗糙点④）
 
@@ -836,6 +855,21 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
   - 探针期间写入的测试存档已还原为进入验收前的原值（13 条 attempt、`sessions 1`），iframe 与 `window.__probe*` 全部删除。
 - **未验证**：仍无截图级视觉验收（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`）；ToneRound / WordRound 两种 kind 的补弱项子关只经单测覆盖，浏览器里这轮 10 题恰好全是 spell 题。
 - **分层自检**：`Play.tsx` 与 `screens/play/*` 同属 screens 层，只多传一个展示用 prop；无新增跨层 import、无循环依赖。`SpellRound 345 / WordRound 298 / ToneRound 254 / Play.tsx 121` 行，均远低于预警线。
+
+---
+
+### 7.O 补 `lǎi`（l_ai_3）录音缺失（2026-11-10，数据修复 + TDD）
+
+- **现象**：用户反馈 `lǎi` 对应的音频没有播放出来；实际是**整条链路都没有声音素材**——`l_ai_3.mp3` 不存在（磁盘 / 清单 / 录音计划三处都没有），`audioTextFor('lai',3)` 也返回 `undefined`（`single-char-fallbacks.ts` 的 `lai` 行是 `'...赖'`，第 3 声是 `'.'`），所以 `playSyllable` 只能走到 Web Audio 调型提示音，孩子听到的是"叮——"的调型 beep，不是汉语拼音 `lǎi`。
+- **根因**：`lai` 只做了二、四声录音（`lai2 = 来`、`lai4 = 赖`），**三声 lǎi 没有任何基础汉字可读**（pinyin-pro 反查 U+4E00–U+9FFF 全部基础 CJK 区，只有 `襰 U+8970` 一条 `lai3`）；而 `襰` 经 edge-tts 合成出的 F0 轮廓是**降调**（span −4.09，与 `l_ai_4` lài 完全相同），直接当录音源会误导孩子以为 lǎi 是四声，所以 11-05 首次生成录音时就漏了这条。
+- **修法（TDD，先红后绿）**：
+  - 数据层：[src/data/audio-plan.ts](src/data/audio-plan.ts) 的 `AUDIO_CHAR_OVERRIDES` 新增 `'lai:3': '䂾'`——`䂾`（石部，U+40BE，康熙字典「里亥切，来上声，磨也」）是 lǎi 的正规单音字，edge-tts 合成出的 F0 是**低平**轮廓（start 23.35 → 谷 23.01 → 尾 23.58，span +0.23，全组最低），与二声升（+3.23）与四声降（−4.09）都可区分。它落在 CJK 扩展 A 区（U+40BE），`pinyin-pro` 字典未收录，无法自动验证首读音，参考读音**按康熙字典手工登记**在测试里。
+  - 测试层：[src/data/audio-plan.test.ts](src/data/audio-plan.test.ts) 加 `MANUALLY_VERIFIED_OVERRIDES` 白名单（key → 期望拼音，例如 `'lai:3' → 'lai3'`），两条主 guard（override 首读音必须等于目标音节 / 每个已计划音节参考读音必须一致）对白名单内的条目**改按登记值校验、其余照旧走 pinyin-pro**；再补一条独立测试「白名单里每条 override 都必须是单字且登记值与目标 key 一致」。先在 `audio-plan.test.ts` 跑出红（旧实现 2 条失败：`lai:3 → '䂾'` 被 pinyin-pro 判为不匹配；`l_ai_3` 被 `SYLLABLES` 全量校验判为不匹配），实现 `MANUALLY_VERIFIED_OVERRIDES` 后转绿。
+  - 音频层：重跑 `npm run audio:plan`（1970 → 1971 条，多出 `l_ai_3.mp3 → 䂾`）+ `python scripts/generate_audio.py --only "l_ai_3.mp3"`，`public/audio/manifest.json` 同步刷新到 1971。
+- **F0 轮廓核验**：用 [scripts/check_tone_contours.py](scripts/check_tone_contours.py) 的自相关 F0 方法抽 `l_ai_2` / `l_ai_3` / `l_ai_4`：`l_ai_3`（䂾）低平 span +0.23、全组最低；`l_ai_2`（来）升 span +3.23；`l_ai_4`（赖）降 span −4.09。**三声轮廓与二、四声可清楚区分**，符合"三声最低"的教学目标。之前误探过的 `襰` 因轮廓完全等同于 lài 已弃用，未进入代码或录音。
+- **基线**：`vitest run` **53 文件 / 539 用例全绿**（比 §7.N 记的 538 多 1 例，来自 `audio-plan.test.ts` 新增的白名单校验）；`tsc --noEmit` 0 错；`npm run build` 通过（90 模块，CSS 未变）。
+- **未验证**：`䂾` 是 CJK 扩展 A 的**生僻字**，edge-tts 合成听感可能有个体差异（本机只核过 F0 轮廓，未做真人试听）；若魔搭/Windows 上音色有偏差，按 §2.6 复听工具单独处理。真机试听 5–8 岁是否能从这条录音区分"三声 = 最低"仍未做（同 §7.K 遗留项）。
+- **分层自检**：改动只在 `src/data/` 内部（`audio-plan.ts` 与 `audio-plan.test.ts`）+ 数据文件 `public/audio/l_ai_3.mp3` 与 `manifest.json`，无新增 import、无跨层调用、无循环依赖。`single-char-fallbacks.ts` 保持原状（`lai: '...赖'`），因为 `lǎi` 走的是 `AUDIO_CHAR_OVERRIDES` 而非 fallback 表。
 
 ---
 
