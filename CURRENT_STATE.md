@@ -9,7 +9,11 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-10 §7.R 后实测）：`vitest run` 54 文件 / 550 用例全绿（新增「生成游戏词」可播放词挑选守卫 `src/game/word-candidates.ts` + 测试，1 文件 / 10 用例），`tsc --noEmit` 0 错，`vite build` 通过（89 模块）。**
+**当前全量基线（2026-11-10 §7.T 后实测）：`vitest run` 54 文件 / 552 用例全绿（sě 录音批次新增 2 例；此前 §7.R「生成游戏词」守卫 54 文件 / 550），`tsc --noEmit` 0 错，`vite build` 通过（89 模块），`public/audio` 1973 条 mp3 与 `manifest.json` 一致。**
+
+**最新一笔（2026-11-10）：补 sě（`s_e_3`）录音缺失（详见 §7.T）**：sě 与 lǎi/nōu 同型但更罕见——**任何字典区都没有 sě 的汉字**（pypinyin TONE3 扫基础 CJK+扩展 A+兼容区 0 字、pinyin-pro 0 字），没法照 §7.O 喂字；改用 **edge-tts 直接合带调拼音串 "sě"**，新增纯数据机制 `AUDIO_PINYIN_RECORDINGS` / `recordingTextFor()`（只喂 edge-tts 录音计划，**绝不进** `AUDIO_CHAR_OVERRIDES`，浏览器兜底保持调型提示音不变，守 §7.H 不读拼音串的约束），生成 `s_e_3.mp3` 入 manifest（1972 → 1973）。TDD 先红后绿；F0 复核 s_e_3 为低平三声（mean 22.65 < s_e_4 的 28.51，span −0.09 vs −5.39，三声最低判据 PASS）。
+
+**2026-11-10 server HTTP 冒烟通过（§7.S）**：在生产构建（`PORT=4344 npm start`，本机未配置 `MODELSCOPE_API_KEY` / `GITHUB_TOKEN`）上用 curl 实测 `/api/health` 200；`/api/npc` 合法 medial payload 在未配置时如实返回 503（旧待办写的「medial 入参 200」是配置 Key 后的期望），非法字段 400，限流第 31 次 429；`/api/report` 合法 payload 503、各类非法字段 400、限流第 6 次 429；`/api/*` 未知路径 404 JSON；静态缓存头（hash 资源 1h、index/sw/manifest no-cache、nosniff、Referrer-Policy）与 SPA 回退符合预期，且无 `X-Frame-Options`（魔搭可嵌入）。仅只读验证，未改仓库代码或构建产物（浏览器探针写入的存档已按备份还原）。
 
 **最新一笔（2026-11-10）：「生成游戏词」加音频文件存在性守卫（详见 §7.R）**：新增纯叶子模块 `src/game/word-candidates.ts`（`wordAudioFile` / `wordPinyin` / `hasAudio` / `selectPlayableWords`）——生成游戏词时先确认候选词「拼音对应的词级录音 `word_<id>.mp3` 存在」，缺失就**跳过该候选、选下一个**（不进语音合成兜底，听感与录音不等价，见 §10.5）；配 `scripts/select-playable-words.ts`（`npm run words:select`，读 `public/audio/manifest.json`）作可用入口。TDD 先红（模块不存在）后绿；对照真实清单实测 770 词全可选（0 跳过），并演示跳过路径（造一个无录音的候选词 → 被跳、下一词递补）。
 
@@ -936,6 +940,45 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 ---
 
+### 7.S server HTTP 冒烟：health / NPC / report / 限流 / 静态缓存（2026-11-10，只读验证）
+
+- **环境**：当前生产构建（`dist` 的 `index-BWMGNZu1.js`，304,932 B，2026-11-10 18:15）+ `PORT=4344 npm start`；本机没有 `MODELSCOPE_API_KEY` / `GITHUB_TOKEN`。全部用 curl 实测，**未改任何代码、测试或构建产物**。
+- **健康检查**：`GET /api/health` → `200 {"ok":true,"npc":"fallback","report":"fallback"}`（未配置 Key 时如实标 fallback）。
+- **NPC `POST /api/npc`**：
+  - 合法 payload（`errorType:"medial"`、`hintLevel:1`、`tone:3`）→ `503 {"error":"npc_not_configured"}`。**注意**：§0 旧待办写的「medial 入参 200」是配置 Key 后的期望；未配置时正确行为就是 503（前端走本地提示，不假装成功）。
+  - `errorType:"bogus"` / `hintLevel:9` / `questionId:""` → 均 `400 {"error":"invalid_context"}`。
+  - 限流 30 次/分：干净窗口下第 1–30 次 503，第 31 次 `429 {"error":"rate_limited"}`。
+- **报错 `POST /api/report`**：
+  - 合法 payload → `503 {"error":"report_not_configured"}`（无 token，不伪造 issue）。
+  - `reason:"spam"` / `mode:9` / `questionId:""` / `tone:9` / `rate:3` / `label:"   "` / `audioSource:"bogus"` → 均 `400 {"error":"invalid_report"}`。
+  - 限流 5 次/分：窗口内第 6 次 `429 {"error":"rate_limited"}`。
+- **静态与回退**：
+  - `/assets/index-BWMGNZu1.js` → 200，`Cache-Control: public, max-age=3600`；`/` → 200，`Cache-Control: public, max-age=0`；
+  - `/sw.js` 与 `/audio/manifest.json` → `Cache-Control: no-cache`；
+  - 全站 `X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`；**没有** `X-Powered-By` 与 `X-Frame-Options`（符合魔搭 iframe 嵌入约束）；
+  - `GET /detective/any` → 200 且返回 `index.html`（SPA 回退）；`GET /api/nope` → `404 {"error":"not_found"}`。
+- **发现的小粗糙点（未改，记入 §10 第 64 条）**：向 `/api/npc` 或 `/api/report` 发送**非法 JSON** 时，返回的是 Express 默认 HTML 错误页（本机因 `NODE_ENV` 未设而带堆栈；Docker 设了 `NODE_ENV=production` 不显示堆栈，但仍是 HTML），不是 `{"error":...}` JSON。前端只会发合法 JSON，当前不影响功能。
+- **未验证**：真实 `MODELSCOPE_API_KEY` 下的 NPC 200、真实 `GITHUB_TOKEN` 下的 issue 201（§9 P0/P1 用户侧项）、公网 HTTPS、真机与截图级视觉。
+
+---
+
+### 7.T 补 sě（s_e_3）录音缺失 —— 拼音串直录（2026-11-10，数据修复 + TDD）
+
+- **现象**：`s_e_3.mp3` 在磁盘 / 清单 / 录音计划三处都没有，`characterFor('se',3)` 也是 `undefined`（se 的 TTS 兜底只有 4 声"色"，`single-char-fallbacks.ts` 的 se 一行一声/二声/三声位都是 `'.'`），所以 `playSyllable` 只能走到 Web Audio 调型提示音，孩子听到的是"叮——"不是汉语拼音 sě。
+- **与 §7.O / §7.P 同型但更罕见**：lǎi 有扩展 A 区 䂾、nōu 有扩展 H 区 𱞆 可喂 edge-tts；**sě 在任何字典区都没有汉字**——pypinyin（TONE3，扫基础 CJK + 扩展 A + 兼容区）与 pinyin-pro 双源独立反查都是 0 字，汉语拼音网也注明"新华字典暂未收录 sě 的字"。所以 §7.O 的"选一个单音字"路径不可用。
+- **解法（edge-tts 直接合带调拼音串，走 §7.B1 / §10.49 认可的"给磁盘补一条 mp3"路径）**：
+  - 数据层 [src/data/audio-plan.ts](src/data/audio-plan.ts)（73 行）：新增 `AUDIO_PINYIN_RECORDINGS = new Set(['se:3'])` + `recordingTextFor(base, tone)`（拼音源用 `markTone` 生成带调拼音串作 edge-tts 源文本，其余回落 `audioTextFor` 的汉字）；`hasRecordingText` 改用 `recordingTextFor`。**关键约束**：拼音串**绝不进 `AUDIO_CHAR_OVERRIDES`**（那是浏览器 speechSynthesis 兜底用的，会把 "sě" 读成英文字母——§7.H 修过的事故），浏览器侧 se:3 仍走调型提示音，不变。
+  - 计划生成 [scripts/export-audio-plan.ts](scripts/export-audio-plan.ts)：门槛 `hasRecordingText`、源文本 `recordingTextFor`，`s_e_3.mp3` 条目 `text="sě"` 进计划（1971 → 1972 条）。
+  - 清单守卫 [server/audio-manifest.test.js](server/audio-manifest.test.js)（46 行）："有录音源该有 mp3"的判定从 `audioTextFor` 换成 `recordingTextFor`，s_e_3 从此受清单一致性保护（同 nōu 的处理）。
+  - 音频层：`npm run audio:plan && npm run audio:gen --only s_e_3.mp3`（默认音色 `zh-CN-XiaoxiaoNeural`），`public/audio/s_e_3.mp3` 6768 字节（≥500 通过），`manifest.json` 1972 → **1973** 条、与磁盘一致。
+- **TDD（先红后绿）**：`src/data/audio-plan.test.ts`（76 行）先加 2 例并跑红（`AUDIO_PINYIN_RECORDINGS` / `recordingTextFor` 不存在，2 failed / 5 passed），实现后 7/7 全绿。断言：`se:3` 在拼音录音集、`recordingTextFor('se',3) === 'sě'`、`audioTextFor('se',3)` 仍为 undefined（浏览器兜底不变）、非拼音源回落汉字（`zang:4 → 葬`）、两者都无的条目 undefined（`dei:3`）。
+- **F0 轮廓核验（项目自己的自相关方法，`check_tone_contours.py`）**：`s_e_3`（新）span −0.09、mean 22.65，序列 23.0→22.6（谷底）→22.8 低平/浅 V，**三声最低判据 PASS**（mean 22.65 < s_e_4 的 28.51）；对照 `s_e_4`（sè）span −5.39 一路降、四声判据 PASS。两者轮廓可分。
+- **基线**：`vitest run` **54 文件 / 552 用例全绿**（比 §7.R 的 550 多 2 例，来自 `audio-plan.test.ts` 新增的两条）；`tsc --noEmit` 0 错；`npm run build` 通过（89 模块）。
+- **未验证**：edge-tts 合 "sě" 的**真人听感**（本机只核了 F0 轮廓，未试听）；5–8 岁孩子能否从这条录音认得三声仍属 §7.K 遗留的"真机试玩"未验证项。若魔搭/Windows 上音色有偏差，按 §2.6 复听工具单独处理。
+- **分层自检**：改动集中在 `src/data/`（`audio-plan.ts` + 测试）+ `scripts/export-audio-plan.ts` + `server/audio-manifest.test.js` + 数据文件 `public/audio/s_e_3.mp3` 与 `manifest.json`。新增依赖方向只有 `data/audio-plan.ts → game/tone.ts`（叶子），无跨层调用、无循环依赖。`audio-plan.ts` 73 行、`audio-plan.test.ts` 76 行、`audio-manifest.test.js` 46 行，均远低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
+
+---
+
 ## 8. 需求文档 vs 当前实现（重要）
 
 需求文档里的验收标准**并非全部完成**。下一次接手不要默认"文档写了就等于做了"。
@@ -1089,6 +1132,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 62. **全量 `vitest run` 有 6 个"streak/gear"失败是既有 WIP，别误判成回归**：`src/game/gear.ts` / `streak.ts` / `daily.ts` / `progress.ts`（含 `equipped` / `perfectRounds` / `dailyStreak` 字段）是**尚未提交**的进行中功能，其旧测试夹具（`adaptive.test.ts` / `upgrade.test.ts` / 各 Round 测试 / `Adventure` / `Home` / `Parent`）没同步新增字段，导致 `tsc --noEmit` 报 8 处 `TS2739`、`progress.test.ts` 约 14 个与 `Home` / `Result` 的 streak/gear 约 6 个用例红。这些失败**隔离运行同样红、且都不引用音频改动**（2026-11-09 修 `sě`/`zà` 时确认）。本仓库 git 已 `init` 且有大量未提交改动（`git status --short` 全目录 `M`/`??`），接手前先跑一次全量测试把这 6–14 个既有红灯记为基线，只对新功能负责；修 WIP 属另一任务，不要混进音频/标调修复里。
 
 63. **声音报错只走 `src/game/issue.ts`，不要在各页面直接 `fetch('/api/report')`**：载荷必须经白名单裁剪，服务端 `server/report.js` 会再裁一次。三条硬约束：① 只上送题目与音频信息，不接收自由文本/姓名/声音/账号（不要给按钮加输入框）；② `GITHUB_TOKEN` 只在服务端，未配置时如实返回 503、按钮显示「报错失败」，**不要伪造成功**；③ `/api/report` 限流 5 次/分钟，`GITHUB_ISSUE_LABELS` 未在仓库存在的标签会让 GitHub 返回 422 → 502。另外 `lastPlaybackInfo()` 记录的是最近一次播放来源，答题后重听会覆盖它（重听也是真实播放，这正是想报的内容）。
+64. **`/api` 收到非法 JSON 时返回 HTML 400，而不是 JSON**：`express.json()` 解析失败会抛 `SyntaxError`，当前没有 API 级错误中间件，落到 Express 默认错误页。本机 `npm start`（未设 `NODE_ENV`）会带堆栈；Dockerfile 设了 `NODE_ENV=production`，部署时只显示 HTML 的 `Bad Request` 一类页面，不泄堆栈。前端 `src/game/npc.ts` / `issue.ts` 只发合法 JSON，当前链路不可达；若要对外暴露 API 或加代理，按 TDD 在 `server/app.test.js` 补「`/api/*` 非法 JSON → 400 `{error:'invalid_json'}`」再改 `server/app.js` 的错误中间件。
 
 ---
 

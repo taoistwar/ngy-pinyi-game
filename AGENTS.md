@@ -236,8 +236,8 @@ server/index.js
   - `src/game/offline.ts`：仅生产构建注册、浏览器不支持时跳过、注册失败静默降级
   - `public/sw.js`：预缓存应用外壳与同源静态资源、清理旧缓存、导航网络优先回退缓存、静态资源缓存优先、`/api` 永不缓存（测试在 `src/game/offline-sw.test.ts`）
   - `src/game/audio.ts`：NPC 台词朗读、空行不发声、与题目音频互斥、无录音时用单音字兜底
-  - `src/data/audio-plan.ts`：录音选字首读音、覆盖与跳过清单
-  - `server/audio-manifest.test.js`：校验 `public/audio/manifest.json` 与磁盘上的 mp3 一致
+  - `src/data/audio-plan.ts`：录音选字首读音、覆盖与跳过清单、无字声调组合的拼音串录音源（`AUDIO_PINYIN_RECORDINGS` / `recordingTextFor`，`se:3 → sě` 只喂 edge-tts、不进浏览器兜底）
+  - `server/audio-manifest.test.js`：校验 `public/audio/manifest.json` 与磁盘上的 mp3 一致（用 `recordingTextFor` 判定"有录音源该有 mp3"，含拼音源音节）
   - `src/screens/play/NpcBubble.tsx`：延迟朗读、提示替换合并、兜底不朗读
   - `src/screens/play/*.tsx`：三关关键交互（首答结算、三次错误揭示、整体认读、错块标记、10 秒超时、重听限制、轻松档曲线、连击累计与打断）、案件局线索点数量与点亮数一致、非案件局不渲染线索轨道、答对后仍可重听、报错按钮提交与失败重试、`attemptsUsed`/`npcUsed`（仅主动点提示按钮）/`timedOut`/`chosenMedial`/`chosenWhole` 新字段写回
   - `src/screens/Play.tsx`：补弱项 10 题轮由外层进度驱动页头计数（`第 N / 10 题`，不再每题 `1 / 1`）、末题才显示「查看侦查结果」、结算合并 10 题结果交回一次 `onFinish`、退出确认点「取消」留在本局
@@ -271,7 +271,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 54 个测试文件、550 个测试全部通过（2026-11-10「生成游戏词」可播放词挑选守卫 `src/game/word-candidates.ts` 批次后实测，新增 1 文件 / 10 用例）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 54 个测试文件、552 个测试全部通过（2026-11-10「生成游戏词」可播放词挑选守卫 `src/game/word-candidates.ts` 批次后实测，新增 1 文件 / 10 用例；sě 录音批次再 +2 例到 552）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 
