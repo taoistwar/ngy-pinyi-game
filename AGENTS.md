@@ -122,6 +122,7 @@ server/index.js
 
 - `src/game/tone.ts` 必须保持为**无依赖的纯工具叶子模块**；它不能被 `data/game/screens` 反向 import。
 - `src/game/gear.ts` / `streak.ts` / `case-stories.ts` / `trace.ts` 同样是叶子纯模块：不 import `progress`、`screens`、`components`。允许的方向只有 `progress.ts → gear.ts / streak.ts`、`screens → case-stories.ts / gear.ts / streak.ts`；`Mascot` 只接收 look 字符串，不 import `gear.ts`。
+- `src/game/word-candidates.ts` 也是叶子纯模块（「生成游戏词」可播放词挑选层）：只 import 同层 `tone.ts`（`markTone`/`Tone`），不 import `progress`、`screens`、`components`、`data`。它只按传入的「音频文件集合」判断候选词的词级录音 `word_<id>.mp3` 是否存在，缺失就跳过选下一个；音频集合由调用方（如 `scripts/select-playable-words.ts` 读 `public/audio/manifest.json`）注入，模块本身不碰磁盘/网络。
 - `src/data/*` 可以依赖 `src/game/tone.ts` 和 `src/data/` 内部更低层的数据模块（必须单向、不得成环），不得依赖 `adaptive`、`progress`、`audio`、`npc`、`screens`。
 - `src/game/*` 不得 import `screens/*` 或 `components/*`。
 - `src/components/*` 不得 import `screens/*`。
@@ -169,8 +170,9 @@ server/index.js
 | [src/screens/play/ToneTrace.tsx](src/screens/play/ToneTrace.tsx) | 166 | 调型画板组件：采点、渲染、判定态（2026-11-09 新增） |
 | [src/game/mastery-round.ts](src/game/mastery-round.ts) | 157 | 补弱项选题 `buildMasteryRound`（严重度 × 近期度加权） |
 | [src/game/mole.ts](src/game/mole.ts) | 130 | 打地鼠真实逻辑层：`molePace` / `moleTurn`（吃 adaptive 题目）/ `moleScore` / `moleVerdict` / `moleRecord`；**假数据层已于 2026-11-10 删除** |
+| [src/game/word-candidates.ts](src/game/word-candidates.ts) | 57 | 「生成游戏词」可播放词挑选守卫（纯叶子）：`wordAudioFile` / `wordPinyin` / `hasAudio` / `selectPlayableWords`（缺词级录音 `word_<id>.mp3` 就跳过选下一个）；配套入口 `scripts/select-playable-words.ts`（`npm run words:select`，读 `public/audio/manifest.json`） |
 
-> 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439；补弱项页头修复让 `SpellRound.tsx` 344 → 345、`WordRound.tsx` 297 → 298、`ToneRound.tsx` 253 → 254、`Play.tsx` 126 → 121（删掉重复进度行、退出确认改为接返回值）。
+> 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439；补弱项页头修复让 `SpellRound.tsx` 344 → 345、`WordRound.tsx` 297 → 298、`ToneRound.tsx` 253 → 254、`Play.tsx` 126 → 121（删掉重复进度行、退出确认改为接返回值）。「生成游戏词」可播放词挑选守卫新增纯叶子 `src/game/word-candidates.ts`（57 行）与 `scripts/select-playable-words.ts`（53 行），全部仍低于 600 预警线。
 
 拆分沿用以下边界：
 
@@ -252,6 +254,7 @@ server/index.js
   - `src/game/mastery-round.ts`：`buildMasteryRound` 严重度 × 近期度加权选题、池不足时的回退、混合 kind 输出
   - `src/game/mastery-distribution.ts`：`speedDistribution` 4+1 档计数、最近 500 条窗口、空数组
   - `src/game/question-options.ts`：选项构造共享叶子（adaptive 与 mastery-round 共用，易混声母不双份漂移）
+  - `src/game/word-candidates.ts`：「生成游戏词」可播放词挑选守卫——`wordAudioFile`（词级录音名）、`wordPinyin`（`markTone` 渲染）、`hasAudio`/`contains`（Set 与数组都认）、`selectPlayableWords`（按序挑、缺录音跳过选下一个、`count` 封顶、`count≤0` 返回空、顺序确定无随机）；全 770 词真实词库喂入仍全部可选
 - 尚未覆盖：真实语音/真机、部署后环境与纯视觉断点；这些无法在本机自动化，验收时必须在交付说明中写明。
 - 涉及随机出题时，mock `Math.random`，让测试可重复；不要断言“随机结果大概是”。
 - 不要 mock 被测对象本身；只 mock 外部边界（网络、时间、随机、存储）。
@@ -268,7 +271,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 53 个测试文件、538 个测试全部通过（2026-11-10 14:03 实测）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 54 个测试文件、550 个测试全部通过（2026-11-10「生成游戏词」可播放词挑选守卫 `src/game/word-candidates.ts` 批次后实测，新增 1 文件 / 10 用例）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 
@@ -308,7 +311,7 @@ UI 验收至少检查：
 
 ## 6. 项目硬约束（不得破坏）
 
-- **全量内容**：23 声母、24 韵母、402 个有效基本音节 × 四声 = 1608 个带调音节；整体认读、零声母、三拼都要覆盖；不得只练 `ma`，不得出现非法组合。
+- **全量内容**：23 声母、24 韵母、402 个有效基本音节；带调音节共 1606 个——除 2 个现代标准汉语里不存在的声调组合（`ruō` r_uo_1、`diú` d_iu_2，2026-11-10 已剔除）外，每个基本音节各覆盖 1–4 声；整体认读、零声母、三拼都要覆盖；不得只练 `ma`，不得出现非法组合。
 - **Key 只在服务端**：`MODELSCOPE_API_KEY` 不得出现在前端、`VITE_*`、构建产物或提交记录中。
 - **儿童隐私**：只把结构化的错误类型/提示层级/声调发给模型；不上传姓名、声音、账号；不做自由聊天。
 - **NPC 边界**：`hintLevel < 3` 不得直接说出答案；模型输出必须校验；失败回退本地模板，不能白屏。

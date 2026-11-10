@@ -9,9 +9,13 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-10 §7.P 后实测）：`vitest run` 53 文件 / 539 用例全绿，`tsc --noEmit` 0 错，`npm run build` 通过。**
+**当前全量基线（2026-11-10 §7.R 后实测）：`vitest run` 54 文件 / 550 用例全绿（新增「生成游戏词」可播放词挑选守卫 `src/game/word-candidates.ts` + 测试，1 文件 / 10 用例），`tsc --noEmit` 0 错，`vite build` 通过（89 模块）。**
 
-**最新一笔（2026-11-10）：补齐 `nōu`（`n_ou_1`）缺失的录音，并引入「真人录音保护」管线**（详见 **§7.P**）：`nōu` 在基础 CJK 区无汉字可读、唯一候选 `𱞆`（扩展 H 区 U+31786）被 edge-tts 全部 8 个中文音色拒绝、合不出 mp3，且 nōu 一声只有 `𱞆` 一个字、无替代常用字。用户 17:12 提供真人 `nōu` wav，转成 `n_ou_1.mp3` 入库；新增 `NO_EDGE_TTS` 集合 + `hasRecordingText()` 把这条人声录音排进 edge-tts 计划之外（防将来 `--force` 全量重录时 edge-tts 失败删掉磁盘人声文件），`audio-plan.json` 1971 条（不含 n_ou_1）、`manifest.json` 1972 条（含）；`𱞆` 同时登记给浏览器 speechSynthesis 兜底。F0 核验 n_ou_1 为一声（span +0.08，几乎平），与 n_ou_4 四声（−2.33）可分。
+**最新一笔（2026-11-10）：「生成游戏词」加音频文件存在性守卫（详见 §7.R）**：新增纯叶子模块 `src/game/word-candidates.ts`（`wordAudioFile` / `wordPinyin` / `hasAudio` / `selectPlayableWords`）——生成游戏词时先确认候选词「拼音对应的词级录音 `word_<id>.mp3` 存在」，缺失就**跳过该候选、选下一个**（不进语音合成兜底，听感与录音不等价，见 §10.5）；配 `scripts/select-playable-words.ts`（`npm run words:select`，读 `public/audio/manifest.json`）作可用入口。TDD 先红（模块不存在）后绿；对照真实清单实测 770 词全可选（0 跳过），并演示跳过路径（造一个无录音的候选词 → 被跳、下一词递补）。
+
+**最新一笔（2026-11-10）：删除不存在的声调组合 `ruō` / `diú`**（详见 **§7.Q**）：这两个是"声母+韵母+声调"在现代标准汉语里并不存在的组合（`若/弱` 读 `ruò`、`丢` 读 `diū`，没有 `ruō`/`diú`），此前混在 402×4=1608 全量覆盖里。`syllables.ts` 新增 `EXCLUDED_TONE_SYLLABLE_IDS` 精确剔除 `r_uo_1`/`d_iu_2`，带调音节 1608 → **1606**（`BASES` 仍 402、`ruo` 剩 2/3/4 声、`diu` 剩 1/3/4 声），`COVERAGE` 与首页/家长页覆盖数字随之自动变 1606。音频/词库/兜底影响面逐项核对：这两个 id 本就没有 mp3、无词用、兜底位本就是 `'.'`，**无需删文件、无需重生成录音**（`audio:plan` 仍 1971 条）；拼写题固定四声面板与 mastery 旧错项键的降级行为均已确认无回归。TDD：`syllables.test.ts` 的 1606/excludes 两条先红后绿。
+
+**同日稍早：补齐 `nōu`（`n_ou_1`）缺失的录音，并引入「真人录音保护」管线**（§7.P）：`nōu` 在基础 CJK 区无汉字可读、唯一候选 `𱞆`（扩展 H 区 U+31786）被 edge-tts 全部 8 个中文音色拒绝、合不出 mp3，且 nōu 一声只有 `𱞆` 一个字、无替代常用字。用户 17:12 提供真人 `nōu` wav，转成 `n_ou_1.mp3` 入库；新增 `NO_EDGE_TTS` 集合 + `hasRecordingText()` 把这条人声录音排进 edge-tts 计划之外（防将来 `--force` 全量重录时 edge-tts 失败删掉磁盘人声文件），`audio-plan.json` 1971 条（不含 n_ou_1）、`manifest.json` 1972 条（含）；`𱞆` 同时登记给浏览器 speechSynthesis 兜底。F0 核验 n_ou_1 为一声（span +0.08，几乎平），与 n_ou_4 四声（−2.33）可分。
 
 **同日较早：补齐 `lǎi`（`l_ai_3`）缺失的录音**（§7.O）：根因是 lǎi 在基础 CJK 区没有任何汉字可读、唯一候选「襰」会被 edge-tts 合出和 lài 一样的四声降轮廓而弃用；改用 CJK 扩展 A 区的正规 lǎi 单音字「䂾」（康熙字典"里亥切，来上声"），在 `audio-plan.ts` 的 `AUDIO_CHAR_OVERRIDES` 登记 `lai:3 → 䂾`，生成 `l_ai_3.mp3`，F0 核验为低平三声轮廓（span +0.23），与二声升（+3.23）/四声降（−4.09）可区分。TDD：`audio-plan.test.ts` 新增 `MANUALLY_VERIFIED_OVERRIDES` 白名单（pinyin-pro 未收录的扩展区字按外部字典手工登记参考读音），先红后绿。
 
@@ -123,7 +127,7 @@ Vitest 已接入，当前基线 **53 个测试文件、538 个测试**（2026-11
 ## 1. 不可破坏的约束
 
 1. **内容必须全量覆盖**
-   - 23 声母、24 韵母、402 个有效基本音节 × 四声 = 1608 个带调音节。
+   - 23 声母、24 韵母、402 个有效基本音节；带调音节共 1606 个（每个基本音节各覆盖 1–4 声，剔除 2 个现代汉语不存在的声调组合 `ruō` r_uo_1、`diú` d_iu_2）。
    - 16 个整体认读音节、零声母、三拼音节都要能出题。
    - 不得只练 `ma`，不得出现非法组合（如 `b + ü`）。
    - 用户曾明确纠正过"只覆盖一个音节"的做法，这是硬要求。
@@ -354,9 +358,9 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 ### 4.1 音节
 
 - `VALID_SYLLABLES`（[syllables.ts:44](src/data/syllables.ts#L44)）按声母列出全部有效基本音节，共 **402** 个。
-- 每个基本音节固定生成 4 个声调，共 **1608** 个带调音节（[syllables.ts:140](src/data/syllables.ts#L140)）。
-- `COVERAGE`（[syllables.ts:172](src/data/syllables.ts#L172)）自动计算 23 / 24 / 402 / 1608，首页直接使用，不要在 UI 里另写死数字。
-- 注意：1608 表示"音调组合齐全"，不代表每个组合都有常用汉字；TTS 找不到汉字时会直接读带调拼音。
+- 每个基本音节固定生成 4 个声调，但剔除 2 个现代标准汉语里不存在的声调组合（`ruō` r_uo_1、`diú` d_iu_2，见 `EXCLUDED_TONE_SYLLABLE_IDS`），共 **1606** 个带调音节（[syllables.ts:140](src/data/syllables.ts#L140)）。
+- `COVERAGE`（[syllables.ts:172](src/data/syllables.ts#L172)）自动计算 23 / 24 / 402 / 1606，首页直接使用，不要在 UI 里另写死数字。
+- 注意：1606 = 402 × 4 = 1608 减去 2 个不存在的 `ruō`/`diú`，表示"合法音调组合齐全"，不代表每个组合都有常用汉字；TTS 找不到汉字时会直接读带调拼音。
 
 ### 4.2 标调
 
@@ -388,7 +392,7 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 - 当前清单列出 **1970** 条录音：770 个词全覆盖 + 1200 个可读单音节；由 [scripts/generate_audio.py](scripts/generate_audio.py) 用 edge-tts `zh-CN-XiaoxiaoNeural` 生成，总大小约 24 MB，每条 11232 字节 / 1.87 秒。
 - 选字规则在 [audio-plan.ts](src/data/audio-plan.ts)：多音字改用首读音正确的单音字（30 条覆盖，如 `zang4 → 葬`、`zuan1 → 躜`、`zhang3 → 掌`、`gan1 → 柑`）；`AUDIO_SKIP` 里的 4 个声调（`dei:3`、`jue:3`、`li:1`、`ning:3`）找不到可用单音字，不生成录音，仍走语音合成，正式版需人工补录。`audio-plan.test.ts` 用 `pinyin-pro` 逐条校验选字首读音与目标音节一致，当前 1200 条选字全部是单音字（多音字 0 条）。
 - 语音合成兜底用字与录音用字同源：`playSyllable` 先取 `audioTextFor`，取不到才退回 `characterFor`；**只有拿到真实汉字时才交给 `speechSynthesis`**，没有汉字时不再读带调拼音串（浏览器会把 `"sě"`/`"zà"` 念成英文字母，2026-11-09 修复），而是回退到 Web Audio 调型提示音。
-- 单音节汉字兜底是 1200 / 1608 有录音；其余 408 个带调组合没有录音（404 个大多是不存在的声调组合，如 `bán`、`fǒ`，加 4 个 `AUDIO_SKIP`）。**有汉字**的退回读该汉字；**没有汉字**的（多为不存在的声调组合，如 `sě`/`zà`）退回播放调型提示音，不读拼音串。
+- 单音节汉字兜底是 1200 / 1606 有录音（原始 402×4=1608 减去 2 个不存在的 `ruō`/`diú`）；其余带调组合没有录音，多为不存在的声调组合（如 `bán`、`fǒ`，含 4 个 `AUDIO_SKIP`）。**有汉字**的退回读该汉字；**没有汉字**的（多为不存在的声调组合，如 `sě`/`zà`）退回播放调型提示音，不读拼音串。
 - 兜底表在 [single-char-fallbacks.ts](src/data/single-char-fallbacks.ts)，按基本音节记录 1–4 声的汉字；优先常用字与单音字，缺少时使用 GB2312 次常用字。`ti4` 按用户要求指定为"替"。
 - 播放不等待 `ended`，不阻塞答题；单听语速偏慢时靠 `playbackRate` 加速。
 - `lastPlaybackInfo()`（`src/game/audio.ts`）记录最近一次播放的来源（`file` 录音 / `speech` 语音合成 / `tone` 调型提示音）与文件、语速；答题页「报错」用它告诉开发者孩子实际听到的是哪一路。不要绕过它自己猜音频来源。
@@ -887,6 +891,48 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **基线**：`vitest run` **53 文件 / 539 用例全绿**（与 §7.O 持平，本轮净增 0 例——`audio-plan.test.ts` 的 nōu 断言并入既有用例、manifest 守卫是改写非新增）；`tsc --noEmit` 0 错；`npm run build` 通过。
 - **未验证**：真人 nōu 录音的实际**听感**（音高、清晰度、与录音库其它条目的响度一致性）未做真人试听，只核了 F0 轮廓；5–8 岁孩子能否从这条录音把 nōu 认成一（一声），仍属 §7.K 遗留的"真机试玩"未验证项。
 - **分层自检**：改动集中在 `src/data/audio-plan.ts`（+测试）、`scripts/export-audio-plan.ts`（计划生成器，仍只 import `data/audio-plan`，不越层）、数据文件 `public/audio/n_ou_1.mp3` 与 `manifest.json`；`NO_EDGE_TTS` / `hasRecordingText` 都是 `audio-plan.ts` 的叶子导出，无新增循环依赖。
+
+---
+
+### 7.Q 删除不存在的声调组合 `ruō` / `diú`（2026-11-10，数据修正 + TDD）
+
+- **触发**：用户确认"ruō、diú 没有这两个音，删除"。这两个是"声母 + 韵母 + 声调"在**现代标准汉语里并不存在**的组合：`若/弱` 都读 `ruò`，普通话没有 `ruō`；`丢` 读 `diū`，普通话没有 `diú`。它们此前混在 402×4=1608 的"全量覆盖"里，出题 / 自适应 / 打地鼠干扰牌 / 补弱项都可能抽到不存在的音节，必须删。
+- **改了什么（数据层一处 + 测试三处 + 文档同步）**：
+  - [src/data/syllables.ts](src/data/syllables.ts)：新增 `EXCLUDED_TONE_SYLLABLE_IDS = new Set(['r_uo_1','d_iu_2'])`，在 `SYLLABLES` 末尾 `.filter(...)` 精确剔除这两个**音节 id**（只删指定声调，同 base 的合法声调保留：`ruo` 剩 2/3/4 声、`diu` 剩 1/3/4 声）。`BASES` 仍是 402，`SYLLABLES` 由 1608 → **1606**，`COVERAGE.syllables` 随之变 1606（首页/家长页的覆盖数字是动态读 `COVERAGE`，自动更新，无需改 UI）。
+  - [src/data/syllables.test.ts](src/data/syllables.test.ts)：覆盖断言 1608→1606；新增"excludes non-existent tone combinations (ruō, diú)"用例（`r_uo_1`/`d_iu_2` 不存在、邻居 `r_uo_4`/`d_iu_1` 仍在）；"每 base 四声"用例改为按 base 期望声调（`ruo→[2,3,4]`、`diu→[1,3,4]`、其余 `[1,2,3,4]`），不再是"恰好四声"。
+  - [src/App.test.tsx](src/App.test.tsx) / [src/screens/Home.test.tsx](src/screens/Home.test.tsx)：写死的覆盖数字 `'1608'` → `'1606'`。
+  - 文档同步：[AGENTS.md](AGENTS.md) §6 硬约束、[README.md](README.md)、[docs/游戏需求文档.md](docs/游戏需求文档.md)、[docs/部署文档.md](docs/部署文档.md) 的"1608"→"1606"（注明剔除 2 个不存在的 `ruō`/`diú`）；§1 与 §4.1/§4.5 的 1608 数字一并改为 1606。
+- **影响面核查（为什么是"只删 2 条"这么简单）**：
+  - **音频**：`r_uo_1.mp3` / `d_iu_2.mp3` 本就没有（`audio-plan.json` 与 `manifest.json` 里都查不到这两个 id），磁盘上也无对应 mp3，所以**无需删文件、无需重生成录音**；`npm run audio:plan` 仍写出 1971 条不变。
+  - **词库**：`丢` 只用 `diu1`（丢失/丢人），`弱/若` 只用 `ruo4`（弱小/若干），**没有任何词用 `ruo1` 或 `diu2`**，删除不影响词表覆盖与逐音节校验。
+  - **兜底表**：`single-char-fallbacks.ts` 里 `ruo`/`diu` 的 1/2 声位本就是 `'.'`（无字），删除后这两个"不存在的组合"也不再需要兜底字，无回归。
+  - **出题链**：`toneOptionsFor` / `pickTargetTone` / `moleTurn` / 案件池 `caseBases` 全部从 `BY_BASE`/`SYLLABLES` 取值，删除后 `ruo`/`diu` 各剩 3 声，干扰牌与选项自然变 3 张（UI 兼容，`pickOptions` 按池取数）；**目标音节绝不会被抽成被删的 `ruo1`/`diu2`**。
+  - **拼写题**：`spellOptionsFor` 的 `toneOptions: [1,2,3,4]` 是固定选项面板（孩子选错 tone 即判错），不依赖 `SYLLABLES` 里存在 `r_uo_1`；若题目 base 是 `ruo`，选"一声"会被判错——正确，因为 ruo 没有一声。
+  - **旧存档 mastery**：`mastery` 的声调错项 key 是 `${base}_tone_${tone}`，若旧存档里有 `ruo_tone_1`/`diu_tone_2`，删除后 `masteryQuestionFor` 的 `lookupSyllable` 反查不到该音节会返回 null、该条被静默跳过（`buildMasteryRound` 已 `filter(q => q !== null)`），不崩、不报错，只是这条错项不能再出题——可接受的行为（该音节本就不该存在）。
+- **TDD**：`syllables.test.ts` 的 1606 / excludes 两条先跑红（实现前 `SYLLABLES` 仍是 1608、`r_uo_1` 仍存在），加 `.filter(...)` 后转绿。
+- **基线**：`npx vitest run` **53 文件 / 540 用例全绿**（比 §7.P 记的 539 多 1 例，来自 `syllables.test.ts` 新增的"excludes non-existent combinations"用例；净增的 word-candidates.test.ts 属并发 WIP、未纳入本次基线）；**排除无关 WIP 文件 `src/game/word-candidates.test.ts` 后 `tsc --noEmit` 0 错**（该未跟踪 WIP 文件 import 了尚不存在的 `./word-candidates` 模块，会单独让 `npm run build` 失败，属既有 WIP，与本次改动无关）；`vite build` 模块 90 通过。
+- **未验证**：无。纯数据删除，540 用例 + tsc（排除 WIP）+ 构建全绿；音频/词库/兜底影响面已逐项静态核对。
+- **分层自检**：改动集中在 `src/data/syllables.ts`（叶子数据）+ 三处测试 + 文档；无新增 import、无跨层调用、无循环依赖。`BASES` 保持 402（`VALID_SYLLABLES` 未动），只是 `SYLLABLES` 在生成后精确滤掉 2 条。
+
+---
+
+### 7.R 「生成游戏词」加音频文件存在性守卫（2026-11-10，纯叶子模块 + TDD）
+
+- **需求**：生成游戏词时，**先确认该词拼音对应的音频文件存在，不存在就跳过、选一个新（下一个）候选**。确认范围（与用户对齐，按推荐来）：Q1 = 从候选词表挑选可播放词（纯叶子模块，`availableAudioIds` 由调用方注入，测试可复现）；Q2 = **只查词级录音 `word_<id>.mp3`**（词语辨调关卡真正播放的就是它，见 §4.4 与 §5.1；音节级 `<base>.mp3` 不由本守卫管）。
+- **为什么要有守卫**：`src/game/audio.ts` 的 `playWord` 在清单缺 `word_<id>.mp3` 时会回退到 `speechSynthesis` 读整个词（§4.5 兜底阶梯）。语音合成与录音听感不等价（§10.5），尤其词级兜底会把整词念成普通话而非"录音里那个词"，对 5–8 岁孩子不友好。所以生成词时若词级录音缺，就该**跳过这个候选词、换下一个**，而不是硬塞给合成兜底。
+- **改了什么**：
+  - **新纯叶子模块** [src/game/word-candidates.ts](src/game/word-candidates.ts)（57 行，只 import 同层 `game/tone.ts` 的 `markTone`/`Tone`，不 import `progress`/`screens`/`components`/`data`，满足 §1.3 叶子约束）：
+    - `wordAudioFile(candidate)` → `word_<id>.mp3`（与 `words.ts` 的 `audioId` 规则一致）；
+    - `wordPinyin(candidate)` → 用 `markTone` 由 `parts` 渲染带调拼音（与 `words.ts` 的 `pinyin` 生成方式一致，满足 §6「标调唯一入口」）；
+    - `hasAudio(candidate, available)` → 该词级录音是否在传入的音频集合里（`available` 支持 `Set` 与普通数组两种）；
+    - `selectPlayableWords(candidates, available, count)` → **按候选顺序挑可播放词**：逐个检查词级录音是否存在，缺失就跳过、继续下一个，凑满 `count` 为止；无随机、顺序确定，结果可复现（测试不依赖随机）。
+  - **配套入口脚本** [scripts/select-playable-words.ts](scripts/select-playable-words.ts)（53 行）+ `package.json` 的 `words:select`（`vite-node`）：读 `public/audio/manifest.json` 的真实文件清单当 `availableAudioIds`，默认喂全部 770 词库，可选喂一个 `WordCandidate[]` JSON 候选文件与 `--count=N`；打印「选了哪些 / 因缺录音跳过了哪些」。这是"生成游戏词"的可用入口，把守卫真正跑起来。
+  - **测试** [src/game/word-candidates.test.ts](src/game/word-candidates.test.ts)（78 行 / 10 例，与被测模块同目录，走 §4 TDD）：词级录音名、`markTone` 拼音渲染、按序挑 + `count` 封顶、缺录音跳过选下一个、`count≤0` 返回空、无可选返回空、接受数组而非 Set、逐候选可用性、**全 770 真实词库喂入仍全部可选**（把 `WORDS` 直接喂进 `selectPlayableWords`，逐词断言词级录音存在）。
+- **TDD**：先写 `word-candidates.test.ts` 跑出红（`Failed to load url ./word-candidates ... Does the file exist?`，模块不存在），再实现模块转绿（10/10）。
+- **基线**：该文件 10 例全绿；全量 `vitest run` **54 文件 / 550 用例全绿**（含那条偶发超时的 Phaser `Adventure.test.tsx`，本次恰好通过）；`tsc --noEmit` 0 错；`npm run build` 通过（89 模块）。
+- **真实清单实测（`npm run words:select`）**：`candidates 770 | available recordings 1972`（清单里 770 个 `word_*.mp3` + 1202 个单音节）→ `picked 770`、`skipped 0`（当前 770 词全有词级录音，故 0 跳过，符合现状）。**跳过路径用 `.agnes/work/word-candidates-demo.json` 候选文件演示**（含一个磁盘上没有录音的 `brand_new_word`）：`candidates 3 | picked 2 | skipped 1`，跳过的正是 `brand_new_word`（`missing word_brand_new_word.mp3`），`mama`/`hushi` 递补选中——正是"如果不存在就跳过，选一个新的"。
+- **未验证 / 风险**：① 本守卫**只管词级 `word_<id>.mp3`**，不检查每个非轻声音节的 `<base>.mp3`；若将来某词有词级录音但缺个别音节级录音，单音节关/拼写关仍会按 §4.5 走兜底——这是设计边界（Q2 明确只查词级），需要更严时再扩展 `selectPlayableWords` 的可用集合构造；② `words:select` 脚本与 `word-candidates.ts` 都在 `scripts/` 与 `src/game/`，脚本不在 `vitest`/`tsc` 的 include 范围内（同 §10.47 的本地 QA 脚本待遇），行为只靠手动 `npm run words:select` 验证；③ 真机听感仍属 §7.K 遗留未验项。
+- **分层自检**：新增依赖方向只有 `game/word-candidates.ts → game/tone.ts`（叶子），`scripts/select-playable-words.ts → data/words + game/word-candidates`（脚本，不 import screens/components）。无跨层调用、无循环依赖。`word-candidates.ts` 57 行、`word-candidates.test.ts` 78 行、`select-playable-words.ts` 53 行，均远低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
 ---
 
