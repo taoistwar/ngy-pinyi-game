@@ -130,12 +130,16 @@
 /* ---------- 洞口与地鼠 ---------- */
 
 .mole-board {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  --mole-gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--mole-gap);
 }
 
 .mole-hole {
+  /* grid 无法居中不满的末行，5 个洞会左对齐空出右列，故用 flex + 定宽。 */
+  flex: 0 0 calc((100% - 2 * var(--mole-gap)) / 3);
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -331,7 +335,7 @@
 
 @media (max-width: 380px) {
   .mole-board {
-    gap: 8px;
+    --mole-gap: 8px;
   }
 
   .mole-hole {
