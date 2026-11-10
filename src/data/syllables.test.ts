@@ -13,20 +13,35 @@ import {
 } from './syllables'
 
 describe('coverage', () => {
-  it('counts 23 initials, 24 finals, 402 bases and 1608 tone syllables', () => {
+  it('counts 23 initials, 24 finals, 402 bases and 1606 tone syllables', () => {
     expect(INITIALS).toHaveLength(23)
     expect(FINALS).toHaveLength(24)
     expect(WHOLE_SYLLABLES).toHaveLength(16)
     expect(BASES).toHaveLength(402)
-    expect(SYLLABLES).toHaveLength(1608)
-    expect(COVERAGE).toEqual({ initials: 23, finals: 24, bases: 402, syllables: 1608 })
+    expect(SYLLABLES).toHaveLength(1606)
+    expect(COVERAGE).toEqual({ initials: 23, finals: 24, bases: 402, syllables: 1606 })
   })
 
-  it('gives every base exactly four tones in order', () => {
+  it('excludes non-existent tone combinations (ruō, diú)', () => {
+    expect(SYLLABLE_BY_ID.has('r_uo_1')).toBe(false)
+    expect(SYLLABLE_BY_ID.has('d_iu_2')).toBe(false)
+    // their siblings still exist
+    expect(SYLLABLE_BY_ID.has('r_uo_4')).toBe(true)
+    expect(SYLLABLE_BY_ID.has('d_iu_1')).toBe(true)
+  })
+
+  it('gives every base four tones in order (except the 2 deleted non-existent combos)', () => {
+    // ruo / diu lost a tone (ruō=r_uo_1 and diú=d_iu_2 don't exist in standard
+    // Mandarin), so those two bases have 3 tones; every other base has all 4.
+    const expectedTones = (base: string): number[] => {
+      if (base === 'ruo') return [2, 3, 4] // ruō (1st) deleted
+      if (base === 'diu') return [1, 3, 4] // diú (2nd) deleted
+      return [1, 2, 3, 4]
+    }
     expect(BY_BASE.size).toBe(402)
     for (const [base, group] of BY_BASE) {
-      expect(group, base).toHaveLength(4)
-      expect(group.map((item) => item.tone)).toEqual([1, 2, 3, 4])
+      const tones = group.map((item) => item.tone)
+      expect(tones, base).toEqual(expectedTones(base))
       expect(new Set(group.map((item) => item.base))).toEqual(new Set([base]))
     }
   })

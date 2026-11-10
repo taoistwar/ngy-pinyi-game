@@ -137,9 +137,18 @@ function buildSyllable(base: string, tone: 1 | 2 | 3 | 4): Syllable {
   }
 }
 
+// 现代标准汉语里并不存在的「声母 + 韵母 + 声调」组合，不应进入题库
+// （出题、自适应、打地鼠干扰牌、补弱项都会抽到它们）。按音节 id 精确剔除，
+// 只删指定声调，同 base 的合法声调保留：
+// - ruō（r_uo_1）：若/弱都读 ruò，普通话没有 ruō
+// - diú（d_iu_2）：丢读 diū，普通话没有 diú
+// 2026-11-10 用户确认删除这两个（syllables 402 base 不变，带调音节 1608 → 1606）。
+const EXCLUDED_TONE_SYLLABLE_IDS = new Set(['r_uo_1', 'd_iu_2'])
+
 export const SYLLABLES: Syllable[] = Object.values(VALID_SYLLABLES)
   .flat()
   .flatMap((base) => ([1, 2, 3, 4] as const).map((tone) => buildSyllable(base, tone)))
+  .filter((syllable) => !EXCLUDED_TONE_SYLLABLE_IDS.has(syllable.id))
 
 export const SYLLABLE_BY_ID = new Map(SYLLABLES.map((s) => [s.id, s]))
 

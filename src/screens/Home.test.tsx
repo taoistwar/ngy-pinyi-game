@@ -98,7 +98,7 @@ describe('Home', () => {
     const { onCase, onStart } = renderHome()
 
     await tapTab(user, '练习')
-    expect(screen.getByText('1608')).toBeTruthy()
+    expect(screen.getByText('1606')).toBeTruthy()
     expect(screen.getByText('402')).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: '开始今日悬案' }))
