@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { audioTextFor, hasRecordingText } from '../src/data/audio-plan'
+import { hasRecordingText, recordingTextFor } from '../src/data/audio-plan'
 import { SYLLABLES } from '../src/data/syllables'
 import { WORDS } from '../src/data/words'
 
@@ -17,7 +17,8 @@ for (const syllable of SYLLABLES) {
   // nou:1 → 𱞆）不交给 edge-tts——n_ou_1.mp3 用真人录音，需保护它不被全量
   // --force 重录时 edge-tts 覆盖/删除，所以这里跳过；文件与 manifest 仍由磁盘为准。
   if (!hasRecordingText(syllable.base, syllable.tone)) continue
-  const text = audioTextFor(syllable.base, syllable.tone)
+  // 源文本走 recordingTextFor：拼音源（如 se:3 → "sě"）取带调拼音串，汉字源取汉字。
+  const text = recordingTextFor(syllable.base, syllable.tone)
   if (text) items.push({ file: `${syllable.id}.mp3`, text, label: syllable.pinyin, tone: syllable.tone })
 }
 

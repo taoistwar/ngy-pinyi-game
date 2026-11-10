@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { AUDIO_SKIP, audioTextFor } from '../src/data/audio-plan'
+import { AUDIO_SKIP, recordingTextFor } from '../src/data/audio-plan'
 import { SYLLABLES } from '../src/data/syllables'
 import { WORDS } from '../src/data/words'
 
@@ -32,10 +32,10 @@ describe('audio manifest', () => {
     expect(missing).toEqual([])
   })
 
-  it('covers every syllable that has a readable character', () => {
+  it('covers every syllable that has a recording source (character or marked-pinyin string)', () => {
     const files = new Set(listed())
     const missing = SYLLABLES.filter(
-      (syllable) => audioTextFor(syllable.base, syllable.tone) && !files.has(`${syllable.id}.mp3`)
+      (syllable) => recordingTextFor(syllable.base, syllable.tone) && !files.has(`${syllable.id}.mp3`)
     ).map((syllable) => syllable.id)
     expect(missing).toEqual([])
   })

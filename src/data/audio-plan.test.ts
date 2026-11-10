@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pinyin } from 'pinyin-pro'
 import { BY_BASE, SYLLABLES } from './syllables'
-import { AUDIO_CHAR_OVERRIDES, AUDIO_SKIP, audioTextFor } from './audio-plan'
+import { AUDIO_CHAR_OVERRIDES, AUDIO_PINYIN_RECORDINGS, AUDIO_SKIP, audioTextFor, recordingTextFor } from './audio-plan'
 
 function firstReading(char: string): string {
   const r = pinyin(char, { type: 'array', toneType: 'num', multiple: true }) as string[]
@@ -75,5 +75,24 @@ describe('audio plan', () => {
     expect(audioTextFor('dei', 3)).toBeUndefined()
     expect(audioTextFor('lai', 3)).toBe('䂾')
     expect(audioTextFor('nou', 1)).toBe('𱞆')
+  })
+
+  it('feeds edge-tts the marked-pinyin string for tone combinations that have no source character', () => {
+    // sě 在任何字典区都没有汉字（pypinyin/pinyin-pro 全 0），edge-tts 只能直接读带调拼音串。
+    // 该源文本仅供 edge-tts 录音计划使用，绝不进 AUDIO_CHAR_OVERRIDES（浏览器合成会把 "sě" 读成英文字母，见 §7.H）。
+    expect(AUDIO_PINYIN_RECORDINGS.has('se:3')).toBe(true)
+    expect(recordingTextFor('se', 3)).toBe('sě')
+    // 浏览器兜底路径不变：audioTextFor 对 se:3 仍返回 undefined（characterFor 无字 → 走调型提示音）。
+    expect(audioTextFor('se', 3)).toBeUndefined()
+  })
+
+  it('falls back to the character source for tones not in the pinyin-recording set', () => {
+    expect(AUDIO_PINYIN_RECORDINGS.has('zang:4')).toBe(false)
+    // 非拼音源条目回落 audioTextFor（汉字）：
+    expect(recordingTextFor('zang', 4)).toBe('葬')
+    // 两者都没有的条目返回 undefined（不进录音计划）：
+    expect(recordingTextFor('dei', 3)).toBeUndefined()
+    // 汉字源与拼音源都不缺的条目优先拼音源：
+    expect(recordingTextFor('se', 4)).toBe('色') // se:4 走汉字源（AUDIO_PINYIN_RECORDINGS 里没有 se:4）
   })
 })

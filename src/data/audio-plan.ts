@@ -1,4 +1,5 @@
 import type { Tone } from '../game/tone'
+import { markTone } from '../game/tone'
 import { characterFor } from './words'
 
 // 单字多音时语音合成会读成常用读音，改用同音单音字保证声调正确。
@@ -70,10 +71,29 @@ export function audioTextFor(base: string, tone: Tone): string | undefined {
   return AUDIO_CHAR_OVERRIDES[key] ?? characterFor(base, tone)
 }
 
+// 没有任何字典区（含 CJK 扩展区）存在对应汉字的声调组合：edge-tts 无法靠"喂字"
+// 合成，只能直接读**带调拼音串**（如 sě）。这些 key 只作为 edge-tts 的录音源文本，
+// 绝不进 AUDIO_CHAR_OVERRIDES（那是浏览器 speechSynthesis 兜底用的，会把 "sě" 读成
+// 英文字母——§7.H 修过的坑）。浏览器侧这些音节仍走调型提示音（audioTextFor 返回 undefined）。
+// se:3（sě）：pypinyin/pinyin-pro 在基础 CJK + 扩展 A + 兼容区全 0 字；edge-tts
+// zh-CN-XiaoxiaoNeural 直接合 "sě" 的 F0 轮廓经 scripts/check_tone_contours.py 方法
+// 核验为三声低 V 形（span ≈ −0.8），与 s_e_4（sè，降调 span −5.39）可分。
+export const AUDIO_PINYIN_RECORDINGS = new Set(['se:3'])
+
+/** edge-tts 录音源文本：拼音源（AUDIO_PINYIN_RECORDINGS）用 markTone 带调拼音串，
+ *  其余回落汉字（audioTextFor）。供录音计划生成（export-audio-plan.ts）与清单守卫
+ *  （audio-manifest.test.js）共用；浏览器 speechSynthesis 兜底仍只认 audioTextFor。 */
+export function recordingTextFor(base: string, tone: Tone): string | undefined {
+  const key = `${base}:${tone}`
+  if (AUDIO_PINYIN_RECORDINGS.has(key)) return markTone(base, tone)
+  return audioTextFor(base, tone)
+}
+
 /** 该音节会不会产出一条 edge-tts 录音（mp3）。供录音计划生成与清单一致性校验共用。
- *  NO_EDGE_TTS 里的音节不走 edge-tts（由真人录音或浏览器 TTS 提供），其余照旧。 */
+ *  源文本取 recordingTextFor（拼音串或汉字）；NO_EDGE_TTS 里的音节（真人录音）
+ *  不走 edge-tts，返回 false。 */
 export function hasRecordingText(base: string, tone: Tone): boolean {
   const key = `${base}:${tone}`
   if (NO_EDGE_TTS.has(key)) return false
-  return audioTextFor(base, tone) !== undefined
+  return recordingTextFor(base, tone) !== undefined
 }
