@@ -3,6 +3,8 @@ import { BY_BASE } from '../data/syllables'
 import type { ToneQuestion } from './adaptive'
 import { rulesFor } from './difficulty'
 import { computeReport } from './report'
+import { errorKeysForAttempt, registerRoundSettlements } from './mastery'
+import { speedDistribution } from './mastery-distribution'
 import { markTone, TONE_NAMES } from './tone'
 import {
   MOLE_CARD_COUNT,
@@ -153,7 +155,10 @@ describe('moleRecord', () => {
       chosenTone: question.target.tone,
       difficulty: 'hard',
       correctFirstTry: true,
-      hintUsed: false
+      hintUsed: false,
+      attemptsUsed: 1,
+      npcUsed: false,
+      timedOut: false
     })
     expect(result).toEqual({
       id: question.target.id,
@@ -240,5 +245,115 @@ describe('moleRecord', () => {
     expect(report.confusions).toEqual([
       { target: group[2].tone, chosen: group[0].tone, count: 1 }
     ])
+  })
+
+  it('counts each wrong tap as one attempt used, up to the two distractors', () => {
+    const one = moleRecord({
+      target: question.target,
+      chosenTone: group[0].tone,
+      wrongTaps: 1,
+      hit: true,
+      escaped: false,
+      points: 5
+    })
+    const two = moleRecord({
+      target: question.target,
+      chosenTone: group[0].tone,
+      wrongTaps: 2,
+      hit: true,
+      escaped: false,
+      points: 5
+    })
+
+    expect(one.attempt.attemptsUsed).toBe(2)
+    expect(two.attempt.attemptsUsed).toBe(3)
+    expect(one.attempt.correctFirstTry).toBe(false)
+    expect(two.attempt.correctFirstTry).toBe(false)
+    expect(one.attempt.npcUsed).toBe(false)
+    expect(one.attempt.timedOut).toBe(false)
+  })
+
+  it('marks an escape as timed out and never as a hint', () => {
+    const { attempt } = moleRecord({
+      target: question.target,
+      chosenTone: null,
+      hit: false,
+      escaped: true,
+      points: 0
+    })
+
+    expect(attempt.attemptsUsed).toBe(4)
+    expect(attempt.timedOut).toBe(true)
+    expect(attempt.npcUsed).toBe(false)
+  })
+
+  it('registers a wrong tap in the personal error pool and lets a clean hit promote it', () => {
+    const wrongTap = moleRecord({
+      target: question.target,
+      chosenTone: group[0].tone,
+      wrongTaps: 1,
+      hit: true,
+      escaped: false,
+      points: 5
+    }).attempt
+    const key = `ma_tone_${question.target.tone}`
+
+    expect(errorKeysForAttempt(wrongTap)).toEqual([key])
+
+    let mastery = registerRoundSettlements([wrongTap], {}, 1)
+    expect(mastery[key]).toEqual({ state: 'active', firstTrySessions: [], lastErrorSession: 1 })
+
+    const cleanHit = moleRecord({
+      target: question.target,
+      chosenTone: null,
+      hit: true,
+      escaped: false,
+      points: 5
+    }).attempt
+    expect(errorKeysForAttempt(cleanHit)).toEqual([])
+
+    mastery = registerRoundSettlements([cleanHit], mastery, 2)
+    mastery = registerRoundSettlements([cleanHit], mastery, 3)
+    expect(mastery[key].state).toBe('active')
+    mastery = registerRoundSettlements([cleanHit], mastery, 4)
+    expect(mastery[key].state).toBe('learned')
+  })
+
+  it('keeps an escaped mole out of the error pool', () => {
+    const escaped = moleRecord({
+      target: question.target,
+      chosenTone: group[0].tone,
+      wrongTaps: 1,
+      hit: false,
+      escaped: true,
+      points: 0
+    }).attempt
+
+    expect(errorKeysForAttempt(escaped)).toEqual([])
+    expect(registerRoundSettlements([escaped], {}, 1)).toEqual({})
+  })
+
+  it('lands in the speed buckets instead of the pre-upgrade unknown bucket', () => {
+    const outcomes = [
+      moleRecord({ target: question.target, chosenTone: null, hit: true, escaped: false, points: 5 }),
+      moleRecord({
+        target: question.target,
+        chosenTone: group[0].tone,
+        wrongTaps: 1,
+        hit: true,
+        escaped: false,
+        points: 5
+      }),
+      moleRecord({ target: question.target, chosenTone: null, hit: false, escaped: true, points: 0 })
+    ].map((item) => item.attempt)
+
+    expect(speedDistribution(outcomes)).toEqual({
+      first: 1,
+      second: 1,
+      third: 0,
+      revealed: 1,
+      unknown: 0,
+      total: 3
+    })
   })
 })

@@ -249,6 +249,41 @@ describe('App', () => {
     expect(screen.getByText('案件地图')).toBeTruthy()
   })
 
+  it('feeds a minigame wrong tap into the personal error pool and promotes it on a clean replay', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    const group = BY_BASE.get('ma')!
+    const target = group[1].pinyin
+
+    function upCards() {
+      return Array.from(container.querySelectorAll<HTMLButtonElement>('.mole-card.is-up'))
+    }
+
+    await user.click(document.querySelector<HTMLButtonElement>('.mode-card.mode-minigame') as HTMLButtonElement)
+    await user.click(upCards().find((card) => card.textContent !== target) as HTMLButtonElement)
+    await user.click(upCards().find((card) => card.textContent === target) as HTMLButtonElement)
+    await screen.findByText('收工！')
+
+    const saved = JSON.parse(localStorage.getItem('tone-detective-v1') ?? '{}')
+    expect(saved.sessions).toBe(1)
+    expect(saved.attempts[0]).toMatchObject({ attemptsUsed: 2, npcUsed: false, timedOut: false })
+    expect(saved.mastery).toEqual({
+      ma_tone_2: { state: 'active', firstTrySessions: [], lastErrorSession: 1 }
+    })
+
+    await user.click(screen.getByRole('button', { name: '再来一局' }))
+    await user.click(upCards().find((card) => card.textContent === target) as HTMLButtonElement)
+    await screen.findByText('收工！')
+
+    const replayed = JSON.parse(localStorage.getItem('tone-detective-v1') ?? '{}')
+    expect(replayed.sessions).toBe(2)
+    expect(replayed.mastery.ma_tone_2).toEqual({
+      state: 'active',
+      firstTrySessions: [2],
+      lastErrorSession: 1
+    })
+  })
+
   it('records case stars and unlocks the next case', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)

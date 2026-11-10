@@ -52,8 +52,9 @@ export function MoleRush({ config, progress, onExit, onFinish, onReplay }: Props
   const [bestStreak, setBestStreak] = useState(0)
   const [note, setNote] = useState('')
   const [records, setRecords] = useState<RoundRecord[]>([])
-  // 敲错发生在冒头计时器创建之后，用 ref 才能让逃跑时的结算读到第一次敲错的声调。
+  // 敲错发生在冒头计时器创建之后，用 ref 才能让逃跑时的结算读到第一次敲错的声调与敲错次数。
   const firstWrong = useRef<Tone | null>(null)
+  const wrongTaps = useRef(0)
   const finishRef = useRef(onFinish)
   finishRef.current = onFinish
 
@@ -67,6 +68,7 @@ export function MoleRush({ config, progress, onExit, onFinish, onReplay }: Props
     setStates({})
     setNote('')
     firstWrong.current = null
+    wrongTaps.current = 0
     if (index + 1 >= total) {
       setPhase('end')
       return
@@ -84,6 +86,7 @@ export function MoleRush({ config, progress, onExit, onFinish, onReplay }: Props
       moleRecord({
         target: current.target.syllable,
         chosenTone: firstWrong.current,
+        wrongTaps: wrongTaps.current,
         hit: false,
         escaped: true,
         points: 0,
@@ -120,6 +123,7 @@ export function MoleRush({ config, progress, onExit, onFinish, onReplay }: Props
     if (cardTone !== turn.target.tone) {
       setStates((prev) => ({ ...prev, [hole]: 'miss' }))
       if (firstWrong.current === null) firstWrong.current = cardTone
+      wrongTaps.current += 1
       setStreak(0)
       setNote('不是这一声，再听一次。')
       playError()
@@ -138,6 +142,7 @@ export function MoleRush({ config, progress, onExit, onFinish, onReplay }: Props
       moleRecord({
         target: turn.target.syllable,
         chosenTone: firstWrong.current,
+        wrongTaps: wrongTaps.current,
         hit: true,
         escaped: false,
         points: gained,

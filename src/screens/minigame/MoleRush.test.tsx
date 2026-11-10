@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { buildRound, type RoundConfig, type ToneQuestion } from '../../game/adaptive'
 import { emptyProgress, type Progress } from '../../game/progress'
+import { errorKeysForAttempt } from '../../game/mastery'
 import type { RoundSummary } from '../../game/round'
 import {
   MOLE_CARD_COUNT,
@@ -224,6 +225,9 @@ describe('MoleRush', () => {
       expect(attempt.level).toBe(1)
       expect(attempt.correctFirstTry).toBe(true)
       expect(attempt.difficulty).toBe('normal')
+      expect(attempt.attemptsUsed).toBe(1)
+      expect(attempt.npcUsed).toBe(false)
+      expect(attempt.timedOut).toBe(false)
     }
     expect(localStorage.getItem('tone-detective-v1')).toBeNull()
   })
@@ -245,8 +249,30 @@ describe('MoleRush', () => {
     expect(summary.attempts[3].correctFirstTry).toBe(false)
     expect(summary.attempts[3].tone).toBe(turns[3].target.tone)
     expect(summary.attempts[3].chosenTone).not.toBe(turns[3].target.tone)
+    expect(summary.attempts[3].attemptsUsed).toBe(2)
     expect(summary.results[3].correct).toBe(false)
     expect(screen.getByText('金牌侦探')).toBeTruthy()
+  })
+
+  it('counts both distractors as attempts and feeds the personal error pool', () => {
+    const { container, turns, onFinish } = renderRush()
+
+    fireEvent.click(cardFor(container, turns, 0, false))
+    fireEvent.click(cardFor(container, turns, 0, false))
+    expect(cards(container, 'is-miss')).toHaveLength(2)
+    hitTurn(container, turns, 0)
+    for (let index = 1; index < MOLE_TURNS; index += 1) {
+      hitTurn(container, turns, index)
+    }
+
+    const attempt = summaryOf(onFinish).attempts[0]
+    expect(attempt.attemptsUsed).toBe(3)
+    expect(attempt.correctFirstTry).toBe(false)
+    expect(attempt.npcUsed).toBe(false)
+    expect(attempt.timedOut).toBe(false)
+    expect(errorKeysForAttempt(attempt)).toEqual([
+      `${turns[0].target.base}_tone_${turns[0].target.tone}`
+    ])
   })
 
   it('reports a run where every mole escaped', () => {
@@ -264,6 +290,12 @@ describe('MoleRush', () => {
     expect(summary.results).toHaveLength(MOLE_TURNS)
     expect(summary.results.every((result) => result.timedOut && !result.correct)).toBe(true)
     expect(summary.attempts.every((attempt) => !attempt.correctFirstTry)).toBe(true)
+    expect(
+      summary.attempts.every(
+        (attempt) => attempt.attemptsUsed === 4 && attempt.timedOut && !attempt.npcUsed
+      )
+    ).toBe(true)
+    expect(summary.attempts.flatMap((attempt) => errorKeysForAttempt(attempt))).toEqual([])
     expect(summary.attempts.map((attempt) => attempt.chosenTone)).toEqual(
       turns.map((turn) => turn.target.tone)
     )

@@ -89,6 +89,8 @@ export type MoleOutcome = {
   target: Syllable
   /** 第一次敲错的声调；一下都没敲时为 null。 */
   chosenTone: Tone | null
+  /** 敲错的不同牌数（最多 MOLE_CARD_COUNT - 1 张干扰牌）。 */
+  wrongTaps?: number
   hit: boolean
   escaped: boolean
   points: number
@@ -97,7 +99,8 @@ export type MoleOutcome = {
 
 export function moleRecord(outcome: MoleOutcome): { attempt: Attempt; result: QuestionResult } {
   const { target, chosenTone, hit, escaped, points, difficulty } = outcome
-  const firstTry = hit && !escaped && chosenTone === null
+  const wrongTaps = outcome.wrongTaps ?? (chosenTone === null ? 0 : 1)
+  const firstTry = hit && !escaped && wrongTaps === 0
   const attempt: Attempt = {
     ts: Date.now(),
     level: 1,
@@ -109,7 +112,11 @@ export function moleRecord(outcome: MoleOutcome): { attempt: Attempt; result: Qu
     chosenTone: chosenTone ?? target.tone,
     difficulty,
     correctFirstTry: firstTry,
-    hintUsed: !firstTry
+    hintUsed: !firstTry,
+    // mastery 与速度分布都按 attemptsUsed 分桶，缺省会被当成升级前的旧数据跳过。
+    attemptsUsed: (hit ? Math.min(wrongTaps + 1, MOLE_CARD_COUNT) : 4) as Attempt['attemptsUsed'],
+    npcUsed: false,
+    timedOut: escaped
   }
   const result: QuestionResult = {
     id: target.id,
