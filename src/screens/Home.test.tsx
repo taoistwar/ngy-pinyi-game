@@ -412,3 +412,39 @@ describe('Home streak and gear', () => {
     expect(onEquip).toHaveBeenCalledWith('glasses', 'glasses_square')
   })
 })
+
+describe('Home mastery entry', () => {
+  function activeMastery(count: number): import('../game/progress').MasteryState {
+    const bases = ['ba', 'ma', 'pa', 'fa', 'da', 'ta', 'na', 'la', 'ga', 'ka']
+    const state: import('../game/progress').MasteryState = {}
+    for (let i = 0; i < count; i += 1) {
+      state[`${bases[i % bases.length]}_tone_${(i % 4) + 1}`] = {
+        state: 'active',
+        firstTrySessions: [],
+        lastErrorSession: 1
+      }
+    }
+    return state
+  }
+
+  it('hides the entry when the active pool is below 5', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome({ progress: progress({ mastery: activeMastery(3) }) })
+
+    await tapTab(user, '练习')
+    expect(container.textContent).not.toContain('调调的挑战')
+  })
+
+  it('shows the entry at 5+ active and starts a mastery round', async () => {
+    const user = userEvent.setup()
+    const { container, onStart } = renderHome({
+      progress: progress({ mastery: activeMastery(6), sessions: 4, attempts: [attempt()] })
+    })
+
+    await tapTab(user, '练习')
+    const card = screen.getByText('调调的挑战').closest('button') as HTMLButtonElement
+    expect(card).toBeTruthy()
+    await user.click(card)
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ mastery: true, count: 10 }))
+  })
+})

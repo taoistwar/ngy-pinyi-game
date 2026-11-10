@@ -7,6 +7,7 @@ import { DIFFICULTIES, type Difficulty } from '../game/difficulty'
 import { levelFor, nextLevel } from '../game/level'
 import { MOLE_TURNS } from '../game/mole'
 import { BADGES, gearStats, isCaseBadge, isDailyDone, todayKey, type Progress } from '../game/progress'
+import { activeMasteryCount } from '../game/mastery'
 import { looksFor, type GearSlot } from '../game/gear'
 import { computeReport } from '../game/report'
 import { currentStreak, streakTitle } from '../game/streak'
@@ -99,6 +100,16 @@ export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure
       count: mode === 1 ? 10 : 8,
       filter: mode === 2 ? 'all' : filter,
       difficulty
+    })
+  }
+
+  function startMastery() {
+    onStart({
+      mode: 1,
+      count: 10,
+      filter: 'all',
+      difficulty,
+      mastery: true
     })
   }
 
@@ -338,6 +349,20 @@ export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure
                 </div>
                 <span className="mode-arrow">→</span>
               </button>
+
+              {activeMasteryCount(progress.mastery ?? {}) >= 5 && (
+                <button className="mode-card mode-mastery" onClick={startMastery}>
+                  <span className="mode-index">★</span>
+                  <div className="mode-copy">
+                    <h3>调调的挑战</h3>
+                    <p>专门练你最近多试了几次才对的地方。</p>
+                    <span className="mode-meta">
+                      {activeMasteryCount(progress.mastery ?? {})} 处待加强 · 10 题
+                    </span>
+                  </div>
+                  <span className="mode-arrow">→</span>
+                </button>
+              )}
             </div>
           </section>
 

@@ -29,6 +29,8 @@ export type RoundConfig = {
   caseId?: CaseId
   /** 只挂案件故事与线索，不写案件星级（今日悬案用它）。 */
   storyId?: CaseId
+  /** 补弱项轮次：只从孩子当前未掌握的错项池选题（由 Home「调调的挑战」入口触发）。 */
+  mastery?: boolean
 }
 
 export const FILTERS: Array<{ id: Filter; label: string }> = [
