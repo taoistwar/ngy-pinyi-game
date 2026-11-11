@@ -151,8 +151,11 @@ server/index.js
 | [src/screens/Home.tsx](src/screens/Home.tsx) | 436 | 当前最大页面文件；首页三 Tab（今日悬案 / 练习 / 我的）+ 装备面板挂载 + 小游戏入口（传范围与档位） |
 | [src/styles/play-game.css](src/styles/play-game.css) | 439 | 答题关卡场景、开场横幅、HUD、监听舱、底栏、题干行与报错按钮（2026-11-08 新增，2026-11-10 加报错样式） |
 | [src/styles/result.css](src/styles/result.css) | 432 | 余量充足 |
-| [src/screens/adventure/PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts) | 405 | 当前最大 TS 逻辑文件 |
-| [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 399 | 冒险 React 封装 |
+| [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 442 | 冒险 React 封装 + HUD / 画布内浮层 / 听音门答题卡 / 虚拟按键 |
+| [src/screens/adventure/scenery.ts](src/screens/adventure/scenery.ts) | 414 | 冒险 Phaser 纯绘制层（2026-11-11 新增，当前最大 TS 逻辑文件）：夜空 / 山 / 草岛 / 金币 / 小怪 / 音叉门 / 旗 / 侦探 |
+| [src/screens/adventure/PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts) | 409 | 冒险场景状态与手动 AABB 物理，绘制交给 `scenery.ts` |
+| [src/styles/adventure.css](src/styles/adventure.css) | 335 | 冒险页面外壳：顶栏 / HUD / 画布框 / 虚拟按键 |
+| [src/styles/adventure-gate.css](src/styles/adventure-gate.css) | 293 | 冒险画布内浮层：加载 / 听音开门 / 结算横幅（2026-11-11 拆出，避免 `adventure.css` 超 600 预警线） |
 | [src/styles/minigame.css](src/styles/minigame.css) | 353 | 打地鼠：洞口/地鼠牌/命中与敲错动画/倒计时条/HUD/收工面板/末行居中/380px 断点 |
 | [src/screens/play/SpellRound.tsx](src/screens/play/SpellRound.tsx) | 345 | 当前最大关卡 TSX 文件；支持外层轮次进度（补弱项） |
 | [src/game/progress.ts](src/game/progress.ts) | 313 | localStorage 唯一入口，含 `dailyStreak`/`perfectRounds`/`equipped` 与 `sessions`/`mastery` 读写、`readMastery` 归一化、配额降级、旧存档兜底 |
@@ -173,6 +176,8 @@ server/index.js
 | [src/game/word-candidates.ts](src/game/word-candidates.ts) | 57 | 「生成游戏词」可播放词挑选守卫（纯叶子）：`wordAudioFile` / `wordPinyin` / `hasAudio` / `selectPlayableWords`（缺词级录音 `word_<id>.mp3` 就跳过选下一个）；配套入口 `scripts/select-playable-words.ts`（`npm run words:select`，读 `public/audio/manifest.json`） |
 
 > 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439；补弱项页头修复让 `SpellRound.tsx` 344 → 345、`WordRound.tsx` 297 → 298、`ToneRound.tsx` 253 → 254、`Play.tsx` 126 → 121（删掉重复进度行、退出确认改为接返回值）。「生成游戏词」可播放词挑选守卫新增纯叶子 `src/game/word-candidates.ts`（57 行）与 `scripts/select-playable-words.ts`（53 行），全部仍低于 600 预警线。
+
+> 2026-11-11 复核：冒险页视觉重做新增 `scenery.ts`（414 行，纯绘制）与 `palette.ts`（113 行，纯叶子配色/布局），`Adventure.tsx` 399 → 442、`PlatformerScene.ts` 405 → 409；样式按职责拆成 `adventure.css` 335 + 新 `adventure-gate.css` 293（原合并版曾到 623 行，已及时拆开）。全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
 拆分沿用以下边界：
 
@@ -246,6 +251,7 @@ server/index.js
   - `src/screens/Parent.tsx`：算术门禁、无记录报告、重置确认、返回、答题速度分布区块（4+1 档）
   - `src/screens/Result.tsx`：错题清单与回调、满星文案、每日打卡标记、连签文案（0 天不提）、新装备奖励卡（无解锁不显示）
   - `src/screens/adventure/Adventure.tsx`：Phaser 在 `postBoot` 后带 data 挂场景（防 `init` 拿不到 level）、启动失败提示与重试、卸载销毁实例、三扇门全开→冲旗结算、掉坑耗尽三血失败
+  - `src/screens/adventure/palette.ts`：冒险配色与静态装饰纯函数——`mixColor` 通道插值与 clamp、三段 `skyColorAt` 渐变端点/单调性、确定性 `starField`（同 seed 一致、落在可见天空）、`isFloatingPlatform`、`platformDecor`（留 12px 边距、窄浮台不越界）
   - `src/game/platform.ts` 的 `safeRespawnPoint`：掉坑重生的取点规则（出生点兜底、平台边缘内收、浮台、非支撑位置原样返回）
   - `src/game/platform.ts` 的 `gateTriggerRect`：门的判定区要覆盖跳跃最高点（跳着穿过也触发），但够不到门上方的浮台
   - `src/game/mole.ts`（**真实逻辑层，假数据已删**）：`molePace` 三档时长与语速及非法值回退、`moleTurn` 目标必在牌中且干扰取自适应选项、`pinyin === markTone`、牌携带真实 `Syllable`、洞号不重复且在板内、`moleScore` 连对封顶与非法值、`moleVerdict` 三档与 0 局兜底、`moleRecord` 的 attempt/result 精确形状（首答敲中 / 敲错后敲中 / 逃跑）、敲错次数→`attemptsUsed`、逃跑→`timedOut` 且 `attemptsUsed=4`、`npcUsed` 恒 false、与 `computeReport` 的混淆对集成、与 `mastery` 的错项登记与 learned 推进集成、与 `speedDistribution` 的分桶集成
@@ -271,7 +277,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 54 个测试文件、552 个测试全部通过（2026-11-10「生成游戏词」可播放词挑选守卫 `src/game/word-candidates.ts` 批次后实测，新增 1 文件 / 10 用例；sě 录音批次再 +2 例到 552）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 55 个测试文件、561 个测试全部通过（2026-11-11「声调冒险界面美化」批次后实测，新增 `palette.test.ts` 1 文件 / 9 用例；此前 2026-11-10 为 54 文件 / 552 用例）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 

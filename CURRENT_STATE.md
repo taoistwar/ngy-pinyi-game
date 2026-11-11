@@ -1,7 +1,7 @@
-﻿# CURRENT_STATE — 声调侦探
+﻿﻿# CURRENT_STATE — 声调侦探
 
 > 项目：`tone-detective` / 《声调侦探》
-> 更新：2026-11-10
+> 更新：2026-11-11
 > 用途：下一次接手的 AI 先读本文件，按这里的现状继续，不要重新问一遍背景。
 > 工程规则见 [AGENTS.md](AGENTS.md)；本文件只记录当前状态。
 
@@ -9,7 +9,9 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-10 §7.T 后实测）：`vitest run` 54 文件 / 552 用例全绿（sě 录音批次新增 2 例；此前 §7.R「生成游戏词」守卫 54 文件 / 550），`tsc --noEmit` 0 错，`vite build` 通过（89 模块），`public/audio` 1973 条 mp3 与 `manifest.json` 一致。**
+**当前全量基线（2026-11-11 §7.U 后实测）：`vitest run` 55 文件 / 561 用例全绿（新增 `palette.test.ts` 1 文件 / 9 用例），`tsc --noEmit` 0 错，`vite build` 通过（91 模块），`public/audio` 1973 条 mp3 与 `manifest.json` 一致。**
+
+**最新一笔（2026-11-11）：「声调冒险」界面美化（详见 §7.U）**：用户反馈画面太丑，本轮把黑底几何图形换成黄昏夜空插画风（渐变天幕 + 星月 + 视差云/三层山/树丛 + 草岛平台与花蘑菇 + 金币/史莱姆/音叉门/终点旗/小侦探），外层重做顶栏、HUD 卡片、观察窗边框、听音门答题卡（声调符号 + 调型曲线）与虚拟按键。新增纯叶子 `src/screens/adventure/palette.ts`（113 行，9 条 TDD 用例）与 Phaser 纯绘制层 `scenery.ts`（414 行），`PlatformerScene.ts` 只留状态与手动 AABB 物理；样式拆成 `adventure.css` 335 + 新 `adventure-gate.css` 293（合并版曾 623 行，按 600 预警线及时拆开）。**判定、计分、关卡数据、存档结构一律未动**。生产构建在 Chrome 390/360px 实测：首屏、门前、听音答题卡、答对开门后场景共 4 张截图核对；键盘走到第一扇门 → 答「第2声」→ 叠层消失且血量仍 3；360px 无横向滚动；控制台 0 错 / 0 警。顺手关闭 §10.53 的并行抖动（`Adventure.test.tsx` 的 `waitForBoot` 放宽到 3s，断言未改）。
 
 **最新一笔（2026-11-10）：补 sě（`s_e_3`）录音缺失（详见 §7.T）**：sě 与 lǎi/nōu 同型但更罕见——**任何字典区都没有 sě 的汉字**（pypinyin TONE3 扫基础 CJK+扩展 A+兼容区 0 字、pinyin-pro 0 字），没法照 §7.O 喂字；改用 **edge-tts 直接合带调拼音串 "sě"**，新增纯数据机制 `AUDIO_PINYIN_RECORDINGS` / `recordingTextFor()`（只喂 edge-tts 录音计划，**绝不进** `AUDIO_CHAR_OVERRIDES`，浏览器兜底保持调型提示音不变，守 §7.H 不读拼音串的约束），生成 `s_e_3.mp3` 入 manifest（1972 → 1973）。TDD 先红后绿；F0 复核 s_e_3 为低平三声（mean 22.65 < s_e_4 的 28.51，span −0.09 vs −5.39，三声最低判据 PASS）。
 
@@ -977,6 +979,19 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **未验证**：edge-tts 合 "sě" 的**真人听感**（本机只核了 F0 轮廓，未试听）；5–8 岁孩子能否从这条录音认得三声仍属 §7.K 遗留的"真机试玩"未验证项。若魔搭/Windows 上音色有偏差，按 §2.6 复听工具单独处理。
 - **分层自检**：改动集中在 `src/data/`（`audio-plan.ts` + 测试）+ `scripts/export-audio-plan.ts` + `server/audio-manifest.test.js` + 数据文件 `public/audio/s_e_3.mp3` 与 `manifest.json`。新增依赖方向只有 `data/audio-plan.ts → game/tone.ts`（叶子），无跨层调用、无循环依赖。`audio-plan.ts` 73 行、`audio-plan.test.ts` 76 行、`audio-manifest.test.js` 46 行，均远低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
+### 7.U 声调冒险界面美化（2026-11-11，TDD + 生产构建截图验收）
+
+- **起因**：用户看截图反馈「声调冒险的界面太丑了」——原画面是黑底 + 两个纯色三角山 + 绿线地面 + 紫方块玩家 / 黄方块金币，外层 HUD 是红字加方按钮。
+- **纯绘制层（不动任何判定）**：新 [src/screens/adventure/palette.ts](src/screens/adventure/palette.ts)（113 行）放配色与静态装饰纯函数，新 [src/screens/adventure/scenery.ts](src/screens/adventure/scenery.ts)（414 行）放全部 Phaser 绘制；[PlatformerScene.ts](src/screens/adventure/PlatformerScene.ts)（409 行）只留状态、手动 AABB 物理与帧循环，游戏对象由 `Rectangle` 改 `Container`。画布内包括：56 条横带模拟三段黄昏渐变（`skyColorAt`）、确定性星空 + 月牙、三层不同 `scrollFactor` 的山与云、低矮树丛、峡谷雾；草岛平台（草皮 / 砖纹 / 浮岛垂坠 / 花与蘑菇）、浮动旋转金币、带眼睛腮红的小怪、琥珀拱形音叉门（音叉 + 招牌 + 两侧灯）、终点旗、戴帽小侦探；`+5` / `★` / `开门！` 浮字由 `updateFloaters` 自己算 age，不用 tween 抢物理状态。
+- **一个已修的坑**：远景层统一 `setScrollFactor(x, 0)`，**绘制 y 必须直接用屏幕坐标 0..520**；初版误按世界坐标加了 200 的相机偏移，山和云落到视口外，是浏览器截图发现的。近景山色也调亮了一档以拉开层次。
+- **页面层**：[Adventure.tsx](src/screens/adventure/Adventure.tsx)（442 行）顶栏改关卡名牌、HUD 改三张卡（心形体力 / 金币 / 积分）、画布加观察窗内缘与关卡 chip、门答题改玻璃拟态卡（`TONE_SYMBOLS` 声调符号 + `TONE_PATHS` 调型曲线；符号用 `aria-hidden`，按钮可访问名仍是「第N声」）、虚拟按键与结算横幅重做。Phaser 内的 `coinText` 删除，改由 React 叠加层用 `coins` state 显示，不再维护两套数字。
+- **样式**：`adventure.css` 重写为页面外壳（335 行），画布内浮层拆到新 `adventure-gate.css`（293 行），`index.css` 按原顺序引入。合并版一度 623 行超 600 预警线，拆开后全部达标。
+- **TDD**：`palette.test.ts`（9 例）先因模块不存在跑红，再实现转绿；覆盖颜色插值 / clamp、渐变端点与亮度单调、星空确定性与范围、浮台判定、装饰点不越界。Phaser 绘制与 CSS 属纯视觉，无法在 jsdom 自动化，改由生产构建浏览器截图验收。
+- **测试稳健性**：`Adventure.test.tsx` 增加 `waitForBoot`（`waitFor(..., { timeout: 3000 })`）替换 4 处默认 1s 等待，关闭 §10.53 记录的偶发超时；**所有断言未改**。
+- **验证**：`vitest run` 55 文件 / 561 用例全绿、`tsc --noEmit` 0 错、`npm run build` 通过（91 模块，Phaser 仍独立 chunk gzip 381.69 kB）。生产构建（`PORT=4344 npm start`）用 Chrome（playwright-cli，390×844 与 360×780）实测并截图：首屏、门前、听音答题卡、答对开门后场景共 4 张；键盘右移 + 跳越过第一个缺口 → 触发 g1 答题叠层 → 点「第2声」后 `overlay=0`、血量仍 3；`document.documentElement.scrollWidth === 360 === innerWidth`；控制台仅 1 条 Phaser 启动日志，0 错 0 警。
+- **未验证**：真机触屏按键手感、iOS Safari / 微信内置浏览器、低端机 WebGL 帧率、5–8 岁孩子对黄昏夜空风格与门的辨识度（需真人试玩）。
+- **分层自检**：`screens/adventure/* → game/platform.ts + game/tone.ts + palette.ts`，`scenery.ts` 只被 `PlatformerScene.ts` 引用，`palette.ts` 不依赖 Phaser / DOM，无反向 import、无环；screen 未直接碰存储、网络、音频。最大改动文件 442 行，均低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
+
 ---
 
 ## 8. 需求文档 vs 当前实现（重要）
@@ -1003,7 +1018,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」正式玩法：5 洞 3 牌、听一声敲同调、8 只一局、420ms 命中定格 + 倒计时条、收工评级；题库走 `adaptive`（吃范围筛选与错题加权），节奏按三档，成绩经 `App.finishMinigame` 写积分/徽章/attempts/sessions/mastery，不计每日打卡、不写案件星级 | 已完成（2026-11-10，见 §7.K）；专属徽章与按档位加牌未做 |
 | 答题页声音报错（2026-11-10 新增） | 三关题干行右侧「报错」按钮；载荷含题目 + 音频来源 + 页面/构建信息，`POST /api/report` → GitHub Issue（标题、参数表、复现步骤、原始 JSON）；未配置 token 返回 503 且按钮显示「报错失败」 | 已完成（真实 token 未联调）；答对后仍可重听 |
 | 个人错项「调调的挑战」（补弱项 10 题轮） | 练习 Tab 卡片（active 错项 ≥5 才显示，卡面「N 处待加强 · 10 题」）；混合 10 题逐题委托三关渲染，页头按外层进度显示 `第 N / 10 题`、仅末题按钮为「查看侦查结果」，整轮合并结算写入 `sessions` / `mastery`；家长报告含答题速度分布 | 已完成（2026-11-10，缺陷修复见 §7.N） | 
-| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-10 实测最大为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `play-game.css` 439 行、`result.css` 432 行、`Home.tsx` 436 行、`minigame.css` 353 行、`play-cards.css` 259 行 | 达标 |
+| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-11 实测最大仍为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `Adventure.tsx` 442 行、`play-game.css` 439 行、`result.css` 432 行、`Home.tsx` 436 行、`scenery.ts` 414 行；冒险页样式已拆成 `adventure.css` 335 + `adventure-gate.css` 293（合并版曾 623 行） | 达标 |
 
 案件地图已补齐剪影与案件专属徽章，离线缓存已接入并完成停服重载验证，真实录音已生成并在浏览器中实际播放，比赛版的对齐重点转为：真实模型联调、魔搭实际上传、真机试听。词库已扩到 770 个常用词并做到 396 / 402 个基本音节各有至少 2 个词，剩余 6 个音节（`o / ei / eng / chua / nou / shei`）没有两个常用词，需在 README/参赛说明中如实说明。积分已接入，但评星仍按首答正确率而非积分；其余未对齐项还有"拖拽卡片"交互方式。不要声称"完全按需求文档完成"。
 
@@ -1016,7 +1031,8 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **第四项已解除阻塞（2026-11-10）**：用户回复「确认」，打地鼠已按 TDD 正式化（真实题库 / 三档节奏 / 成绩入库 / 假数据层与原型标签全删），详见 §7.K。当时问的 5 个打磨问题用户只回了「确认」未逐条回答，故取默认值：保留普通档 2600ms 与 3 张牌、补 420ms 命中定格（问题③）、补倒计时条（问题④）、保留收工评级与再来一局（问题⑤）。**仍待真人试玩回答的**：① 2600ms（困难档 1800ms）对 5–8 岁是太赶还是太松；② 3 张同音节异调牌够不够干扰，要不要加到 4 张或混不同音节；⑤ 收工评级够不够爽。这三条只能靠儿童试玩校准，不要再自行拍值。
 - 另外两个候选小游戏（听音配对翻牌、限时声调接力）**没有做**；打地鼠这一版已被确认并正式化，要不要继续铺新小游戏由用户决定。
 - 已完成的三块仍有可见收尾项：词语辨调（`WordRound`）没有对应案件，因此拿不到线索点——若要让三个模式都吃到线索系统，得先决定"词关挂哪个案件"，属产品决策，不是纯技术活。
-- 视觉层本轮只做了 DOM 结构 + 计算样式 + 360/375/390px 溢出核对，**没有截图级验收**（`take_screenshot` 报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`）；下次能在有可见 viewport 的浏览器里跑时，优先复核报案单、线索卡、装备卡与打地鼠棋盘的实际观感。
+- 视觉层此前只做了 DOM 结构 + 计算样式 + 360/375/390px 溢出核对；**2026-11-11 已用 playwright-cli + 系统 Chrome 给冒险页补齐截图级验收**（§7.U，390/360px 四张截图）。报案单、线索卡、装备卡与打地鼠棋盘仍缺像素级复核，下次优先补这几处。
+- **冒险页下一步只等真人试玩**：确认 5–8 岁孩子喜欢黄昏夜空风格、能认出音叉门、触屏虚拟按键手感；不要再自行往画面里堆装饰（§7.U 已把装饰密度调过一轮）。
 - Step 11 的**功能级**浏览器验收已于 2026-11-10 完成：补弱项 10 题整轮（页头 `1 / 10 → 10 / 10`、末题按钮、整轮落库、家长报告速度分布）与 360px 无横滚均在生产构建上实测通过（见 §7.N）；**唯一还缺的是截图级像素验收**，不需要再重复跑功能流程。
 
 ### P0 用户侧，不能替用户做
@@ -1125,10 +1141,10 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 57. **jsdom 没有 PointerEvent，画板类交互必须补**：`fireEvent.pointerDown` 在 jsdom 里会退化成不带 `clientX/clientY` 的事件，采样点全是 NaN，判定永远失败而且测试会"看起来只差一点"。统一用 `src/test/trace.ts` 的 `installPointerEvent()`（继承 `MouseEvent` 的补丁），不要在每个测试里各写一份。
 58. **连续 `pointermove` 会被 React 合批**：真机上 `pointerdown` 后同步连发十几个 `pointermove`，`pointerup` 里读 `points` state 的闭包还停在初始值。`ToneTrace` 用 `trail` ref 攒点、`setPoints` 只负责渲染；新写手势组件时同样处理。
-59. **`.tone-card` 没有废弃**：单音节辨调改成了画板，但 `Adventure.tsx` 的开门答题界面仍在用 `.tone-card`（只用 `tone-num`）配 `.adventure-hud` / `.adv-gate-overlay`。不要顺手删 `play.css` 里的 `.tone-card` 基础样式。
+59. **`.tone-card` 没有废弃**：单音节辨调改成了画板，但 `Adventure.tsx` 的开门答题界面仍在用 `.tone-card`（2026-11-11 起配 `.adv-tone-card` / `.adv-gate-overlay`，卡内另有声调符号与调型曲线 SVG）。不要顺手删 `play.css` 里的 `.tone-card` 基础样式。旧的 `.adventure-hud` 类已随视觉重做删除。
 
 60. **`ToneTrace` 必须带 `key={index}`**：画笔轨迹和判定态都活在组件内部，`ToneRound` 换题只改 `index`，不带 key 会复用同一个实例，上一题的线会留在板上（2026-11-09 用户实测反馈）。新增任何"画/拖"类子组件都按这个处理，别用 `useEffect` 监听题目 id 手动清空。
-61. **`Adventure.test.tsx > hands the level data to the scene` 会偶发超时**：它等 Phaser 动态 `import()`，并行跑到满负载时偶尔超过默认 5s（2026-11-09 两次全量里挂了 1 次，单独跑与第二次全量均通过）。不是代码回归，重跑即可；如果反复出现，再考虑给该用例单独放宽 `timeout`。
+61. **`Adventure.test.tsx` 的画布启动等待已放宽（2026-11-11 关闭抖动）**：Phaser 动态 `import()` 链在 2026-11-11 加了 `scenery.ts` / `palette.ts` 后变长，全量并行时 1s 默认 `waitFor` 反复超时（旧记录写"默认 5s"不准）。现用 `waitForBoot`（`timeout: 3000`）统一替换 4 处等待，**断言一字未改**，55 文件 / 561 用例全绿。以后再往这条 import 链加模块，先确认 3s 仍够。
 62. **全量 `vitest run` 有 6 个"streak/gear"失败是既有 WIP，别误判成回归**：`src/game/gear.ts` / `streak.ts` / `daily.ts` / `progress.ts`（含 `equipped` / `perfectRounds` / `dailyStreak` 字段）是**尚未提交**的进行中功能，其旧测试夹具（`adaptive.test.ts` / `upgrade.test.ts` / 各 Round 测试 / `Adventure` / `Home` / `Parent`）没同步新增字段，导致 `tsc --noEmit` 报 8 处 `TS2739`、`progress.test.ts` 约 14 个与 `Home` / `Result` 的 streak/gear 约 6 个用例红。这些失败**隔离运行同样红、且都不引用音频改动**（2026-11-09 修 `sě`/`zà` 时确认）。本仓库 git 已 `init` 且有大量未提交改动（`git status --short` 全目录 `M`/`??`），接手前先跑一次全量测试把这 6–14 个既有红灯记为基线，只对新功能负责；修 WIP 属另一任务，不要混进音频/标调修复里。
 
 63. **声音报错只走 `src/game/issue.ts`，不要在各页面直接 `fetch('/api/report')`**：载荷必须经白名单裁剪，服务端 `server/report.js` 会再裁一次。三条硬约束：① 只上送题目与音频信息，不接收自由文本/姓名/声音/账号（不要给按钮加输入框）；② `GITHUB_TOKEN` 只在服务端，未配置时如实返回 503、按钮显示「报错失败」，**不要伪造成功**；③ `/api/report` 限流 5 次/分钟，`GITHUB_ISSUE_LABELS` 未在仓库存在的标签会让 GitHub 返回 422 → 502。另外 `lastPlaybackInfo()` 记录的是最近一次播放来源，答题后重听会覆盖它（重听也是真实播放，这正是想报的内容）。
@@ -1195,6 +1211,7 @@ curl http://localhost:4344/api/health
 - **已知待决策（2026-11-07 实测发现，未改）**：
   - **3 只小怪 vs 3 点血**：不踩怪纯走路会连吃 3 下正好血尽，必须靠踩怪/跳跃躲。难度是否合适需要产品确认（加血、减怪、或让受伤有击退硬直）。
   - **终点旗没有"门还没开"的反馈**：门判定区抬高后正常玩基本不会漏门，但真漏了旗子只会毫无反应，看不出还差什么。可选：到旗子时提示「还有 N 扇音叉门没开」。
+- **2026-11-11 视觉重做（详见 §7.U）**：新增 `palette.ts`（纯叶子配色/布局，9 条 TDD 用例）与 `scenery.ts`（Phaser 纯绘制层），`PlatformerScene.ts` 只留状态与物理；`adventure.css` / 新 `adventure-gate.css` 按 600 预警线拆分；画布内 `coinText` 改由 React HUD 显示。**判定、计分、关卡数据、存档结构未动**。已在 Chrome 390/360px 生产构建上完成四张截图验收（首屏 / 门前 / 听音答题卡 / 开门后），键盘走到 g1 答对后叠层消失、血量 3、控制台 0 错 0 警、360px 无横滚。
 
 ---
 
