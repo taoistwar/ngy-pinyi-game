@@ -1,95 +1,261 @@
-/* ---------- 横版冒险（Phaser 闯关） ---------- */
+/* ---------- 横版冒险（页面外壳：顶栏 / HUD / 画布框 / 虚拟按键） ---------- */
 
 .adventure-screen {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px 18px;
+  gap: 12px;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 8% 0%, rgba(240, 180, 76, 0.18), transparent 42%),
+    radial-gradient(circle at 96% 96%, rgba(47, 158, 143, 0.13), transparent 44%);
 }
+
+/* ---------- 顶栏 ---------- */
+
+.adv-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adv-back {
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 2px 3px 0 var(--paper-deep);
+}
+
+.adv-topbar-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.adv-topbar-kicker {
+  color: var(--amber-deep);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+.adv-topbar-title strong {
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.adv-topbar-tag {
+  flex: 0 0 auto;
+  border: 1px dashed #cbbfa6;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: rgba(255, 253, 247, 0.75);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---------- HUD ---------- */
+
+.adv-hud {
+  display: flex;
+  gap: 8px;
+}
+
+.adv-hud-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  border: 1.5px solid #e6d9be;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf7, #f8f0df);
+  box-shadow: 0 3px 0 #e4d6ba;
+  padding: 7px 10px 8px;
+}
+
+.adv-hud-label {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.adv-hud-value {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.adv-hud-value small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.adv-hearts {
+  display: flex;
+  gap: 3px;
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.adv-heart {
+  color: #d9cdb7;
+  transform: scale(0.9);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.adv-heart.is-full {
+  color: var(--red);
+  filter: drop-shadow(0 1px 0 #b23a37);
+  transform: scale(1);
+}
+
+/* ---------- 画布 ---------- */
 
 .adventure-canvas {
   position: relative;
   width: 100%;
   /* 与 Phaser 画布 400×520 同比例，避免 FIT 缩放后上下留黑边 */
   aspect-ratio: 400 / 520;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
   overflow: hidden;
-  background: #0e1118;
-  box-shadow: 4px 4px 0 var(--paper-deep);
-}
-
-.adventure-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  color: #aab;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.adventure-canvas.is-ready .adventure-loading {
-  display: none;
-}
-
-/* 画布启动失败（WebGL 不可用 / 资源被拦截）时的兜底提示 */
-.adventure-error {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 18px;
-  text-align: center;
-  color: #cbd2e0;
-}
-
-.adventure-error p {
-  margin: 0;
-}
-
-.adventure-error-title {
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.adventure-error-hint {
-  color: #8b95a8;
-  font-size: 12px;
-  font-weight: 600;
+  background: #141c34;
+  box-shadow: 0 6px 0 var(--paper-deep), 0 14px 26px rgba(28, 38, 60, 0.22);
+  isolation: isolate;
 }
 
 .adventure-canvas canvas {
+  position: relative;
+  z-index: 1;
   display: block;
 }
 
-.adventure-hud {
+/* 画布内缘的高光/暗角，像一扇观察窗 */
+.adv-canvas-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 18px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.14),
+    inset 0 20px 42px rgba(255, 255, 255, 0.06),
+    inset 0 -28px 52px rgba(10, 16, 34, 0.42);
+}
+
+.adv-canvas-hud {
+  position: absolute;
+  inset: 10px 10px auto;
+  z-index: 4;
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.adv-canvas-chip {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(20, 28, 52, 0.55);
+  backdrop-filter: blur(6px);
+  color: #fff3dc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.adv-canvas-chip-coin {
+  border-color: rgba(255, 212, 94, 0.4);
+  color: #ffe08a;
+}
+
+/* ---------- 虚拟按键 ---------- */
+
+.adv-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 0;
+}
+
+.adv-ctrl-group {
+  display: flex;
   gap: 10px;
 }
 
-.adventure-hud .soft-btn {
-  width: 100%;
-  justify-content: center;
-}
-
-.adventure-hud .tone-grid {
+.adv-btn {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  place-items: center;
+  min-width: 56px;
+  min-height: 52px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf7, #f0e5cd);
+  box-shadow: 0 4px 0 #d5c4a3, 0 6px 12px rgba(28, 38, 60, 0.12);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 900;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.adventure-hud .tone-card {
-  padding: 12px 4px;
+.adv-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d5c4a3;
 }
 
-/* 首页"声调冒险"入口卡（放在冒险模块里，避免 home.css 超预警线） */
+.adv-btn-move span {
+  font-size: 17px;
+}
+
+.adv-btn-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 72px;
+  min-height: 56px;
+  border-color: #a9701f;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffd976, #f0b44c);
+  box-shadow: 0 4px 0 #b8802c, 0 6px 14px rgba(201, 138, 42, 0.35);
+  color: #4a3210;
+  font-size: 17px;
+}
+
+.adv-btn-jump:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #b8802c;
+}
+
+.adv-btn-jump-arrow {
+  font-size: 15px;
+}
+
+.adv-ctrl-hint {
+  flex: 1;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* ---------- 首页「声调冒险」入口卡 ---------- */
+
 .mode-card.mode-adventure {
   background: linear-gradient(120deg, #1c1f2e, #232a3a);
   color: #fff;
@@ -117,136 +283,53 @@
   color: var(--amber);
 }
 
-.adventure-banner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius);
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 800;
-  background: var(--card);
-  box-shadow: 3px 3px 0 var(--paper-deep);
+/* ---------- 窄屏与动效 ---------- */
+
+@media (max-width: 380px) {
+  .adv-topbar-tag {
+    display: none;
+  }
+
+  .adv-hud-card {
+    padding: 6px 8px 7px;
+  }
+
+  .adv-hud-value {
+    font-size: 16px;
+  }
+
+  .adv-ctrl-hint {
+    font-size: 9.5px;
+  }
+
+  .adv-btn {
+    min-width: 50px;
+    min-height: 48px;
+  }
+
+  .adv-btn-jump {
+    min-width: 64px;
+  }
 }
 
-.adventure-banner.is-won {
-  color: var(--green);
-  background: #eafaf1;
+@media (max-width: 340px) {
+  .adv-ctrl-hint {
+    display: none;
+  }
 }
 
-.adventure-banner.is-lost {
-  color: var(--red);
-  background: #fbeceb;
+@media (prefers-reduced-motion: no-preference) {
+  .adv-heart.is-full {
+    animation: adv-heart-beat 2.4s ease-in-out infinite;
+  }
 }
 
-/* ---------- 平台冒险 HUD / 门答题 / 虚拟按键 ---------- */
-
-.adv-hud {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.adv-hud-item {
-  color: var(--red);
-  letter-spacing: 1px;
-}
-
-/* 门答题叠层（画布内浮层） */
-.adv-gate-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
-  background: rgba(14, 17, 24, 0.82);
-}
-
-.adv-gate-q {
-  margin: 0;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.adv-gate-q strong {
-  color: var(--amber);
-  font-size: 22px;
-}
-
-.adv-gate-play {
-  border: 1.5px solid var(--amber);
-  border-radius: 999px;
-  background: rgba(240, 180, 76, 0.18);
-  color: var(--amber);
-  font-weight: 800;
-  padding: 7px 16px;
-  font-size: 13px;
-}
-
-.adv-gate-overlay .tone-grid {
-  width: 100%;
-  max-width: 360px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-
-.adv-gate-overlay .tone-card {
-  padding: 16px 6px;
-  font-size: 15px;
-}
-
-/* 虚拟按键 */
-.adv-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.adv-ctrl-group {
-  display: flex;
-  gap: 8px;
-}
-
-.adv-btn {
-  min-width: 52px;
-  min-height: 48px;
-  border: 1.5px solid var(--ink);
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 900;
-  box-shadow: 3px 3px 0 var(--paper-deep);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.adv-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--paper-deep);
-}
-
-.adv-btn-jump {
-  min-width: 64px;
-  background: var(--amber);
-  color: #1c1f2e;
-}
-
-.adv-ctrl-hint {
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
-  flex: 1;
+@keyframes adv-heart-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
 }

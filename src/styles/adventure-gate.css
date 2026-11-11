@@ -1,0 +1,293 @@
+/* ---------- 横版冒险（画布内浮层：加载 / 听音开门 / 结算横幅） ---------- */
+
+.adventure-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  background: radial-gradient(circle at 50% 40%, #3b3a72, #141c34 72%);
+  color: #e8e4ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.adventure-loading p {
+  margin: 0;
+}
+
+.adv-loading-spark {
+  color: var(--amber);
+  font-size: 30px;
+}
+
+.adventure-canvas.is-ready .adventure-loading {
+  display: none;
+}
+
+/* 画布启动失败（WebGL 不可用 / 资源被拦截）时的兜底提示 */
+.adventure-error {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 40%, #3b3a72, #141c34 72%);
+  text-align: center;
+  color: #cbd2e0;
+}
+
+.adventure-error p {
+  margin: 0;
+}
+
+.adv-error-icon {
+  color: var(--amber);
+  font-size: 28px;
+}
+
+.adventure-error-title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.adventure-error-hint {
+  color: #a9b1c6;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* ---------- 听音开门答题卡 ---------- */
+
+.adv-gate-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: radial-gradient(circle at 50% 28%, rgba(60, 54, 110, 0.74), rgba(10, 14, 30, 0.9));
+  backdrop-filter: blur(3px);
+}
+
+.adv-gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+  border: 1.5px solid rgba(255, 224, 160, 0.5);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(38, 40, 76, 0.96), rgba(20, 24, 48, 0.97));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  padding: 16px 14px 14px;
+  color: #fff;
+  text-align: center;
+}
+
+.adv-gate-kicker {
+  border: 1px solid rgba(255, 212, 94, 0.35);
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: rgba(255, 212, 94, 0.14);
+  color: #ffe0a0;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.adv-gate-q {
+  margin: 2px 0 0;
+  color: #e9ecff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.adv-gate-q strong {
+  color: var(--amber);
+  font-size: 26px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.adv-gate-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid #ffd976;
+  border-radius: 999px;
+  padding: 7px 16px;
+  background: linear-gradient(180deg, #ffd976, #f0b44c);
+  box-shadow: 0 3px 0 #b8802c;
+  color: #3a2a10;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.adv-gate-play:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b8802c;
+}
+
+.adv-tone-grid {
+  width: 100%;
+  gap: 8px;
+}
+
+.adv-tone-card {
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  padding: 8px 4px 7px;
+  color: #fff;
+}
+
+.adv-tone-card:not(:disabled):active {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.adv-tone-card.tone-1 {
+  border-color: rgba(142, 197, 255, 0.5);
+  color: #8ec5ff;
+}
+
+.adv-tone-card.tone-2 {
+  border-color: rgba(255, 194, 122, 0.5);
+  color: #ffc27a;
+}
+
+.adv-tone-card.tone-3 {
+  border-color: rgba(142, 227, 180, 0.5);
+  color: #8ee3b4;
+}
+
+.adv-tone-card.tone-4 {
+  border-color: rgba(255, 155, 150, 0.5);
+  color: #ff9b96;
+}
+
+.adv-tone-symbol {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.adv-tone-curve {
+  width: 100%;
+  height: 30px;
+  margin: 2px 0;
+}
+
+.adv-tone-card .tone-num {
+  font-size: 11px;
+  font-weight: 900;
+  opacity: 0.88;
+}
+
+.adv-gate-note {
+  margin: 0;
+  color: #9fa8c6;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ---------- 结算横幅 ---------- */
+
+.adventure-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 90%;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 18px;
+  padding: 14px 20px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.adventure-banner.is-won {
+  background: linear-gradient(180deg, #fff3c9, #ffd45e);
+  color: #6b4310;
+}
+
+.adventure-banner.is-lost {
+  background: linear-gradient(180deg, #ffe6e2, #ffb2a9);
+  color: #7a2b26;
+}
+
+.adv-banner-icon {
+  font-size: 22px;
+}
+
+/* ---------- 动效 ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .adv-loading-spark {
+    animation: adv-twinkle 1.2s ease-in-out infinite;
+  }
+
+  .adventure-banner {
+    animation: adv-banner-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .adv-gate-card {
+    animation: adv-card-pop 0.24s ease-out;
+  }
+}
+
+@keyframes adv-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9) rotate(-8deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(8deg);
+  }
+}
+
+@keyframes adv-card-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes adv-banner-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -45%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

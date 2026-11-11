@@ -18,7 +18,7 @@ import {
 } from '../../game/platform'
 import { playError, playFanfare, playSyllable, playSuccess, unlockAudio } from '../../game/audio'
 import { rulesFor, type Difficulty } from '../../game/difficulty'
-import { markTone, type Tone } from '../../game/tone'
+import { TONE_PATHS, TONE_SYMBOLS, markTone, type Tone } from '../../game/tone'
 import type { Progress } from '../../game/progress'
 import type { RoundSummary } from '../../game/round'
 
@@ -274,33 +274,64 @@ export function Adventure({ config, progress, onExit, onFinish }: Props) {
 
   return (
     <div className="screen adventure-screen">
-      <header className="play-header">
-        <button className="icon-btn" onClick={onExit} aria-label="返回首页">
+      <header className="adv-topbar">
+        <button className="icon-btn adv-back" onClick={onExit} aria-label="返回首页">
           ←
         </button>
-        <div className="play-progress">
-          <div className="meta">
-            <span>声调冒险</span>
-            <span>跳跃踩怪 · 收集开门 · 横版平台</span>
-          </div>
+        <div className="adv-topbar-title">
+          <span className="adv-topbar-kicker">LEVEL 01 · {TONE_LEVEL.name}</span>
+          <strong>声调冒险</strong>
         </div>
+        <span className="adv-topbar-tag">跳跃 · 收集 · 听音开门</span>
       </header>
 
       <div className="adv-hud">
-        <span className="adv-hud-item" aria-label="血量">
-          {'♥'.repeat(hp)}
-          {'♡'.repeat(Math.max(0, PLATFORM_MAX_HP - hp))}
-        </span>
-        <span className="adv-hud-item">
-          金币 {coins}（{coins * COIN_POINTS} 分）
-        </span>
+        <div className="adv-hud-card adv-hud-hearts" aria-label="血量">
+          <span className="adv-hud-label">体力</span>
+          <span className="adv-hearts" aria-hidden="true">
+            {Array.from({ length: PLATFORM_MAX_HP }, (_, i) => (
+              <span key={i} className={`adv-heart ${i < hp ? 'is-full' : ''}`}>
+                ♥
+              </span>
+            ))}
+          </span>
+        </div>
+        <div className="adv-hud-card">
+          <span className="adv-hud-label">金币</span>
+          <strong className="adv-hud-value">
+            {coins}
+            <small>/{TONE_LEVEL.coins.length}</small>
+          </strong>
+        </div>
+        <div className="adv-hud-card">
+          <span className="adv-hud-label">积分</span>
+          <strong className="adv-hud-value">{coins * COIN_POINTS}</strong>
+        </div>
       </div>
 
       <div className={`adventure-canvas ${status === 'ready' ? 'is-ready' : ''}`} ref={containerRef}>
-        {status === 'loading' && <p className="adventure-loading">加载闯关画布…</p>}
+        <div className="adv-canvas-frame" aria-hidden="true" />
+        <div className="adv-canvas-hud" aria-hidden="true">
+          <span className="adv-canvas-chip">✦ {TONE_LEVEL.name}</span>
+          <span className="adv-canvas-chip adv-canvas-chip-coin">
+            ★ {coins} / {TONE_LEVEL.coins.length}
+          </span>
+        </div>
+
+        {status === 'loading' && (
+          <div className="adventure-loading">
+            <span className="adv-loading-spark" aria-hidden="true">
+              ✦
+            </span>
+            <p>加载闯关画布…</p>
+          </div>
+        )}
 
         {status === 'error' && (
           <div className="adventure-error">
+            <span className="adv-error-icon" aria-hidden="true">
+              ✦
+            </span>
             <p className="adventure-error-title">闯关画布没能启动</p>
             <p className="adventure-error-hint">浏览器可能不支持 WebGL，或资源加载被拦截。</p>
             <button className="adv-gate-play" onClick={retryBoot}>
@@ -311,31 +342,50 @@ export function Adventure({ config, progress, onExit, onFinish }: Props) {
 
         {phase === 'gate' && currentGate && (
           <div className="adv-gate-overlay">
-            <p className="adv-gate-q">
-              听 <strong>{markTone(currentGate.base, 0)}</strong> 是哪一声？
-            </p>
-            <button
-              className="adv-gate-play"
-              onClick={() => void playSyllable(gateToneQuestion(currentGate).target, rules.speechRate)}
-            >
-              再听一遍
-            </button>
-            <div className="tone-grid">
-              {([1, 2, 3, 4] as const).map((tone) => (
-                <button
-                  key={tone}
-                  className={`tone-card tone-${tone}`}
-                  onClick={() => handleAnswer(tone)}
-                >
-                  <span className="tone-num">第{tone}声</span>
-                </button>
-              ))}
+            <div className="adv-gate-card">
+              <span className="adv-gate-kicker">♪ 音叉门 · 听音辨调</span>
+              <p className="adv-gate-q">
+                听 <strong>{markTone(currentGate.base, 0)}</strong> 是哪一声？
+              </p>
+              <button
+                className="adv-gate-play"
+                onClick={() => void playSyllable(gateToneQuestion(currentGate).target, rules.speechRate)}
+              >
+                <span aria-hidden="true">▶</span> 再听一遍
+              </button>
+              <div className="tone-grid adv-tone-grid">
+                {([1, 2, 3, 4] as const).map((tone) => (
+                  <button
+                    key={tone}
+                    className={`tone-card adv-tone-card tone-${tone}`}
+                    onClick={() => handleAnswer(tone)}
+                  >
+                    <span className="adv-tone-symbol" aria-hidden="true">
+                      {TONE_SYMBOLS[tone]}
+                    </span>
+                    <svg className="adv-tone-curve" viewBox="0 0 120 56" aria-hidden="true" focusable="false">
+                      <path
+                        d={TONE_PATHS[tone]}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="4.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span className="tone-num">第{tone}声</span>
+                  </button>
+                ))}
+              </div>
+              <p className="adv-gate-note">答对开门继续前进，答错会掉一颗心</p>
             </div>
           </div>
         )}
 
         {finishedRef.current && (
           <div className={`adventure-banner is-${phase === 'won' ? 'won' : 'lost'}`}>
+            <span className="adv-banner-icon" aria-hidden="true">
+              {phase === 'won' ? '★' : '♡'}
+            </span>
             <span>{phase === 'won' ? '冲过终点，闯关成功！' : '血量耗尽，挑战失败'}</span>
           </div>
         )}
@@ -344,7 +394,7 @@ export function Adventure({ config, progress, onExit, onFinish }: Props) {
       <div className="adv-controls">
         <div className="adv-ctrl-group">
           <button
-            className="adv-btn"
+            className="adv-btn adv-btn-move"
             aria-label="向左"
             onPointerDown={() => {
               leftHeld.current = true
@@ -360,10 +410,10 @@ export function Adventure({ config, progress, onExit, onFinish }: Props) {
             }}
             onContextMenu={(e) => e.preventDefault()}
           >
-            ◀
+            <span aria-hidden="true">◀</span>
           </button>
           <button
-            className="adv-btn"
+            className="adv-btn adv-btn-move"
             aria-label="向右"
             onPointerDown={() => {
               rightHeld.current = true
@@ -379,10 +429,10 @@ export function Adventure({ config, progress, onExit, onFinish }: Props) {
             }}
             onContextMenu={(e) => e.preventDefault()}
           >
-            ▶
+            <span aria-hidden="true">▶</span>
           </button>
         </div>
-        <span className="adv-ctrl-hint">←→ 移动 · 空格 跳（或用按钮）</span>
+        <span className="adv-ctrl-hint">←→ 移动 · 空格 跳</span>
         <button
           className="adv-btn adv-btn-jump"
           aria-label="跳跃"
@@ -391,7 +441,10 @@ export function Adventure({ config, progress, onExit, onFinish }: Props) {
           onPointerLeave={() => setJump(false)}
           onContextMenu={(e) => e.preventDefault()}
         >
-          跳
+          <span className="adv-btn-jump-arrow" aria-hidden="true">
+            ↑
+          </span>
+          <span aria-hidden="true">跳</span>
         </button>
       </div>
     </div>

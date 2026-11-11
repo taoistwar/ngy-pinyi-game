@@ -91,6 +91,9 @@ const PhaserMock = (await import('phaser')).default as unknown as {
 const CONFIG = { mode: 1 as const, count: 3, filter: 'all' as const }
 const PROGRESS: Progress = emptyProgress()
 
+/** 画布启动要动态 import Phaser + 场景 + 绘制层，全量并行时 1s 默认超时会偶发抖动 */
+const waitForBoot = (assertion: () => void) => waitFor(assertion, { timeout: 3000 })
+
 function renderAdventure() {
   const onExit = vi.fn()
   const onFinish = vi.fn()
@@ -100,7 +103,7 @@ function renderAdventure() {
 /** 等画布启动完成，取出场景回调与场景替身，用来模拟碰撞事件 */
 async function bootScene() {
   const view = renderAdventure()
-  await waitFor(() => expect(PhaserMock.Game.last).not.toBeNull())
+  await waitForBoot(() => expect(PhaserMock.Game.last).not.toBeNull())
   const add = PhaserMock.Game.last!.scene.add
   const data = add.mock.calls[0][3] as { cb: PlatformerCallbacks; level: typeof TONE_LEVEL }
   return { ...view, cb: data.cb, scene: PhaserMock.Game.lastScene as SceneStub }
@@ -121,7 +124,7 @@ describe('Adventure', () => {
   it('hands the level data to the scene so PlatformerScene.init can read spawn', async () => {
     renderAdventure()
 
-    await waitFor(() => expect(screen.queryByText('加载闯关画布…')).toBeNull())
+    await waitForBoot(() => expect(screen.queryByText('加载闯关画布…')).toBeNull())
 
     const game = PhaserMock.Game.last
     expect(game).not.toBeNull()
@@ -152,13 +155,13 @@ describe('Adventure', () => {
     PhaserMock.Game.fail = false
     await user.click(retry)
 
-    await waitFor(() => expect(screen.queryByRole('button', { name: '重新加载' })).toBeNull())
+    await waitForBoot(() => expect(screen.queryByRole('button', { name: '重新加载' })).toBeNull())
     expect(PhaserMock.Game.last?.scene.add).toHaveBeenCalledTimes(1)
   })
 
   it('destroys the Phaser game when the screen unmounts', async () => {
     const view = renderAdventure()
-    await waitFor(() => expect(PhaserMock.Game.last).not.toBeNull())
+    await waitForBoot(() => expect(PhaserMock.Game.last).not.toBeNull())
     const game = PhaserMock.Game.last as unknown as { destroy: ReturnType<typeof vi.fn> }
 
     view.unmount()
