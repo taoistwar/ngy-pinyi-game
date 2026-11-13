@@ -299,6 +299,7 @@
 }
 
 .answer-strip {
+  position: relative;
   border: 2px solid #bfe3d8;
   border-radius: 14px;
   background: linear-gradient(180deg, #f4fdf9, #e2f4ed);

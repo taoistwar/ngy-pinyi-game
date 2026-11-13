@@ -1,0 +1,806 @@
+{
+  "startedAt": "2026-11-11T23:05:17.587Z",
+  "base": "http://localhost:4344",
+  "screens": {
+    "brief-360": {
+      "file": "docs/screenshots/2026-11-12/brief-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "brief-350": {
+      "file": "docs/screenshots/2026-11-12/brief-350.png",
+      "viewport": {
+        "width": 350,
+        "height": 667
+      },
+      "innerWidth": 350,
+      "innerHeight": 667,
+      "scrollWidth": 350,
+      "scrollHeight": 667,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "brief-390": {
+      "file": "docs/screenshots/2026-11-12/brief-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "round-360": {
+      "file": "docs/screenshots/2026-11-12/round-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "note": "开场横幅已结束（1500ms）"
+    },
+    "round-answered-360": {
+      "file": "docs/screenshots/2026-11-12/round-answered-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "tone": 4,
+      "answered": true
+    },
+    "round-answered-390": {
+      "file": "docs/screenshots/2026-11-12/round-answered-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "tone": 4,
+      "answered": true
+    },
+    "round2-390": {
+      "file": "docs/screenshots/2026-11-12/round2-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "tone": 2,
+      "note": "第二题，无开场横幅"
+    },
+    "result-360": {
+      "file": "docs/screenshots/2026-11-12/result-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1130,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "note": "宝箱动画已结束"
+    },
+    "closing-360": {
+      "file": "docs/screenshots/2026-11-12/closing-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1130,
+      "scrollY": 167,
+      "horizontalOverflow": false
+    },
+    "closing-390": {
+      "file": "docs/screenshots/2026-11-12/closing-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1130,
+      "scrollY": 167,
+      "horizontalOverflow": false
+    },
+    "gear-unlocked-360": {
+      "file": "docs/screenshots/2026-11-12/gear-unlocked-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1410,
+      "scrollY": 630,
+      "horizontalOverflow": false,
+      "note": "滚到页底"
+    },
+    "gear-unlocked-390": {
+      "file": "docs/screenshots/2026-11-12/gear-unlocked-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1369,
+      "scrollY": 525,
+      "horizontalOverflow": false,
+      "note": "滚到页底"
+    },
+    "gear-locked-360": {
+      "file": "docs/screenshots/2026-11-12/gear-locked-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1395,
+      "scrollY": 615,
+      "horizontalOverflow": false,
+      "note": "滚到页底"
+    },
+    "mole-360": {
+      "file": "docs/screenshots/2026-11-12/mole-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "mole-390": {
+      "file": "docs/screenshots/2026-11-12/mole-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    }
+  },
+  "layout": {
+    "brief360": {
+      "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+      "fontSize": "14px",
+      "lineHeight": "21.7px",
+      "elementWidth": 296,
+      "lineCount": 1,
+      "rects": [
+        {
+          "top": 141,
+          "left": 32,
+          "right": 46,
+          "width": 14
+        },
+        {
+          "top": 141,
+          "left": 46,
+          "right": 298,
+          "width": 252
+        },
+        {
+          "top": 141,
+          "left": 298,
+          "right": 312,
+          "width": 14
+        }
+      ],
+      "chars": {},
+      "splitWord": false
+    },
+    "brief375Prepare": null,
+    "brief350": {
+      "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+      "fontSize": "14px",
+      "lineHeight": "21.7px",
+      "elementWidth": 286,
+      "lineCount": 1,
+      "rects": [
+        {
+          "top": 141,
+          "left": 32,
+          "right": 46,
+          "width": 14
+        },
+        {
+          "top": 141,
+          "left": 46,
+          "right": 298,
+          "width": 252
+        },
+        {
+          "top": 141,
+          "left": 298,
+          "right": 312,
+          "width": 14
+        }
+      ],
+      "chars": {},
+      "splitWord": false
+    },
+    "brief375": {
+      "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+      "fontSize": "14px",
+      "lineHeight": "21.7px",
+      "elementWidth": 311,
+      "lineCount": 1,
+      "rects": [
+        {
+          "top": 141,
+          "left": 32,
+          "right": 46,
+          "width": 14
+        },
+        {
+          "top": 141,
+          "left": 46,
+          "right": 298,
+          "width": 252
+        },
+        {
+          "top": 141,
+          "left": 298,
+          "right": 312,
+          "width": 14
+        }
+      ],
+      "chars": {},
+      "splitWord": false
+    },
+    "brief390": {
+      "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+      "fontSize": "15px",
+      "lineHeight": "23.25px",
+      "elementWidth": 326,
+      "lineCount": 1,
+      "rects": [
+        {
+          "top": 141,
+          "left": 32,
+          "right": 47,
+          "width": 15
+        },
+        {
+          "top": 141,
+          "left": 47,
+          "right": 317,
+          "width": 270
+        },
+        {
+          "top": 141,
+          "left": 317,
+          "right": 332,
+          "width": 15
+        }
+      ],
+      "chars": {},
+      "splitWord": false
+    },
+    "chestAfterAnimation": {
+      "present": true,
+      "opacity": "0",
+      "display": "flex"
+    },
+    "gear360": {
+      "docHeight": 1410,
+      "viewportHeight": 780,
+      "scrollY": 630,
+      "lastCardBottom": 658,
+      "navTop": 740,
+      "navOverlapsLastCard": false,
+      "firstCard": {
+        "top": 404,
+        "bottom": 507,
+        "left": 18,
+        "right": 121,
+        "w": 103,
+        "h": 103
+      },
+      "docWidth": 360,
+      "innerWidth": 360
+    },
+    "gear390": {
+      "scrollY": 525,
+      "lastCardBottom": 722,
+      "navTop": 804,
+      "navOverlapsLastCard": false
+    }
+  },
+  "data": {
+    "round": [
+      {
+        "index": 1,
+        "tone": 4,
+        "firstTry": true
+      },
+      {
+        "index": 2,
+        "tone": 2,
+        "firstTry": true
+      },
+      {
+        "index": 3,
+        "tone": 1,
+        "firstTry": true
+      },
+      {
+        "index": 4,
+        "tone": 2,
+        "firstTry": true
+      },
+      {
+        "index": 5,
+        "tone": 4,
+        "firstTry": true
+      }
+    ],
+    "clues": {
+      "total": 4,
+      "found": 2,
+      "missing": 2,
+      "texts": [
+        "线索 1框边留下一圈干净的擦痕。",
+        "线索 2地上橡皮屑堆成小山。",
+        "线索 3线索未找到",
+        "线索 4线索未找到"
+      ]
+    },
+    "gearUnlocked": {
+      "total": 6,
+      "equipped": 2,
+      "locked": 0,
+      "goals": "连签 5 天 · 完美侦查 3 次 · 破获 3 个案件 · 徽章 10 枚"
+    },
+    "gearLocked": {
+      "total": 6,
+      "equipped": 2,
+      "locked": 4,
+      "goals": "连签 0 天 · 完美侦查 0 次 · 破获 0 个案件 · 徽章 0 枚"
+    },
+    "mole360": {
+      "viewportHeight": 780,
+      "screen": {
+        "top": 0,
+        "bottom": 780,
+        "w": 360,
+        "h": 780
+      },
+      "board": {
+        "top": 190,
+        "bottom": 398,
+        "w": 324,
+        "h": 208
+      },
+      "note": {
+        "top": 410,
+        "bottom": 432,
+        "w": 324,
+        "h": 22
+      },
+      "noteText": "",
+      "holes": [
+        {
+          "x": 18,
+          "y": 190,
+          "w": 103,
+          "h": 100
+        },
+        {
+          "x": 129,
+          "y": 190,
+          "w": 103,
+          "h": 100
+        },
+        {
+          "x": 239,
+          "y": 190,
+          "w": 103,
+          "h": 100
+        },
+        {
+          "x": 73,
+          "y": 298,
+          "w": 103,
+          "h": 100
+        },
+        {
+          "x": 184,
+          "y": 298,
+          "w": 103,
+          "h": 100
+        }
+      ],
+      "upCards": 3,
+      "cardRect": {
+        "w": 81,
+        "h": 66
+      }
+    },
+    "mole390": {
+      "viewportHeight": 844,
+      "board": {
+        "top": 193,
+        "bottom": 427,
+        "w": 354,
+        "h": 234
+      },
+      "upCards": 3
+    }
+  },
+  "httpErrors": [
+    {
+      "status": 503,
+      "url": "http://localhost:4344/api/npc"
+    },
+    {
+      "status": 503,
+      "url": "http://localhost:4344/api/npc"
+    }
+  ],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    }
+  ],
+  "pageErrors": [],
+  "issues": [],
+  "steps": [
+    {
+      "at": "2026-11-11T23:05:19.203Z",
+      "name": "brief-360",
+      "detail": {
+        "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+        "fontSize": "14px",
+        "lineHeight": "21.7px",
+        "elementWidth": 296,
+        "lineCount": 1,
+        "rects": [
+          {
+            "top": 141,
+            "left": 32,
+            "right": 46,
+            "width": 14
+          },
+          {
+            "top": 141,
+            "left": 46,
+            "right": 298,
+            "width": 252
+          },
+          {
+            "top": 141,
+            "left": 298,
+            "right": 312,
+            "width": 14
+          }
+        ],
+        "chars": {},
+        "splitWord": false
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:19.788Z",
+      "name": "brief-350",
+      "detail": {
+        "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+        "fontSize": "14px",
+        "lineHeight": "21.7px",
+        "elementWidth": 286,
+        "lineCount": 1,
+        "rects": [
+          {
+            "top": 141,
+            "left": 32,
+            "right": 46,
+            "width": 14
+          },
+          {
+            "top": 141,
+            "left": 46,
+            "right": 298,
+            "width": 252
+          },
+          {
+            "top": 141,
+            "left": 298,
+            "right": 312,
+            "width": 14
+          }
+        ],
+        "chars": {},
+        "splitWord": false
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:20.101Z",
+      "name": "brief-375",
+      "detail": {
+        "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+        "fontSize": "14px",
+        "lineHeight": "21.7px",
+        "elementWidth": 311,
+        "lineCount": 1,
+        "rects": [
+          {
+            "top": 141,
+            "left": 32,
+            "right": 46,
+            "width": 14
+          },
+          {
+            "top": 141,
+            "left": 46,
+            "right": 298,
+            "width": 252
+          },
+          {
+            "top": 141,
+            "left": 298,
+            "right": 312,
+            "width": 14
+          }
+        ],
+        "chars": {},
+        "splitWord": false
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:20.688Z",
+      "name": "brief-390",
+      "detail": {
+        "text": "「展墙上的声调曲线，被人擦成一片空白！」",
+        "fontSize": "15px",
+        "lineHeight": "23.25px",
+        "elementWidth": 326,
+        "lineCount": 1,
+        "rects": [
+          {
+            "top": 141,
+            "left": 32,
+            "right": 47,
+            "width": 15
+          },
+          {
+            "top": 141,
+            "left": 47,
+            "right": 317,
+            "width": 270
+          },
+          {
+            "top": 141,
+            "left": 317,
+            "right": 332,
+            "width": 15
+          }
+        ],
+        "chars": {},
+        "splitWord": false
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:26.693Z",
+      "name": "question-3",
+      "detail": {
+        "tone": 1,
+        "firstTry": true
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:27.875Z",
+      "name": "question-4",
+      "detail": {
+        "tone": 2,
+        "firstTry": true
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:29.059Z",
+      "name": "question-5",
+      "detail": {
+        "tone": 4,
+        "firstTry": true
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:32.925Z",
+      "name": "clues",
+      "detail": {
+        "total": 4,
+        "found": 2,
+        "missing": 2,
+        "texts": [
+          "线索 1框边留下一圈干净的擦痕。",
+          "线索 2地上橡皮屑堆成小山。",
+          "线索 3线索未找到",
+          "线索 4线索未找到"
+        ]
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:34.913Z",
+      "name": "gear-360-geometry",
+      "detail": {
+        "docHeight": 1410,
+        "viewportHeight": 780,
+        "scrollY": 630,
+        "lastCardBottom": 658,
+        "navTop": 740,
+        "navOverlapsLastCard": false,
+        "firstCard": {
+          "top": 404,
+          "bottom": 507,
+          "left": 18,
+          "right": 121,
+          "w": 103,
+          "h": 103
+        },
+        "docWidth": 360,
+        "innerWidth": 360
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:35.815Z",
+      "name": "gear-390-geometry",
+      "detail": {
+        "scrollY": 525,
+        "lastCardBottom": 722,
+        "navTop": 804,
+        "navOverlapsLastCard": false
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:35.817Z",
+      "name": "gear-unlocked",
+      "detail": {
+        "total": 6,
+        "equipped": 2,
+        "locked": 0,
+        "goals": "连签 5 天 · 完美侦查 3 次 · 破获 3 个案件 · 徽章 10 枚"
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:36.847Z",
+      "name": "gear-locked",
+      "detail": {
+        "total": 6,
+        "equipped": 2,
+        "locked": 4,
+        "goals": "连签 0 天 · 完美侦查 0 次 · 破获 0 个案件 · 徽章 0 枚"
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:37.660Z",
+      "name": "mole-360",
+      "detail": {
+        "viewportHeight": 780,
+        "screen": {
+          "top": 0,
+          "bottom": 780,
+          "w": 360,
+          "h": 780
+        },
+        "board": {
+          "top": 190,
+          "bottom": 398,
+          "w": 324,
+          "h": 208
+        },
+        "note": {
+          "top": 410,
+          "bottom": 432,
+          "w": 324,
+          "h": 22
+        },
+        "noteText": "",
+        "holes": [
+          {
+            "x": 18,
+            "y": 190,
+            "w": 103,
+            "h": 100
+          },
+          {
+            "x": 129,
+            "y": 190,
+            "w": 103,
+            "h": 100
+          },
+          {
+            "x": 239,
+            "y": 190,
+            "w": 103,
+            "h": 100
+          },
+          {
+            "x": 73,
+            "y": 298,
+            "w": 103,
+            "h": 100
+          },
+          {
+            "x": 184,
+            "y": 298,
+            "w": 103,
+            "h": 100
+          }
+        ],
+        "upCards": 3,
+        "cardRect": {
+          "w": 81,
+          "h": 66
+        }
+      }
+    },
+    {
+      "at": "2026-11-11T23:05:38.321Z",
+      "name": "mole-390",
+      "detail": {
+        "viewportHeight": 844,
+        "board": {
+          "top": 193,
+          "bottom": 427,
+          "w": 354,
+          "h": 234
+        },
+        "upCards": 3
+      }
+    }
+  ],
+  "finishedAt": "2026-11-11T23:05:38.321Z"
+}

@@ -1,0 +1,776 @@
+{
+  "startedAt": "2026-11-12T02:15:39.816Z",
+  "base": "http://localhost:4344",
+  "screens": {
+    "mastery-entry-360": {
+      "file": "docs/screenshots/2026-11-12/mastery-entry-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1467,
+      "scrollY": 687,
+      "horizontalOverflow": false
+    },
+    "mastery-entry-390": {
+      "file": "docs/screenshots/2026-11-12/mastery-entry-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1449,
+      "scrollY": 605,
+      "horizontalOverflow": false
+    },
+    "mastery-q1-360": {
+      "file": "docs/screenshots/2026-11-12/mastery-q1-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "kind": "spell",
+      "target": "m_o_3"
+    },
+    "mastery-q1-390": {
+      "file": "docs/screenshots/2026-11-12/mastery-q1-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "kind": "spell",
+      "target": "m_o_3"
+    },
+    "mastery-spell-360": {
+      "file": "docs/screenshots/2026-11-12/mastery-spell-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "target": "m_o_3"
+    },
+    "mastery-spell-390": {
+      "file": "docs/screenshots/2026-11-12/mastery-spell-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "target": "m_o_3"
+    },
+    "mastery-q10-360": {
+      "file": "docs/screenshots/2026-11-12/mastery-q10-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false,
+      "kind": "tone",
+      "target": "m_a_3",
+      "header": "第 10 / 10 题★0单音节辨调"
+    },
+    "mastery-result-360": {
+      "file": "docs/screenshots/2026-11-12/mastery-result-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 811,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "parent-gate-360": {
+      "file": "docs/screenshots/2026-11-12/parent-gate-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "parent-report-top-360": {
+      "file": "docs/screenshots/2026-11-12/parent-report-top-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1212,
+      "scrollY": 0,
+      "horizontalOverflow": false
+    },
+    "parent-speed-360": {
+      "file": "docs/screenshots/2026-11-12/parent-speed-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 780
+      },
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "scrollWidth": 360,
+      "scrollHeight": 1212,
+      "scrollY": 160,
+      "horizontalOverflow": false
+    },
+    "parent-speed-390": {
+      "file": "docs/screenshots/2026-11-12/parent-speed-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1212,
+      "scrollY": 160,
+      "horizontalOverflow": false
+    }
+  },
+  "layout": {
+    "masteryCard360": {
+      "text": "★调调的挑战专门练你最近多试了几次才对的地方。9 处待加强 · 10 题→",
+      "top": 1114,
+      "bottom": 1207,
+      "width": 324
+    },
+    "masteryHeader1": "第 1 / 10 题★0听音拼写",
+    "bannerReplay": {
+      "checked": 10,
+      "replayCount": 0,
+      "samples": []
+    },
+    "speed360": {
+      "sectionTop": 607,
+      "cardWidth": 324,
+      "cardRight": 342,
+      "itemCount": 5,
+      "items": [
+        {
+          "label": "一次就答对",
+          "value": "12",
+          "fillStyle": "52%",
+          "fillWidth": 97,
+          "trackWidth": 186,
+          "itemRight": 327
+        },
+        {
+          "label": "第 2 次答对",
+          "value": "5",
+          "fillStyle": "22%",
+          "fillWidth": 41,
+          "trackWidth": 186,
+          "itemRight": 327
+        },
+        {
+          "label": "第 3 次答对",
+          "value": "4",
+          "fillStyle": "17%",
+          "fillWidth": 32,
+          "trackWidth": 186,
+          "itemRight": 327
+        },
+        {
+          "label": "全错被提示",
+          "value": "2",
+          "fillStyle": "9%",
+          "fillWidth": 17,
+          "trackWidth": 186,
+          "itemRight": 327
+        },
+        {
+          "label": "升级前记录",
+          "value": "1",
+          "fillStyle": null,
+          "fillWidth": null,
+          "trackWidth": null,
+          "itemRight": 327
+        }
+      ],
+      "innerWidth": 360,
+      "scrollWidth": 360
+    },
+    "speed390": {
+      "cardWidth": 354,
+      "cardRight": 372,
+      "itemCount": 5,
+      "items": [
+        {
+          "value": "12",
+          "fillWidth": 112
+        },
+        {
+          "value": "5",
+          "fillWidth": 48
+        },
+        {
+          "value": "4",
+          "fillWidth": 37
+        },
+        {
+          "value": "2",
+          "fillWidth": 19
+        },
+        {
+          "value": "1",
+          "fillWidth": null
+        }
+      ],
+      "innerWidth": 390,
+      "scrollWidth": 390
+    }
+  },
+  "data": {
+    "masteryQuestions": [
+      {
+        "slot": 1,
+        "kind": "spell",
+        "target": "m_o_3",
+        "header": "第 1 / 10 题★0听音拼写",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 783,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 546,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 2,
+        "kind": "spell",
+        "target": "sh_i_3",
+        "header": "第 2 / 10 题★0听音拼写",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 459,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 3,
+        "kind": "tone",
+        "target": "m_a_2",
+        "header": "第 3 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 4,
+        "kind": "tone",
+        "target": "m_i_3",
+        "header": "第 4 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 5,
+        "kind": "tone",
+        "target": "b_o_2",
+        "header": "第 5 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 6,
+        "kind": "spell",
+        "target": "m_e_1",
+        "header": "第 6 / 10 题★0听音拼写",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 783,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 546,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 7,
+        "kind": "tone",
+        "target": "b_a_1",
+        "header": "第 7 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 8,
+        "kind": "tone",
+        "target": "m_u_4",
+        "header": "第 8 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 9,
+        "kind": "tone",
+        "target": "m_a_1",
+        "header": "第 9 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      },
+      {
+        "slot": 10,
+        "kind": "tone",
+        "target": "m_a_3",
+        "header": "第 10 / 10 题★0单音节辨调",
+        "answered": true,
+        "afterAnswer": {
+          "innerWidth": 360,
+          "innerHeight": 780,
+          "scrollWidth": 360,
+          "scrollHeight": 780,
+          "scrollY": 0,
+          "horizontalOverflow": false
+        },
+        "strip": {
+          "top": 579,
+          "right": 344,
+          "width": 328
+        }
+      }
+    ],
+    "masteryResult": {
+      "heroText": "100%本局 10 题 · 首答正确 10 题本局得分 100 分累计积分 220神探之眼！四个声调都逃不过你的耳朵。连签 3 天，明天继续保持",
+      "chest": {
+        "opacity": "0",
+        "display": "flex"
+      },
+      "hasCaseClosing": false
+    },
+    "masteryStored": {
+      "sessions": 11,
+      "attempts": 10,
+      "activeKeys": 9
+    },
+    "speed": {
+      "values": [
+        "12",
+        "5",
+        "4",
+        "2",
+        "1"
+      ],
+      "fillWidths": [
+        97,
+        41,
+        32,
+        17,
+        null
+      ]
+    }
+  },
+  "banners": [
+    {
+      "slot": 1,
+      "kind": "spell",
+      "target": "m_o_3",
+      "banner": null
+    },
+    {
+      "slot": 2,
+      "kind": "spell",
+      "target": "sh_i_3",
+      "banner": null
+    },
+    {
+      "slot": 3,
+      "kind": "tone",
+      "target": "m_a_2",
+      "banner": null
+    },
+    {
+      "slot": 4,
+      "kind": "tone",
+      "target": "m_i_3",
+      "banner": null
+    },
+    {
+      "slot": 5,
+      "kind": "tone",
+      "target": "b_o_2",
+      "banner": null
+    },
+    {
+      "slot": 6,
+      "kind": "spell",
+      "target": "m_e_1",
+      "banner": null
+    },
+    {
+      "slot": 7,
+      "kind": "tone",
+      "target": "b_a_1",
+      "banner": null
+    },
+    {
+      "slot": 8,
+      "kind": "tone",
+      "target": "m_u_4",
+      "banner": null
+    },
+    {
+      "slot": 9,
+      "kind": "tone",
+      "target": "m_a_1",
+      "banner": null
+    },
+    {
+      "slot": 10,
+      "kind": "tone",
+      "target": "m_a_3",
+      "banner": null
+    }
+  ],
+  "httpErrors": [],
+  "console": [],
+  "pageErrors": [],
+  "issues": [],
+  "steps": [
+    {
+      "at": "2026-11-12T02:15:43.073Z",
+      "name": "mastery-first-question",
+      "detail": {
+        "kind": "spell",
+        "target": {
+          "id": "m_o_3",
+          "base": "mo",
+          "pinyin": "mǒ",
+          "tone": 3,
+          "initial": "m",
+          "final": "o",
+          "writtenFinal": "o",
+          "medial": "",
+          "finalPart": "o",
+          "zeroInitial": false,
+          "whole": false,
+          "triple": false,
+          "umlaut": false,
+          "group": "simple"
+        }
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:49.420Z",
+      "name": "mastery-q1",
+      "detail": {
+        "kind": "spell",
+        "target": "m_o_3",
+        "header": "第 1 / 10 题★0听音拼写",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:49.783Z",
+      "name": "mastery-q2",
+      "detail": {
+        "kind": "spell",
+        "target": "sh_i_3",
+        "header": "第 2 / 10 题★0听音拼写",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:50.311Z",
+      "name": "mastery-q3",
+      "detail": {
+        "kind": "tone",
+        "target": "m_a_2",
+        "header": "第 3 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:51.308Z",
+      "name": "mastery-q4",
+      "detail": {
+        "kind": "tone",
+        "target": "m_i_3",
+        "header": "第 4 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:51.825Z",
+      "name": "mastery-q5",
+      "detail": {
+        "kind": "tone",
+        "target": "b_o_2",
+        "header": "第 5 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:52.201Z",
+      "name": "mastery-q6",
+      "detail": {
+        "kind": "spell",
+        "target": "m_e_1",
+        "header": "第 6 / 10 题★0听音拼写",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:52.707Z",
+      "name": "mastery-q7",
+      "detail": {
+        "kind": "tone",
+        "target": "b_a_1",
+        "header": "第 7 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:53.194Z",
+      "name": "mastery-q8",
+      "detail": {
+        "kind": "tone",
+        "target": "m_u_4",
+        "header": "第 8 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:53.692Z",
+      "name": "mastery-q9",
+      "detail": {
+        "kind": "tone",
+        "target": "m_a_1",
+        "header": "第 9 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:15:55.108Z",
+      "name": "mastery-q10",
+      "detail": {
+        "kind": "tone",
+        "target": "m_a_3",
+        "header": "第 10 / 10 题★0单音节辨调",
+        "answered": true
+      }
+    },
+    {
+      "at": "2026-11-12T02:16:00.778Z",
+      "name": "speed-360",
+      "detail": {
+        "sectionTop": 607,
+        "cardWidth": 324,
+        "cardRight": 342,
+        "itemCount": 5,
+        "items": [
+          {
+            "label": "一次就答对",
+            "value": "12",
+            "fillStyle": "52%",
+            "fillWidth": 97,
+            "trackWidth": 186,
+            "itemRight": 327
+          },
+          {
+            "label": "第 2 次答对",
+            "value": "5",
+            "fillStyle": "22%",
+            "fillWidth": 41,
+            "trackWidth": 186,
+            "itemRight": 327
+          },
+          {
+            "label": "第 3 次答对",
+            "value": "4",
+            "fillStyle": "17%",
+            "fillWidth": 32,
+            "trackWidth": 186,
+            "itemRight": 327
+          },
+          {
+            "label": "全错被提示",
+            "value": "2",
+            "fillStyle": "9%",
+            "fillWidth": 17,
+            "trackWidth": 186,
+            "itemRight": 327
+          },
+          {
+            "label": "升级前记录",
+            "value": "1",
+            "fillStyle": null,
+            "fillWidth": null,
+            "trackWidth": null,
+            "itemRight": 327
+          }
+        ],
+        "innerWidth": 360,
+        "scrollWidth": 360
+      }
+    },
+    {
+      "at": "2026-11-12T02:16:01.970Z",
+      "name": "speed-390",
+      "detail": {
+        "cardWidth": 354,
+        "cardRight": 372,
+        "itemCount": 5,
+        "items": [
+          {
+            "value": "12",
+            "fillWidth": 112
+          },
+          {
+            "value": "5",
+            "fillWidth": 48
+          },
+          {
+            "value": "4",
+            "fillWidth": 37
+          },
+          {
+            "value": "2",
+            "fillWidth": 19
+          },
+          {
+            "value": "1",
+            "fillWidth": null
+          }
+        ],
+        "innerWidth": 390,
+        "scrollWidth": 390
+      }
+    }
+  ],
+  "finishedAt": "2026-11-12T02:16:02.418Z"
+}

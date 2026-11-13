@@ -262,6 +262,13 @@
   line-height: 1.55;
 }
 
+/* 360px 下 15px 一行差 4px，会把「空白」拆到两行；缩 1px 保持整句一行。 */
+@media (max-width: 380px) {
+  .brief-line {
+    font-size: 14px;
+  }
+}
+
 .brief-text {
   margin: 0 0 10px;
   color: var(--ink-soft);
