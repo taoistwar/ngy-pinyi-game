@@ -377,7 +377,7 @@ curl http://localhost:4344/api/health
 - [ ] 没有泄露 Key、儿童个人信息或 `.env`。
 - [ ] [CURRENT_STATE.md](CURRENT_STATE.md) 已更新（日期、状态、验证结果、差距、下一步）。
 - [ ] 文档与实现一致；行为变化已同步 README / docs。
-- [ ] 若已初始化 git：拆分 commit 与功能 commit 分开，未使用 `--no-verify`。
+- [ ] 若已初始化 git：拆分 commit 与功能 commit 分开，未使用 `--no-verify`；满足以上全部条件后按 §9.1 为本次任务自动创建 commit。
 
 ---
 
@@ -390,6 +390,17 @@ curl http://localhost:4344/api/health
 - 提交前检查 `git diff`，确认没有 `.env`、Key、构建产物、调试代码。
 - 不跳过 hooks，不使用 `--no-verify`。
 - 不 force push 共享分支。
+
+### 9.1 任务完成后自动提交
+
+每个开发任务在满足 §8「完成定义」**全部**条件后，由开发 AI 主动为**本次任务**创建 commit，不再等用户手动提交：
+
+- **先完成、再提交**：§8 逐条满足（测试先红后绿或已注明无法自动化、`npm run build` 通过、无越层、无环依赖、无超长文件、无 Key/`.env` 泄漏、CURRENT_STATE 已更新、文档与实现一致）才提交；带病不提交。
+- **一个 commit 一件事，只暂存本次任务**：用 `git add <具体文件>` 精确暂存本次逻辑上的改动，**不夹带**工作区里其它批次/无关的未提交改动；提交前用 `git status` / `git diff --cached` 复核暂存范围。
+- **提交信息**：`type(scope): 摘要（§7.x 批次号）` + 正文（改了什么 / 测试先红后绿 / 验证了什么 / 没验证什么），与仓库既有 commit 与 CURRENT_STATE 批次记录对齐。
+- **提交前检查**：`git diff --cached` 确认无 `.env`、Key、构建产物、调试代码；不跳 hooks、不用 `--no-verify`、不 force push 共享分支。
+- **提交后**：在交付说明（§10）里给出 commit hash 与提交范围；工作区若仍留有其它未提交批次，逐一列出并说明未纳入本次 commit。
+- 纯拆分 / 纯格式化 / 纯重命名 commit 与功能 commit 仍分开（沿用上面纪律）。
 
 ---
 
