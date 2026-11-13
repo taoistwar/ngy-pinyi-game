@@ -5,7 +5,7 @@ import swSource from '../../public/sw.js?raw'
 const ORIGIN = 'https://game.test'
 const SHELL = `${ORIGIN}/`
 const SW_URL = `${ORIGIN}/sw.js`
-const CACHE_NAME = 'tone-detective-shell-v2'
+const CACHE_NAME = 'tone-detective-shell-v3'
 
 type Handler = (event: Record<string, unknown>) => void
 

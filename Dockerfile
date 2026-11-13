@@ -10,6 +10,7 @@ FROM node:20-alpine
 WORKDIR /home/user/app
 ENV NODE_ENV=production PORT=7860
 COPY package*.json ./
+# 前端依赖已在构建阶段打进 dist，运行镜像只需要 express 与 compression
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY server ./server

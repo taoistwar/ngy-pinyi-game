@@ -20,10 +20,8 @@
     "words:select": "vite-node scripts/select-playable-words.ts"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "phaser": "^4.2.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "compression": "^1.8.2",
+    "express": "^4.21.2"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -33,7 +31,10 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^25.0.1",
+    "phaser": "^4.2.1",
     "pinyin-pro": "^3.29.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "supertest": "^7.3.1",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",

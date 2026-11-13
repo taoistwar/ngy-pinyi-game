@@ -141,6 +141,52 @@ describe('report route', () => {
   })
 })
 
+describe('api error handling', () => {
+  it('returns json for malformed request bodies', async () => {
+    const app = await loadApp()
+
+    for (const url of ['/api/npc', '/api/report']) {
+      const response = await request(app)
+        .post(url)
+        .set('Content-Type', 'application/json')
+        .send('{"broken":')
+
+      expect(response.status).toBe(400)
+      expect(response.headers['content-type']).toContain('application/json')
+      expect(response.body).toEqual({ error: 'invalid_json' })
+    }
+  })
+
+  it('returns json when the body exceeds the size limit', async () => {
+    const app = await loadApp()
+    const huge = JSON.stringify({ padding: 'x'.repeat(9000) })
+
+    for (const url of ['/api/npc', '/api/report']) {
+      const response = await request(app)
+        .post(url)
+        .set('Content-Type', 'application/json')
+        .send(huge)
+
+      expect(response.status).toBe(413)
+      expect(response.headers['content-type']).toContain('application/json')
+      expect(response.body).toEqual({ error: 'payload_too_large' })
+    }
+  })
+})
+
+describe('compression', () => {
+  it('gzips static responses when the client accepts gzip', async () => {
+    const app = await loadApp()
+    await writeFile(path.join(distDir, 'big.css'), 'a'.repeat(4096))
+    const response = await request(app)
+      .get('/big.css')
+      .set('Accept-Encoding', 'gzip')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['content-encoding']).toBe('gzip')
+  })
+})
+
 describe('static files and fallback', () => {
   it('serves built assets with cache headers', async () => {
     const app = await loadApp()
@@ -185,6 +231,16 @@ describe('static files and fallback', () => {
     expect(response.status).toBe(200)
     expect(response.text).toContain('声调侦探')
     expect(response.headers['content-type']).toContain('text/html')
+  })
+
+  it('returns 404 for missing asset files instead of the html shell', async () => {
+    const app = await loadApp()
+
+    for (const url of ['/assets/index-old.js', '/audio/missing.mp3?cache=1']) {
+      const response = await request(app).get(url)
+      expect(response.status).toBe(404)
+      expect(response.headers['content-type']).not.toContain('text/html')
+    }
   })
 
   it('returns json 404 for unknown api routes', async () => {

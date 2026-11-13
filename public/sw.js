@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'tone-detective-'
-const CACHE_NAME = `${CACHE_PREFIX}shell-v2`
+const CACHE_NAME = `${CACHE_PREFIX}shell-v3`
 const SHELL_URL = new URL('./', self.location.href)
 const FALLBACK_URL = new URL('./index.html', self.location.href)
 const MANIFEST_URL = new URL('./audio/manifest.json', self.location.href)

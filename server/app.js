@@ -1,4 +1,5 @@
 import express from 'express'
+import compression from 'compression'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createNpcHandler, npcConfigured } from './npc.js'
@@ -54,6 +55,8 @@ export function createApp({ distDir = DEFAULT_DIST } = {}) {
     next()
   })
 
+  app.use(compression())
+
   const npcLimiter = createRateLimiter(NPC_LIMIT)
   const reportLimiter = createRateLimiter(REPORT_LIMIT)
 
@@ -95,11 +98,34 @@ export function createApp({ distDir = DEFAULT_DIST } = {}) {
       res.status(404).json({ error: 'not_found' })
       return
     }
+    // 缺失的静态文件不能回退成 index.html，否则 Service Worker 会把 HTML 缓存成脚本/音频。
+    if (req.path !== '/index.html' && path.extname(req.path)) {
+      res.status(404).type('text/plain').send('Not Found')
+      return
+    }
     res.sendFile(path.join(distDir, 'index.html'), (error) => {
       if (error) {
         res.status(503).type('text/plain').send('前端尚未构建：请先运行 npm run build。')
       }
     })
+  })
+
+  app.use((error, req, res, next) => {
+    if (res.headersSent) {
+      next(error)
+      return
+    }
+    if (req.path.startsWith('/api/')) {
+      if (error.type === 'entity.parse.failed') {
+        res.status(400).json({ error: 'invalid_json' })
+        return
+      }
+      if (error.type === 'entity.too.large') {
+        res.status(413).json({ error: 'payload_too_large' })
+        return
+      }
+    }
+    next(error)
   })
 
   return app
