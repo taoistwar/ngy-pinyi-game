@@ -32,7 +32,8 @@ export function PlayChrome({
 }) {
   const percent = total > 0 ? Math.round(((index + 1) / total) * 100) : 0
   const [fanfare, setFanfare] = useState<{ message: string; key: number } | null>(null)
-  const [intro, setIntro] = useState(true)
+  // 补弱项每题都会重挂子关卡，只有轮次首题需要开场横幅。
+  const [intro, setIntro] = useState(index === 0)
   const prevCombo = useRef(combo)
 
   useEffect(() => {

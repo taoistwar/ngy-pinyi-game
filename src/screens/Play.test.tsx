@@ -79,6 +79,18 @@ describe('Play mastery round', () => {
     expect(container.textContent?.match(/第 1 \/ 2 题/g)).toHaveLength(1)
   })
 
+  it('does not replay the round intro banner on every mastery question', () => {
+    const { container } = render(
+      <Play config={CONFIG} progress={masteryProgress()} onExit={vi.fn()} onFinish={vi.fn()} />
+    )
+
+    expect(container.querySelector('.stage-banner')).not.toBeNull()
+    answerCurrent(container)
+    fireEvent.click(screen.getByText('下一题'))
+
+    expect(container.querySelector('.stage-banner')).toBeNull()
+  })
+
   it('keeps the next label until the last mastery question', () => {
     const onFinish = vi.fn()
     const { container } = render(
