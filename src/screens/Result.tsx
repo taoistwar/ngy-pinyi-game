@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
 import { starsFor } from '../game/report'
-import { playChestOpen } from '../game/audio'
+import { playChestOpen, playSyllable, playWord, unlockAudio } from '../game/audio'
+import { SYLLABLE_BY_ID } from '../data/syllables'
+import { WORDS } from '../data/words'
+import { rulesFor } from '../game/difficulty'
 import { CASE_BY_ID } from '../game/cases'
 import { cluesEarned, storyFor } from '../game/case-stories'
 import { gearLabel } from '../game/gear'
-import type { RoundSummary } from '../game/round'
+import type { QuestionResult, RoundSummary } from '../game/round'
 import { CaseClosing } from '../components/CaseClosing'
 import { Celebration } from '../components/Celebration'
 import { Mascot } from '../components/Mascot'
+
+const WORD_BY_ID = new Map(WORDS.map((word) => [word.id, word]))
 
 type Props = {
   summary: RoundSummary
@@ -76,6 +81,18 @@ export function Result({
     return () => window.clearTimeout(timer)
   }, [stars])
 
+  function replay(item: QuestionResult) {
+    unlockAudio()
+    const rate = rulesFor(summary.config.difficulty).speechRate
+    const syllable = SYLLABLE_BY_ID.get(item.id)
+    if (syllable) {
+      void playSyllable(syllable, rate)
+      return
+    }
+    const word = WORD_BY_ID.get(item.id)
+    if (word) void playWord(word, rate)
+  }
+
   return (
     <div className="screen result-screen">
       <header className="play-header">
@@ -120,6 +137,34 @@ export function Result({
           <ul className="review-list">
             {wrong.map((item) => (
               <li key={item.id} className="review-item">
+                <button
+                  type="button"
+                  className="review-replay"
+                  onClick={() => replay(item)}
+                  aria-label={`再听 ${item.label}`}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                      d="M4 9v6h4l5 4V5L8 9H4z"
+                      fill="currentColor"
+                    />
+                    <path
+                      d="M16 8.5a5 5 0 0 1 0 7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M18.5 6a8 8 0 0 1 0 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  再听
+                </button>
                 <span className="review-label">{item.label}</span>
                 <span className="review-exp">{item.expected}</span>
                 <span className="review-chosen">

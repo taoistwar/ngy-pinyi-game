@@ -4,6 +4,19 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RoundSummary } from '../game/round'
 import { Result } from './Result'
+import { playSyllable, playWord } from '../game/audio'
+
+vi.mock('../game/audio', () => ({
+  unlockAudio: vi.fn(),
+  playSyllable: vi.fn().mockResolvedValue(undefined),
+  playWord: vi.fn().mockResolvedValue(undefined),
+  playChestOpen: vi.fn(),
+  playSuccess: vi.fn(),
+  playError: vi.fn(),
+  playFanfare: vi.fn(),
+  playToneContour: vi.fn(),
+  speakNpc: vi.fn()
+}))
 
 const CONFIG = { mode: 1 as const, count: 1, filter: 'all' as const }
 
@@ -25,6 +38,84 @@ afterEach(() => {
 })
 
 describe('Result', () => {
+  it('lets the child replay the sound of each missed question', async () => {
+    const user = userEvent.setup()
+    vi.mocked(playSyllable).mockClear()
+    vi.mocked(playWord).mockClear()
+
+    render(
+      <Result
+        summary={summary({
+          results: [
+            { id: 'm_a_2', label: 'má', expected: '二声', chosen: '一声', correct: false, points: 0 }
+          ]
+        })}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={0}
+      />
+    )
+
+    const button = screen.getByRole('button', { name: '再听 má' })
+    await user.click(button)
+    // 经唯一音频入口发声，音节对象按 SYLLABLE_BY_ID 还原，语速跟难度档（默认 normal = 1）
+    expect(vi.mocked(playSyllable)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(playSyllable).mock.calls[0][0].id).toBe('m_a_2')
+    expect(vi.mocked(playSyllable).mock.calls[0][1]).toBe(1)
+    expect(vi.mocked(playWord)).not.toHaveBeenCalled()
+  })
+
+  it('replays a word question with the whole word audio', async () => {
+    const user = userEvent.setup()
+    vi.mocked(playSyllable).mockClear()
+    vi.mocked(playWord).mockClear()
+
+    render(
+      <Result
+        summary={summary({
+          config: { ...CONFIG, mode: 2, difficulty: 'hard' },
+          results: [
+            { id: 'mama', label: '妈妈', expected: 'mā ma', chosen: 'mā mǎ', correct: false, points: 0 }
+          ]
+        })}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={0}
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: '再听 妈妈' }))
+    expect(vi.mocked(playWord)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(playWord).mock.calls[0][0].id).toBe('mama')
+    // 困难档语速 1.1
+    expect(vi.mocked(playWord).mock.calls[0][1]).toBe(1.1)
+    expect(vi.mocked(playSyllable)).not.toHaveBeenCalled()
+  })
+
+  it('ignores an unknown review id instead of crashing', async () => {
+    const user = userEvent.setup()
+    vi.mocked(playSyllable).mockClear()
+    vi.mocked(playWord).mockClear()
+
+    render(
+      <Result
+        summary={summary({
+          results: [
+            { id: 'not-a-real-id', label: 'x', expected: '一声', chosen: '二声', correct: false, points: 0 }
+          ]
+        })}
+        onReplay={vi.fn()}
+        onHome={vi.fn()}
+        totalScore={0}
+      />
+    )
+
+    const button = screen.getByRole('button', { name: '再听 x' })
+    await user.click(button)
+    expect(vi.mocked(playSyllable)).not.toHaveBeenCalled()
+    expect(vi.mocked(playWord)).not.toHaveBeenCalled()
+  })
+
   it('lists wrong answers and lets the child replay or go home', async () => {
     const user = userEvent.setup()
     const onReplay = vi.fn()
