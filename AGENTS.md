@@ -149,7 +149,7 @@ server/index.js
 | [src/styles/play.css](src/styles/play.css) | 599 | **已贴 600 预警线**：下次改动前先拆（按关卡拆 play-tone / play-word / play-spell）；答题页新增样式请放 play-game / play-cards，不要再往上加 |
 | [src/styles/home.css](src/styles/home.css) | 564 | 新增代码前先确认余量；连签与装备样式已另起 `gear.css`，不要再往上加 |
 | [src/screens/Home.tsx](src/screens/Home.tsx) | 436 | 当前最大页面文件；首页三 Tab（今日悬案 / 练习 / 我的）+ 装备面板挂载 + 小游戏入口（传范围与档位） |
-| [src/styles/play-game.css](src/styles/play-game.css) | 439 | 答题关卡场景、开场横幅、HUD、监听舱、底栏、题干行与报错按钮（2026-11-08 新增，2026-11-10 加报错样式） |
+| [src/styles/play-game.css](src/styles/play-game.css) | 440 | 答题关卡场景、开场横幅、HUD、监听舱、底栏、题干行与报错按钮（2026-11-08 新增，2026-11-10 加报错样式） |
 | [src/styles/result.css](src/styles/result.css) | 432 | 余量充足 |
 | [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 442 | 冒险 React 封装 + HUD / 画布内浮层 / 听音门答题卡 / 虚拟按键 |
 | [src/screens/adventure/scenery.ts](src/screens/adventure/scenery.ts) | 414 | 冒险 Phaser 纯绘制层（2026-11-11 新增，当前最大 TS 逻辑文件）：夜空 / 山 / 草岛 / 金币 / 小怪 / 音叉门 / 旗 / 侦探 |
@@ -234,7 +234,7 @@ server/index.js
   - `src/components/CaseClosing.tsx`：线索卡数量、未找到线索的文案、指认错人只标「已排除」并可继续选、指认成功出庆祝与真凶文案
   - `src/components/GearPanel.tsx`：目标进度行、已装备卡片禁用、未解锁卡片禁用并显示解锁条件、点击回传槽位与 id
   - `server/npc.js`：输入校验、未配置 Key、输出归一化、缓存、上游失败
-  - `server/app.js`：健康检查（含 report 状态）、NPC 400/429/503、报错 400/429/503、静态缓存、SPA 回退、未构建 503
+  - `server/app.js`：健康检查（含 report 状态）、NPC 400/429/503、报错 400/429/503、静态缓存、SPA 回退（带扩展名的缺失静态文件返回 404，不再回退外壳）、`/api/*` 非法 JSON 返回 JSON 400、超限请求体返回 JSON 413、可压缩静态响应启用 gzip（mp3 等已压缩类型不压）、未构建 503
   - `server/report.js`：字段白名单与超长截断、未配置 Key、issue 标题/正文（含复现步骤）、标签、上游失败
   - `src/game/issue.ts`：报错载荷（题目字段 + 音频来源 + 页面/构建信息）、空字段裁剪、回执与错误码、网络失败
   - `src/game/npc.ts`：本地提示层级、错误类型分流、鼓励/连击文案与长度
@@ -245,7 +245,7 @@ server/index.js
   - `server/audio-manifest.test.js`：校验 `public/audio/manifest.json` 与磁盘上的 mp3 一致（用 `recordingTextFor` 判定"有录音源该有 mp3"，含拼音源音节）
   - `src/screens/play/NpcBubble.tsx`：延迟朗读、提示替换合并、兜底不朗读
   - `src/screens/play/*.tsx`：三关关键交互（首答结算、三次错误揭示、整体认读、错块标记、10 秒超时、重听限制、轻松档曲线、连击累计与打断）、案件局线索点数量与点亮数一致、非案件局不渲染线索轨道、答对后仍可重听、报错按钮提交与失败重试、`attemptsUsed`/`npcUsed`（仅主动点提示按钮）/`timedOut`/`chosenMedial`/`chosenWhole` 新字段写回
-  - `src/screens/Play.tsx`：补弱项 10 题轮由外层进度驱动页头计数（`第 N / 10 题`，不再每题 `1 / 1`）、末题才显示「查看侦查结果」、结算合并 10 题结果交回一次 `onFinish`、退出确认点「取消」留在本局
+  - `src/screens/Play.tsx`：补弱项 10 题轮由外层进度驱动页头计数（`第 N / 10 题`，不再每题 `1 / 1`）、末题才显示「查看侦查结果」、结算合并 10 题结果交回一次 `onFinish`、退出确认点「取消」留在本局、换题不重播开场横幅（只有第 1 题出现 `.stage-banner`）
   - `src/App.tsx`：一局完整流转、结算写进度与徽章、返回首页、重挂载读取已存报告、连签与完美侦查写回、结算页庆祝新解锁装备、从"我的"Tab 换装写回 localStorage、小游戏成绩入库（不跳结算页、不计每日、不写案件星级）、小游戏敲错进错项池且干净重开推进 `firstTrySessions`、未敲就退出小游戏不写存档、`sessions` 计数与 `mastery` 落库
   - `src/screens/Home.tsx`：覆盖数字、每日配置、范围筛选传递、每日锁定、统计与徽章、侦探等级、升档建议、连签药丸与过期显示、英雄区按装备渲染、"我的"Tab 装备列表与点击、小游戏入口卡（无回调不渲染、文案无原型字样、把所选范围与档位一起传出）
   - `src/screens/Parent.tsx`：算术门禁、无记录报告、重置确认、返回、答题速度分布区块（4+1 档）
@@ -277,7 +277,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 55 个测试文件、561 个测试全部通过（2026-11-11「声调冒险界面美化」批次后实测，新增 `palette.test.ts` 1 文件 / 9 用例；此前 2026-11-10 为 54 文件 / 552 用例）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 55 个测试文件、566 个测试全部通过（2026-11-13「服务端 gzip 压缩」批次后实测，新增 `server/app.test.js` 一条 gzip 用例；同日稍早「`/api/*` 请求体错误统一 JSON」为 565，§7.Z 第一版为 564，2026-11-12 §7.X 为 563，同日稍早 §7.W 为 562，§7.V 为 561，2026-11-11 为 55 文件 / 561 用例）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 
@@ -360,7 +360,7 @@ curl http://localhost:4344/api/health
 
 - Vite 代理写死 `http://127.0.0.1:7860`；服务端换端口时 NPC 会静默回退本地提示。
 - git 已有首次提交（`26366ac`）；`.gitignore` 已加 `!.env.example` 放行示例文件，并忽略 `.agnes/`（IDE 数据）与 Windows 产生的 `NUL` 垃圾文件。
-- Docker 镜像已于 2026-11-06 用含 1970 条录音的源码实际构建并验收（镜像 `57128b6e9259`，172 MB，容器内录音播放 / Service Worker 接管 / 停服离线重载均通过，见 CURRENT_STATE §7.A）。**之后源码已多次变动（打地鼠正式化、声音报错、补弱项入口），上线前必须用当前源码重新 `docker build` 并复验一次**；平台侧上传魔搭仍未做。
+- Docker 镜像已于 2026-11-13 用当前源码（含 favicon、SW v3、静态 404 硬化、`/api/*` 请求体错误统一 JSON、服务端 gzip 压缩）重建并完成容器验收（镜像 `d0769af3f7a8`，168 MB，HTTP / 录音 / Service Worker 接管 / 停容器离线重载 / gzip 均通过，见 CURRENT_STATE §2.4 / §7.Y / §7.Z / §7.AB）。运行阶段只装 express 与 compression，前端依赖已移到 `devDependencies`；上线前不必再重建，平台侧上传魔搭仍未做。
 
 ---
 

@@ -1,7 +1,7 @@
 ﻿﻿# CURRENT_STATE — 声调侦探
 
 > 项目：`tone-detective` / 《声调侦探》
-> 更新：2026-11-11
+> 更新：2026-11-13
 > 用途：下一次接手的 AI 先读本文件，按这里的现状继续，不要重新问一遍背景。
 > 工程规则见 [AGENTS.md](AGENTS.md)；本文件只记录当前状态。
 
@@ -9,7 +9,13 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-11 §7.U 后实测）：`vitest run` 55 文件 / 561 用例全绿（新增 `palette.test.ts` 1 文件 / 9 用例），`tsc --noEmit` 0 错，`vite build` 通过（91 模块），`public/audio` 1973 条 mp3 与 `manifest.json` 一致。**
+**当前全量基线（2026-11-13 §7.AB 后实测）：`vitest run` 55 文件 / 566 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过（`index-DY_53GRt.js` 291.83 kB / gzip 105.04 kB，CSS 58.82 kB / gzip 11.81 kB），`public/audio` 1973 条 mp3 与 `manifest.json` 一致。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。**
+
+**最新一笔（2026-11-12 → 11-13）：SPA 回退对缺失的带扩展名静态文件改回 404（详见 §7.X）**：以前 `server/app.js` 的 `app.get('*')` 会把 `/audio/xxx.mp3`、`/assets/old.js` 这类不存在的文件也返回 200 的 `index.html`，而 `public/sw.js` 的静态分支只看 `status === 200` 就缓存，存在把 HTML 当成录音/脚本永久留下的风险（§10.45）。现在带扩展名且文件不存在的路径直接 `404 text/plain`（`/index.html` 与无扩展名的客户端路由仍回退外壳）；`CACHE_NAME` 从 `shell-v2` 升到 `shell-v3` 清掉可能已污染的旧缓存。TDD 先补 `server/app.test.js` 失败用例（200 → 期望 404）再实现；已按用户要求终止 4344 上的旧服务（PID 72204）并用当前源码重启，curl 实测缺失 mp3/js 均 404、`/case/1` 与 `/parent` 200 HTML、`/api/missing` 404 JSON、`/sw.js` 带 `shell-v3`；系统 Chrome 实测 SW 已接管、缓存只有 `shell-v3`，预置的旧 `shell-v2` 在激活后被清掉；另补 `public/favicon.svg` 并在 `index.html` 声明，`/favicon.svg` 返回 200 `image/svg+xml`、控制台 0 报错；`vitest run` 55 文件 / 563 用例全绿。同日还把 phaser/react/react-dom 移入 `devDependencies` 并重建镜像 `tone-detective:latest`（`74d59064601b`，168 MB），容器内 HTTP 与浏览器在线/停容器离线验收通过（详见 §7.Y）。2026-11-13 又补了 `/api/*` 请求体错误的统一 JSON 响应（非法 JSON 400、超限 413，详见 §7.Z），并重建镜像（`7901cfef4ced`，168 MB）。同日稍晚给服务端加 `compression` 中间件启用 gzip（详见 §7.AB）：JS 307 KB → 105 KB、本地冷加载首屏 ~359 KB → ~118 KB，mp3 不压，400/413/404/SW-v3/health 全不变，镜像复建为 `d0769af3f7a8`（168 MB，当前 `latest`）。
+
+**同日稍早（2026-11-12）：补弱项 10 题轮与家长报告「答题速度分布」补齐截图级验收，并修掉补弱项每题重播开场横幅的缺陷（详见 §7.W）**：同一套 Playwright + 系统 Chrome 在生产构建（`PORT=4344 npm start`）上以 360×780 / 390×844 实拍 12 张截图，存 [docs/screenshots/2026-11-12/](docs/screenshots/2026-11-12/)（几何与数值在 `report-mastery-parent.json`）。补弱项用 9 个 active 错项种子走完 10 题混合轮（ToneRound + SpellRound），页头 `第 1 / 10 → 第 10 / 10 题`、末题才出「查看侦查结果」、10 条 attempt 落库、`sessions` 10 → 11；家长报告速度分布 5 档数值与种子一致（12 / 5 / 4 / 2 / 1），条宽逐档递减，360/390 均无横滚。缺陷：`MasteryRound` 用 `key={index}` 逐题重挂子关卡，`PlayChrome` 的开场横幅因此第 2–10 题各重播一次（9/9），把第 10 题整屏遮住；修法是把 `intro` 初始值改为 `index === 0`，先补失败用例再转绿（55 文件 / 562 用例）。
+
+**同日更早（2026-11-12）：报案单 / 线索卡 / 装备卡 / 打地鼠棋盘补齐截图级验收，并修掉两处样式缺陷（详见 §7.V）**：用 Playwright 驱动系统 Chrome，在生产构建（`PORT=4344 npm start`）上以 350/360/375/390px 实拍 16 张截图，存 [docs/screenshots/2026-11-12/](docs/screenshots/2026-11-12/)。① 360px 下今日悬案标题 `「展墙上的声调曲线，被人擦成一片空白！」` 折出孤儿行，`cases.css` 在 ≤380px 降到 14px（350/360/375 单行，390 保持 15px）；② 答题答对后 `+N 分` 飘字因 `.answer-strip` 没有定位而锚到视口，出现在屏幕外（y ≈ −17px）并让页面可横向拖动 4–7px，给 `play-game.css` 的 `.answer-strip` 补 `position: relative` 后回到答案条右上角，360/390 全时段 `scrollWidth === innerWidth`。线索卡 / 装备卡 / 打地鼠棋盘未发现其它缺陷；2 条 `503 /api/npc` 是未配置 Key 的预期回退（§10.4）。`vitest run` 55 文件 / 561 用例全绿。
 
 **最新一笔（2026-11-11）：「声调冒险」界面美化（详见 §7.U）**：用户反馈画面太丑，本轮把黑底几何图形换成黄昏夜空插画风（渐变天幕 + 星月 + 视差云/三层山/树丛 + 草岛平台与花蘑菇 + 金币/史莱姆/音叉门/终点旗/小侦探），外层重做顶栏、HUD 卡片、观察窗边框、听音门答题卡（声调符号 + 调型曲线）与虚拟按键。新增纯叶子 `src/screens/adventure/palette.ts`（113 行，9 条 TDD 用例）与 Phaser 纯绘制层 `scenery.ts`（414 行），`PlatformerScene.ts` 只留状态与手动 AABB 物理；样式拆成 `adventure.css` 335 + 新 `adventure-gate.css` 293（合并版曾 623 行，按 600 预警线及时拆开）。**判定、计分、关卡数据、存档结构一律未动**。生产构建在 Chrome 390/360px 实测：首屏、门前、听音答题卡、答对开门后场景共 4 张截图核对；键盘走到第一扇门 → 答「第2声」→ 叠层消失且血量仍 3；360px 无横向滚动；控制台 0 错 / 0 警。顺手关闭 §10.53 的并行抖动（`Adventure.test.tsx` 的 `waitForBoot` 放宽到 3s，断言未改）。
 
@@ -61,7 +67,7 @@
 
 **Step 9 已完成（commit `3a23f9c`，2026-11-10 复核源码属实）**：补弱项「主动进一轮」入口已接上——练习 Tab 的「调调的挑战」卡（[src/screens/Home.tsx:353](src/screens/Home.tsx#L353)，`activeMasteryCount ≥ 5` 才渲染，卡面显示「N 处待加强 · 10 题」）+ [src/screens/Play.tsx:66](src/screens/Play.tsx#L66) 的 `MasteryRound` 混合 10 题轮（`config.mastery` 走 `buildMasteryRound` 选题，逐题委托 Tone/Word/Spell 子关渲染并合并结果，末题交回现有 `App.finish` → 自动写 session + mastery）。数据记录链（记录 → 掌握退出 → 家长可见）自此完整、可测、已提交。该批次自测基线为 **50 测试文件 / 486 用例**（文件数于 2026-11-10 实测为 50，原文记 48）；Step 9 落地后全量升到 **535 用例全绿**，`npm run build` 通过。
 
-**尚未做**：① Step 11 的**截图级**视觉验收——本机 `take_screenshot` 仍报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`；已用 360px 同源 iframe 在生产构建上跑通补弱项整轮、家长报告速度分布与 DOM 几何（无横滚，见 §7.N），但没有像素截图；② server HTTP 冒烟（`/api/health`、medial 入参 200）。
+**当时尚未做（均已完成）**：① Step 11 的**截图级**视觉验收——2026-11-12 已用 Playwright + 系统 Chrome 补完补弱项轮次与家长报告（§7.W）；② server HTTP 冒烟——2026-11-10 已完成（§7.S）。
 
 **2026-11-10 游戏性加强第四项已正式化：「声调打地鼠」从原型换成真实玩法（用户已回复「确认」）**。按 AGENTS.md §5，用户确认交互后回到 TDD 把假数据层整层换掉，**仓库里已无任何 fake**：
 
@@ -77,7 +83,7 @@
 
 **提交状态注意**：小游戏正式化的代码被并发的一次 `git add` 扫进了 `00f21e4`（该 commit 文案仍写「打地鼠原型」，与实际内容不符）；2026-11-10 的 mastery 字段接线修复与本轮文档更新**尚未提交**（用户未要求提交）。
 
-三关可玩的核心玩法版本已实现并通过生产构建，案件地图（主线 1–6 + 专项 A/B/C）已接入首页与顺序解锁，服务端、Docker 镜像与部署文档齐备；2026-11-06 已用包含 1970 条录音的当前源码重新 `docker build`（镜像 `57128b6e9259`，172 MB）并完成容器内验收——含录音播放、Service Worker 接管、停服离线重载与答题，尚未上传魔搭创空间。
+三关可玩的核心玩法版本已实现并通过生产构建，案件地图（主线 1–6 + 专项 A/B/C）已接入首页与顺序解锁，服务端、Docker 镜像与部署文档齐备；2026-11-12 已用当前源码重建镜像（`tone-detective:latest`，`74d59064601b`，168 MB）并完成容器 HTTP 与浏览器在线/停容器离线验收（见 §7.Y），尚未上传魔搭创空间。
 
 **2026-11-09 游戏性加强第一批：案件剧情 + 反馈爽感 + 目标与收集系统**（本轮四项计划里的前三项；第四项「新小游戏模式」同日先交出可点原型，**已于 2026-11-10 经用户确认后正式化，见本节开头与 §7.K**）。三块都按 TDD 走完红→绿，基线从 41 文件 / 345 测试升到 **44 文件 / 388 测试**，`npm run build` 通过（81 模块，index JS 270.23 kB / gzip 98.02 kB，CSS 见 `dist`），生产构建实测过一遍首页→报案单→答题→结算→装备的完整链路：
 
@@ -236,6 +242,9 @@ docker run --rm -p 7860:7860 \
 - 多阶段构建、非 root 用户、`EXPOSE 7860`，见 [Dockerfile](Dockerfile)。
 - 2026-11-06 已用当前源码（含 1970 条录音）重新构建：镜像 `localhost/tone-detective:local`，ID `57128b6e9259`，**172 MB**（录音前为 149 MB），构建耗时约 62 秒；容器内 `npm run build` 产物哈希与本地 `dist` 完全一致（`index-CbxqTpxE.js` / `index-CQJbbACH.css`），容器内 `dist` 23.5 MB、`/home/user/app` 33.6 MB、mp3 计数 1970。验收见第 7 节。
 - 2026-11-10 用含个人错项系统（mastery）+ 声音报错 + 打地鼠正式化的最新源码重建镜像 `tone-detective:latest`（ID `278657c248e4`，多阶段 node:20-alpine）：容器 `td-mastery-2` 以 17860:7860 起（本机 7860 被占），`/api/health` 返回 `{"ok":true,"npc":"fallback","report":"fallback"}`；`POST /api/npc` 带 `errorType=medial` 校验放行（503 `npc_not_configured`，非 400）；`/` 出 index.html、`/sw.js` 出 Service Worker，静态与 SPA 回退均正常。容器已清理。
+- 2026-11-12 用当前源码（含 favicon、SW v3、静态 404 硬化）重建镜像 `localhost/tone-detective:latest`（ID `74d59064601b`，**168 MB**）：首建为 310 MB，原因是运行阶段 `npm ci --omit=dev` 仍把 phaser/react/react-dom（约 146 MB）装进镜像；把三者移到 `devDependencies`、运行阶段只留 express 后重建。分层约 base 138 MB + `dist` 25.3 MB + 生产依赖 4.37 MB + `server` 48.1 kB。容器 `td-verify-1112` 以 17862:7860 完成 HTTP 与浏览器在线/停容器离线验收后删除，详见 §7.Y。
+- 2026-11-13 补 `/api/*` 请求体错误统一 JSON（非法 JSON 400、超限 413）后重建镜像（ID `7901cfef4ced`，**168 MB**）：容器 `td-api-1113b` 以 17864:7860 复验——health 200、`/api/npc` 与 `/api/report` 的非法 JSON 均 `400 application/json`（`{"error":"invalid_json"}`）、9000 字符填充的超限请求体均 `413 application/json`（`{"error":"payload_too_large"}`）、缺失 mp3 仍 `404 text/plain`、`/api/missing` 404 JSON、`/sw.js` 为 `shell-v3`、首页 200；容器已删除。本次产物又被同日稍晚的 gzip 批次取代（见下条；同日稍早的 `90c2153a16da` 只含 400 分支，亦已被取代）。
+- 2026-11-13 稍晚给服务端加 `compression` 启用 gzip 后重建镜像（ID `d0769af3f7a8`，**168 MB**，当前 `latest`）：容器 `td-gzip-1113` 以 17865:7860 复验——JS 带 `Accept-Encoding: gzip` 返回 `Content-Encoding: gzip`、下载 105,043 B（不带 gzip 为 307,127 B），`b_a_1.mp3` 仍 `audio/mpeg` 且无 `Content-Encoding`（不压），非法 JSON 400 JSON、超限 413 JSON、缺失 mp3 404 text/plain、`/sw.js` shell-v3、health 200 均不变；容器已删除。运行依赖为 express + compression（见 §7.AB）。
 - 本机验证用 `docker run -p 7861:7860`（7860 被其他服务占用），容器名 `tone-verify`，以 uid 1000 的 `node` 用户运行，Node v20.20.2。
 - 再次构建前先 `podman machine start`（WSL 型机器，12 CPU / 2 GiB）；`node:20-alpine` 已本地打好 tag，无需重新拉取。
 - 本机 Docker Hub 拉取 `node:20-alpine` 会卡在 blob 下载；已改用镜像 `docker.m.daocloud.io/library/node:20-alpine` 拉取后 `docker tag` 成 `node:20-alpine` 再构建，Dockerfile 未改。部署平台若能直连 Docker Hub 则不需要此步骤。
@@ -505,7 +514,7 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 ### 5.7 离线缓存
 
 - 注册入口：[src/game/offline.ts](src/game/offline.ts)，由 [src/main.tsx](src/main.tsx) 调用；只在 `import.meta.env.PROD` 为真时注册，URL 按 `document.baseURI` 相对解析（`./sw.js`），兼容子路径部署。
-- `sw.js` 缓存名 `tone-detective-shell-v2`，前缀 `tone-detective-` 用于识别本项目的缓存。
+- `sw.js` 缓存名 `tone-detective-shell-v3`，前缀 `tone-detective-` 用于识别本项目的缓存。
 - `audio/manifest.json` 单独处理：以 `{ cache: 'reload' }` 回源，成功则更新缓存，失败回退缓存副本，网络与缓存都没有时返回 `{"files":[]}`，保证清单变更后不会被旧缓存锁死。
 - 安装（install）：拉取应用外壳 `./` 并缓存，再解析 HTML 中的同源 `src`/`href` 资源逐个缓存，同时尝试缓存 `audio/manifest.json`；单个资源失败不阻塞安装，完成后 `skipWaiting()`。
 - 激活（activate）：删除同前缀的旧缓存（保留当前版本与其他站点缓存），然后 `clients.claim()`。
@@ -599,7 +608,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 ### 其他
 
 - `GET /api/health` → `{ ok: true, npc: 'configured' | 'fallback', report: 'configured' | 'fallback' }`。
-- 静态文件来自 `dist/`；非 `/api` 路径回退 `dist/index.html`。
+- 静态文件来自 `dist/`；无扩展名的非 `/api` 路径回退 `dist/index.html`；带扩展名但文件不存在的路径返回 `404 text/plain`，避免 Service Worker 把 HTML 缓存成脚本/音频（2026-11-12 起，见 §7.X 与 §10.45）。
 - 未构建时访问会返回 503 文本："前端尚未构建：请先运行 npm run build。"
 - 限流是内存实现，多实例部署时每个实例独立计数。
 
@@ -619,7 +628,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - 停服离线验收（`docker stop tone-verify`，curl 确认端口拒连）：重载 `/` 与深链 `/parent` 均由 SW 提供缓存外壳，应用正常渲染、进度仍在；离线答一题时未缓存的 `f_a_4.mp3` 取回 504 → 回退语音合成读"珐"，答错后 NPC 用本地模板并朗读；`fetch('/api/npc')` 抛 `TypeError` → 走 `npc.ts` 本地兜底，无白屏。
 - 验收结束后已清理：容器已 `docker start` 恢复健康；浏览器里写入的测试存档 `tone-detective-v1` 已删除，缓存中新增的 mp3 已删除，仅保留外壳四项。
 - **本节未验证**：真机与 airplane-mode 断网（这里是停服务端）、iOS Safari / 微信内置浏览器的 SW 与自动播放、真实指针点击与截图观感（交互由脚本驱动，窗口不可见）、录音听感。
-- 新发现两个坑，记入第 10 节第 45、46 条：SPA 回退会把缺失的 `/audio/*.mp3` 变成 200 HTML 并被 SW 当录音缓存；`fetch()` 发的不是 navigation 请求，不能用它验离线深链。
+- 新发现两个坑，记入第 10 节第 45、46 条：SPA 回退会把缺失的 `/audio/*.mp3` 变成 200 HTML 并被 SW 当录音缓存（2026-11-12 已修，见 §7.X）；`fetch()` 发的不是 navigation 请求，不能用它验离线深链。
 - 注：上一轮（11-05）的两次重建都在录音生成之前，基线 27 文件 / 210 测试；本节这次是当前源码（31 文件 / 239 测试 + 1970 条录音）的重建，上线前不必再为"录音没进镜像"重建。
 
 ### 7.B1 32 条重录清单删文件 + 重新生成（2026-11-06，本次任务）
@@ -670,7 +679,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - 难度曲线：3 只小怪 vs 3 点血，纯走路会连吃 3 下血尽，必须靠跳跃躲或踩怪；自动脚本全程跳跃可 0 伤害通关，真人（尤其 5–8 岁）体感待试玩。
 - 虚拟按键（触屏）下的操作手感；本轮全部用键盘验证。
 - 真实 ModelScope Key 与真实模型输出质量。
-- 魔搭创空间实际上传与公网访问（本机镜像已在 2026-11-06 用含录音的源码重建并通过容器验收，见 §7.A；上传后仍需在公网 HTTPS 下复核 SW 激活与首次加载耗时）。
+- 魔搭创空间实际上传与公网访问（本机镜像已于 2026-11-12 用当前源码重建并通过容器在线/离线验收，见 §7.Y；上传后仍需在公网 HTTPS 下复核 SW 激活与首次加载耗时）。
 - 真机与微信/iOS 内置浏览器下的实际断点观感（断点截图已用 iframe 尺寸模拟完成，见第 7 节；真机仍未测）。
 - iOS Safari、微信内置浏览器的语音合成与自动播放策略。
 - 真实录音在真机/耳机下的音量一致性、语速与自然度；本机只验证了文件加载与实际播放，听感未验收。
@@ -992,6 +1001,72 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **未验证**：真机触屏按键手感、iOS Safari / 微信内置浏览器、低端机 WebGL 帧率、5–8 岁孩子对黄昏夜空风格与门的辨识度（需真人试玩）。
 - **分层自检**：`screens/adventure/* → game/platform.ts + game/tone.ts + palette.ts`，`scenery.ts` 只被 `PlatformerScene.ts` 引用，`palette.ts` 不依赖 Phaser / DOM，无反向 import、无环；screen 未直接碰存储、网络、音频。最大改动文件 442 行，均低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
+### 7.V 报案单 / 线索卡 / 装备卡 / 打地鼠棋盘截图验收 + 两处视觉修复（2026-11-12，生产构建 + Chrome 实拍）
+
+- **范围**：§9 点名的四处——今日悬案报案单、结算页线索卡、装备卡、打地鼠棋盘；答题页答对态也在复拍中发现并修了缺陷。冒险页见 §7.U。
+- **方式**：Playwright 驱动系统 Chrome（headless，DPR 2）打开 `PORT=4344 npm start` 的生产构建；主视口 360×780 / 390×844，报案单另测 350×667 与 375×667。答题用 React fiber 从 `.tone-trace` 读目标声调再按调型画线（1606 个带调音节里只有 1203 个有录音，其余走合成，不能靠音频请求判断题目）。截图与实测数据在 [docs/screenshots/2026-11-12/](docs/screenshots/2026-11-12/)，`report.json` 记录每屏 `scrollWidth`、标题行数、线索与装备数量、棋盘几何。
+- **定时动画误判**：首轮拍到了 `PlayChrome` 开场横幅（1500ms，§10.56）与结算宝箱（约 2.1s 消失），看起来像遮挡缺陷；复拍改为进关等 1900ms、结算等 2600ms，两者都恢复干净态。首轮过程文件已清理，只保留最终 16 张。
+- **修复①：360px 报案单标题折行**。今日悬案标题 `「展墙上的声调曲线，被人擦成一片空白！」` 在 15px 时一行差约 4px，把 `白！」` 折到第二行（孤立 45px），350px 同样。现在 [src/styles/cases.css](src/styles/cases.css) 增加 `@media (max-width: 380px) { .brief-line { font-size: 14px } }`（346 → 353 行）。复验 350/360/375px 均 1 行 14px，390px 保持 15px 1 行。
+- **修复②：答对后的 `+N 分` 飘字跑到屏幕外，并造成横向溢出**。ToneRound 的 `.points-chip` 在 `.answer-strip` 里，但 `.answer-strip` 没有定位（`position: static`），飘字实际以视口为定位祖先：`top: -8px` 让它出现在 y ≈ −17px（看不见），`right: -4px` 让文档 `scrollWidth` 比视口多 4–7px（360 实测 365–367、390 实测 394），答完每题都能横向拖动。现给 [src/styles/play-game.css:301](src/styles/play-game.css#L301) 的 `.answer-strip` 加 `position: relative`（439 → 440 行），飘字回到答案条右上角。复验：360/390 答对后 0–1800ms 每 150ms 采样，`scrollWidth` 始终等于 `innerWidth`，截图中 `+10 分` 可见且不越界。Word / Spell 的飘字本来就在 `.question-panel`（已有 `position: relative`）里，不受影响。
+- **其余结论**：线索卡 2 找到 / 2 未找到混合态正常；装备卡滚到页底时最后一张卡底 658 < Tab 顶 740（360×780）、722 < 804（390×844），无遮挡，4 张未解锁卡与解锁条件正常；打地鼠 5 洞 3 牌、360/390px 无横滚，棋盘底 398（780 高）/ 427（844 高），高视口下下方留白偏多但 667px 布局是此前验收过的样子，不改间距。
+- **网络与报错**：答题时 2 条 `503 /api/npc` 是未配置 `MODELSCOPE_API_KEY` 的预期回退（§10.4），`pageErrors` 0，其余控制台 0。
+- **验证**：改动后 `tsc --noEmit` 0 错、`npx vite build` 通过（`index-DIzQv7Cj.css` / `index-CYlytjx8.js`），按 §10.51 的临时目录方式更新 `dist` 后再截的图；`vitest run` 55 文件 / 561 用例全绿。两处都是纯样式，无逻辑改动。
+- **未验证**：真机（iOS Safari / 微信内置浏览器）与系统字体差异；标题 14px 的余量基于 Windows Chrome 字体，换字体仍需复测；真机触屏手感、录音听感未验收。截图是 headless Chrome 渲染，不是真机。
+
+### 7.W 补弱项 10 题轮 / 家长报告截图验收 + 开场横幅重播修复（2026-11-12，TDD + 生产构建 + Chrome 实拍）
+
+- **范围**：§9 剩下的两块——补弱项「调调的挑战」10 题轮（练习 Tab 入口、题内页头、拼写子关、末题按钮、结算页）与家长报告「答题速度分布」。冒险页见 §7.U，报案单等四屏见 §7.V。
+- **方式**：同一套 Playwright 脚本（`.agnes/work/visual-check-2026-11-12-r3.cjs`，本地过程文件不提交）驱动系统 Chrome（headless，DPR 2）打开 `PORT=4344 npm start` 的生产构建，视口 360×780 / 390×844。补弱项用种子存档预置 9 个 active 错项（6 个声调 key + 3 个拼写 key），让 10 题同时覆盖 ToneRound 与 SpellRound；拼写题从 React fiber 读 `questions[0].target` 后按声母/介母/韵母/声调点正确卡片。家长报告用 24 条种子 attempt 铺满 5 个速度档（12 / 5 / 4 / 2 / 1，含 1 条旧数据 unknown），再通过算术门禁进入。
+- **截图与数据**：新增 12 张截图与 `report-mastery-parent.json`，与 §7.V 的 16 张同在 [docs/screenshots/2026-11-12/](docs/screenshots/2026-11-12/)，JSON 记录每屏 `scrollWidth`、页头文案、答题结果、横幅重播次数与 5 档条宽。
+- **修复：补弱项每题都重播全屏开场横幅**。`MasteryRound` 用 `key={index}` 逐题重挂子关卡，`PlayChrome` 的 `intro` 状态每次初始为 true，于是第 2–10 题都会再盖一次「单音节辨调 / 听音拼写 → 开始侦查」1500ms 横幅（首轮实测 9/9 次，第 10 题截图被整屏遮住）。修法：`PlayChrome` 的 `intro` 初始值改为 `index === 0`，只有轮次首题展示；普通关卡本来只在 index 0 挂载，行为不变。TDD：先补 `src/screens/Play.test.tsx`「does not replay the round intro banner on every mastery question」，观察到第 2 题仍渲染 `.stage-banner` 的失败，再改实现转绿。
+- **其余结论**：10 题页头依次 `第 1 / 10 → 第 10 / 10 题`，末题才出现「查看侦查结果」；整轮 10 条 attempt 落库、`sessions` 10 → 11、9 个 active 错项仍在池中；结算页 100% / 100 分，无案件结案区块（补弱项不挂案件，预期）。家长报告速度分布 5 档数值与种子一致（12 / 5 / 4 / 2 / 1），条宽 97 / 41 / 32 / 17 / 0 px（360）与 112 / 48 / 37 / 19 / 0 px（390），逐档递减，unknown 档不出条；360/390 均 `scrollWidth === innerWidth`，无横滚、无遮挡。
+- **网络与报错**：本轮 `httpErrors` / `pageErrors` / 控制台错误均为 0（补弱项无 NPC 请求；家长报告纯本地）。
+- **验证**：`tsc --noEmit` 0 错、`npx vite build` 通过（`index-DY_53GRt.js` 291.83 kB / gzip 105.04 kB，CSS `index-DIzQv7Cj.css` 58.82 kB），按 §10.51 的临时目录方式更新 `dist` 后复拍；`vitest run` 55 文件 / 562 用例全绿。
+- **未验证**：真机、系统字体差异与真机触屏；补弱项按严重度 × 近期度加权，同一 base 可能出现多题，出题权重与重复度是否适合 5–8 岁仍待真人试玩。截图是 headless Chrome 渲染，不是真机。
+
+### 7.X SPA 回退对缺失静态文件返回 404（2026-11-12，TDD + 生产构建 curl + Chrome 实测）
+
+- **问题**：`server/app.js` 的 SPA 回退对所有非 `/api` 路径返回 `index.html`，缺失的 `/audio/*.mp3` 或 `/assets/*.js` 会得到 `200 text/html`；`public/sw.js` 的静态分支只判断 `status === 200 && type === 'basic'` 就写入缓存，可能把 HTML 当作录音或脚本长期留下（§10.45 记录的风险路径）。
+- **改动**：`app.get('*')` 在 `/api` 判断之后、`sendFile` 之前增加守卫——`req.path !== '/index.html' && path.extname(req.path)` 时返回 `404 text/plain`。无扩展名的客户端路由（如 `/case/1`、`/parent`）与显式 `/index.html` 仍回退外壳。`public/sw.js` 的 `CACHE_NAME` 由 `tone-detective-shell-v2` 升到 `-v3`，激活时清掉可能已污染的旧缓存；`src/game/offline-sw.test.ts` 的缓存名常量同步。
+- **附带**：补 [public/favicon.svg](public/favicon.svg)（黄昏夜空 + 金色放大镜 + 二声上升线），在 [index.html](index.html) 用相对路径 `./favicon.svg` 声明，兼容 `base: './'` 的子路径部署；SW 预缓存解析 HTML 时会一并缓存它。
+- **TDD**：先在 `server/app.test.js` 补「returns 404 for missing asset files instead of the html shell」，覆盖 `/assets/index-old.js` 与带查询串的 `/audio/missing.mp3?cache=1`；实现前实测失败（200 → 期望 404），实现后 `server/app.test.js` 18 条、`offline-sw.test.ts` 11 条全绿。
+- **验证**：`tsc --noEmit` 0 错；`npx vite build --outDir .tmp-dist-1112d` 通过（hash 与 §7.W 相同：`index-DY_53GRt.js` 291.83 kB / gzip 105.04 kB、CSS 58.82 kB），只把 `public/sw.js` 同步到 `dist/sw.js`。按用户指示查清并终止 4344 上的旧服务（PID 72204，`node server/index.js`，2026-11-10 19:30 启动），用当前源码在 4344 重启：缺失 mp3 / js 均为 `404 text/plain`（body 为 `Not Found`），`/case/1` 与 `/parent` 200 HTML，`/index.html` 200，`/api/missing` 404 JSON，`/sw.js` 200 + `no-cache` + `shell-v3`，现有 hash JS 200 JS、`b_a_1.mp3` 200 `audio/mpeg`。系统 Chrome（headless，360×780）实测：首页标题与正文正常、无横向滚动（`scrollWidth 360 === innerWidth 360`）、SW `controller === true` 且 `activated`、缓存只有 `tone-detective-shell-v3`；再预置一个含 `/audio/poison.mp3` 的旧 `shell-v2` 缓存并重载，v3 激活后 `shell-v2` 被整条清掉。补图标后复测：`/favicon.svg` 200 `image/svg+xml`，浏览器不再请求 `/favicon.ico`，控制台 0 报错、无 page error。全量 `vitest run` 55 文件 / 563 用例全绿。
+- **未验证**：iOS Safari / 微信内置浏览器上的真实升级流程（headless Chrome 已验证 v2 → v3 清理，但不是真机）；旧版 SW 在锁屏/后台长期存活时的极端升级路径。
+
+### 7.Y 用当前源码重建镜像 + 容器在线/离线验收（2026-11-12，Podman + curl + Chrome）
+
+- **依赖瘦身**：首建镜像 310 MB，运行阶段 `npm ci --omit=dev` 把 phaser / react / react-dom（约 146 MB）装了进去，而前端已由 Vite 打进 `dist`，服务端只需要 express。把三者移到 `devDependencies`（`npm install --package-lock-only --ignore-scripts` 同步 lockfile），Dockerfile 运行阶段加注释说明，重建后 **168 MB**。
+- **镜像**：`localhost/tone-detective:latest`，多阶段 `node:20-alpine`，以 uid 1000 的 `node` 用户运行。2026-11-12 的验收镜像为 `74d59064601b`（168 MB）；2026-11-13 补 API 请求体错误统一 JSON 后复建为 `7901cfef4ced`，同日稍晚加 gzip 压缩后复建为 `d0769af3f7a8`（168 MB，当前 `latest`，见 §2.4 / §7.AB）。分层约 base 138 MB + `dist` 25.3 MB + 生产依赖 4.37 MB + `server` 48.1 kB；容器内 `node_modules` 4.9 MB、`dist` 25.2 MB。旧 `localhost/tone-detective:local`（`57128b6e9259`，172 MB）保留未删。
+- **HTTP 验收**（容器 `td-verify-1112`，17862:7860，验收后已删除）：`/api/health` 为 `{"ok":true,"npc":"fallback","report":"fallback"}`；`/` 与 `/favicon.svg` 200；缺失 `/audio/*.mp3`、`/assets/*.js` 均 `404 text/plain`（§7.X 的守卫在镜像内生效）；`/case/1` 200 HTML；`/api/missing` 404 JSON；`/sw.js` 200 + `no-cache` + `shell-v3`；`/audio/manifest.json` 200 + `no-cache`；现有 hash JS 与 `b_a_1.mp3` 200；响应头无 `X-Frame-Options`。
+- **浏览器验收**（系统 Chrome headless，360×780）：在线时首页正常、无横向滚动、SW `controller` 成立且缓存为 `shell-v3`（含 favicon、manifest 与 2 个 assets）、控制台/页面/HTTP 错误均为 0；停掉容器后重载，首页从缓存加载（不是离线错误页），`/parent` 返回缓存外壳（`App` 无 pathname 路由，深链只验证 SW 回退，属既有设计）。
+- **未验证**：魔搭平台侧实际上传、公网 HTTPS 下的 SW 激活与首次加载耗时；真机断网与 iOS/微信内置浏览器。镜像本身已就绪，剩下的全是平台与设备环节。
+
+### 7.Z `/api/*` 请求体错误统一返回 JSON（2026-11-13，TDD）
+
+- **问题**：`express.json()` 的解析失败与超限错误此前没有 API 级错误中间件，落到 Express 默认错误页——`/api/npc`、`/api/report` 收到非法 JSON 时返回 `400 text/html`，超过 `8kb` 时返回 `413 text/html`，与 API 一律 JSON 的约定不一致（§10.64）。
+- **改动**：在 `server/app.js` 的 SPA 回退之后注册 4 参数错误中间件：`res.headersSent` 时交回 `next(error)`；`/api/*` 的 `entity.parse.failed` 返回 `400 {"error":"invalid_json"}`、`entity.too.large` 返回 `413 {"error":"payload_too_large"}`；其余错误继续交给默认处理。
+- **TDD**：先在 `server/app.test.js` 新增「returns json for malformed request bodies」（发送 `{"broken":`）与「returns json when the body exceeds the size limit」（发送 9000 字符填充的合法 JSON）；两条实现前均实测 `text/html` 失败，实现后 `server/app.test.js` 20 条全绿。
+- **验证**：全量 `vitest run` 55 文件 / 565 用例全绿，`tsc --noEmit` 0 错。本地 4344 用当前源码重启（旧 PID 45856 / 71852 先后终止）：非法 JSON → `400 application/json`（`{"error":"invalid_json"}`）、超限 → `413 application/json`（`{"error":"payload_too_large"}`）、`/audio/missing.mp3` 仍 `404 text/plain`、`/sw.js` 仍 `shell-v3`、`/api/health` 200。镜像重建为 `7901cfef4ced`（168 MB，见 §2.4），容器 `td-api-1113b` 复验两条 API 路由的 400/413 均为 JSON，缺失 mp3 / 未知 API / 首页结果不变，容器已删除。
+- **未验证**：真实反向代理/网关在请求体被截断或超限时的行为；本机与容器直连均已覆盖。
+
+### 7.AA 本地首屏与离线加载耗时基线（2026-11-13，Playwright + 系统 Chrome）
+
+- **目的**：§9 P1 第 3 项要求“记录首次加载耗时”。平台冷启动与公网 HTTPS 无法在本机测，先用本地生产服务（`PORT=4344 npm start`，当前源码 + `dist`）测一个下界。
+- **方法**：Playwright-core 驱动系统 Chrome（headless，360×780，`--mute-audio`），全新 context（无缓存/无存储）访问首页，等 SW 接管后采集 `performance` 导航/资源条目与 `caches` 状态；再 reload 采集热加载。脚本为临时文件，测完已删，未入库。
+- **冷加载**：`DOMContentLoaded` / `load` 均 **41 ms**；页面资源 3 条（`index-DY_53GRt.js` 307,427 B、`index-DIzQv7Cj.css` 59,118 B、`favicon.svg` 1,072 B），合计传输 **367,617 B（≈359 KB）**；SW `activated`、`controller === true`，缓存 `tone-detective-shell-v3` 共 **5 条**（外壳 + JS + CSS + favicon + manifest）；含等待 SW 接管的墙钟 **210 ms**。
+- **热加载（reload）**：`DOMContentLoaded` / `load` 均 **25 ms**；资源 2 条（JS / CSS）`transferSize` 均 **0**（全部命中 SW 缓存），合计传输 **0 B**；SW 状态不变；墙钟 **40 ms**。
+- **重要观察（已被 §7.AB 取代）**：本轮测时本地 `express.static` **未启用压缩**，`transferSize` ≈ 原始体积（JS 307 KB 对应构建产物 291.83 kB / gzip 105.04 kB）。**2026-11-13 稍晚已给服务端加 `compression` 中间件（§7.AB）**，冷加载合计传输降到 120,856 B；下面这组 367,617 B 数字保留作未压缩时的历史基线。
+- **未验证**：平台冷启动、公网 HTTPS 下的真实首屏耗时与压缩行为；答题音频的首次拉取耗时（本轮只测首页外壳，未进入关卡）；真机与弱网。
+
+### 7.AB 服务端启用 gzip 压缩（2026-11-13，TDD）
+
+- **问题**：§7.AA 实测本地 `express.static` 未压缩，冷加载首屏按 ~359 KB 传输（JS 307 KB 原样下发）；若平台反向代理也不做 gzip，公网首屏会偏大。构建产物早已给出 gzip 估算（JS 105.04 kB），但服务端没真正压。
+- **改动**：`server/app.js` 在安全头中间件之后加 `app.use(compression())`（新增运行依赖 `compression`）；对可压缩响应（JS/CSS/HTML/JSON 等）超过 1kb 阈值才压，mp3（`audio/mpeg`）等已压缩类型自动跳过。`Dockerfile` 运行阶段注释与 `docs/部署文档.md` §6.4 骨架同步加 compression。
+- **TDD**：先在 `server/app.test.js` 新增「gzips static responses when the client accepts gzip」（写入 4096 字节临时 CSS，带 `Accept-Encoding: gzip` 请求，断言 `content-encoding === 'gzip'`）；实现前实测 `content-encoding` 为 undefined 失败，`npm install compression` + `app.use(compression())` 后转绿，`server/app.test.js` 21 条全绿。
+- **验证**：全量 `vitest run` 55 文件 / 566 用例全绿，`tsc --noEmit` 0 错。镜像重建为 `d0769af3f7a8`（168 MB，见 §2.4），容器 `td-gzip-1113`（17865:7860）实测：JS 带 gzip → `Content-Encoding: gzip`、`size_download` 105,043 B（不带 gzip 为 307,127 B，约省 66%）；`b_a_1.mp3` 仍 `audio/mpeg` 且无 `Content-Encoding`（正确不压）；非法 JSON 400 JSON、超限 413 JSON、缺失 mp3 404 text/plain、`/sw.js` shell-v3、health 200 均不变；容器已删除。本地 4344 终止旧服务（PID 31364 / 75120 及 npm 包装进程）后用当前源码重启，curl 复验同上全部一致。
+- **首屏复测（Playwright + 系统 Chrome，360×780）**：冷加载合计传输 **120,856 B**（§7.AA 未压缩时为 367,617 B，约省 67%）；JS `decodedBodySize` 307,127 B → `encodedBodySize` 105,510 B（gzip），`transferSize` 105,810 B；导航 HTML 772 B 低于阈值不压；SW 预缓存仍 5 条。热加载 3 条子资源全部命中 SW（`transferSize` 0），仅 no-cache 的导航 HTML 重新验证（1,072 B）。墙钟含脚本固定 1500 / 500ms 等 SW 接管的等待，不与 §7.AA 的墙钟直接可比，传输体积才是同口径对比。
+- **未验证**：平台反向代理是否叠加自己的 gzip（双重压缩通常无害但需公网实测）；公网 HTTPS 首屏真实耗时；真机与弱网。
+
 ---
 
 ## 8. 需求文档 vs 当前实现（重要）
@@ -1018,7 +1093,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」正式玩法：5 洞 3 牌、听一声敲同调、8 只一局、420ms 命中定格 + 倒计时条、收工评级；题库走 `adaptive`（吃范围筛选与错题加权），节奏按三档，成绩经 `App.finishMinigame` 写积分/徽章/attempts/sessions/mastery，不计每日打卡、不写案件星级 | 已完成（2026-11-10，见 §7.K）；专属徽章与按档位加牌未做 |
 | 答题页声音报错（2026-11-10 新增） | 三关题干行右侧「报错」按钮；载荷含题目 + 音频来源 + 页面/构建信息，`POST /api/report` → GitHub Issue（标题、参数表、复现步骤、原始 JSON）；未配置 token 返回 503 且按钮显示「报错失败」 | 已完成（真实 token 未联调）；答对后仍可重听 |
 | 个人错项「调调的挑战」（补弱项 10 题轮） | 练习 Tab 卡片（active 错项 ≥5 才显示，卡面「N 处待加强 · 10 题」）；混合 10 题逐题委托三关渲染，页头按外层进度显示 `第 N / 10 题`、仅末题按钮为「查看侦查结果」，整轮合并结算写入 `sessions` / `mastery`；家长报告含答题速度分布 | 已完成（2026-11-10，缺陷修复见 §7.N） | 
-| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-11 实测最大仍为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `Adventure.tsx` 442 行、`play-game.css` 439 行、`result.css` 432 行、`Home.tsx` 436 行、`scenery.ts` 414 行；冒险页样式已拆成 `adventure.css` 335 + `adventure-gate.css` 293（合并版曾 623 行） | 达标 |
+| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-12 复核最大仍为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `Adventure.tsx` 442 行、`play-game.css` 440 行、`result.css` 432 行、`Home.tsx` 436 行、`scenery.ts` 414 行；冒险页样式已拆成 `adventure.css` 335 + `adventure-gate.css` 293（合并版曾 623 行） | 达标 |
 
 案件地图已补齐剪影与案件专属徽章，离线缓存已接入并完成停服重载验证，真实录音已生成并在浏览器中实际播放，比赛版的对齐重点转为：真实模型联调、魔搭实际上传、真机试听。词库已扩到 770 个常用词并做到 396 / 402 个基本音节各有至少 2 个词，剩余 6 个音节（`o / ei / eng / chua / nou / shei`）没有两个常用词，需在 README/参赛说明中如实说明。积分已接入，但评星仍按首答正确率而非积分；其余未对齐项还有"拖拽卡片"交互方式。不要声称"完全按需求文档完成"。
 
@@ -1031,9 +1106,9 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **第四项已解除阻塞（2026-11-10）**：用户回复「确认」，打地鼠已按 TDD 正式化（真实题库 / 三档节奏 / 成绩入库 / 假数据层与原型标签全删），详见 §7.K。当时问的 5 个打磨问题用户只回了「确认」未逐条回答，故取默认值：保留普通档 2600ms 与 3 张牌、补 420ms 命中定格（问题③）、补倒计时条（问题④）、保留收工评级与再来一局（问题⑤）。**仍待真人试玩回答的**：① 2600ms（困难档 1800ms）对 5–8 岁是太赶还是太松；② 3 张同音节异调牌够不够干扰，要不要加到 4 张或混不同音节；⑤ 收工评级够不够爽。这三条只能靠儿童试玩校准，不要再自行拍值。
 - 另外两个候选小游戏（听音配对翻牌、限时声调接力）**没有做**；打地鼠这一版已被确认并正式化，要不要继续铺新小游戏由用户决定。
 - 已完成的三块仍有可见收尾项：词语辨调（`WordRound`）没有对应案件，因此拿不到线索点——若要让三个模式都吃到线索系统，得先决定"词关挂哪个案件"，属产品决策，不是纯技术活。
-- 视觉层此前只做了 DOM 结构 + 计算样式 + 360/375/390px 溢出核对；**2026-11-11 已用 playwright-cli + 系统 Chrome 给冒险页补齐截图级验收**（§7.U，390/360px 四张截图）。报案单、线索卡、装备卡与打地鼠棋盘仍缺像素级复核，下次优先补这几处。
+- 视觉层的缺口已于 2026-11-12 全部补齐：**报案单、线索卡、装备卡、打地鼠棋盘已用 Playwright + 系统 Chrome 在生产构建上完成 350/360/375/390px 截图级验收**（§7.V），并顺手修掉两处样式缺陷（360px 报案单标题折行、答对后 `+N 分` 飘字出屏且造成 4–7px 横滚）；**补弱项 10 题轮与家长报告速度分布也已在 360/390px 完成截图级验收**（§7.W），并修掉补弱项每题重播开场横幅的缺陷。冒险页见 §7.U。像素级复核已无点名遗留屏；剩余是真人试玩、真机与字体差异。
 - **冒险页下一步只等真人试玩**：确认 5–8 岁孩子喜欢黄昏夜空风格、能认出音叉门、触屏虚拟按键手感；不要再自行往画面里堆装饰（§7.U 已把装饰密度调过一轮）。
-- Step 11 的**功能级**浏览器验收已于 2026-11-10 完成：补弱项 10 题整轮（页头 `1 / 10 → 10 / 10`、末题按钮、整轮落库、家长报告速度分布）与 360px 无横滚均在生产构建上实测通过（见 §7.N）；**唯一还缺的是截图级像素验收**，不需要再重复跑功能流程。
+- Step 11 的**功能级**浏览器验收已于 2026-11-10 完成：补弱项 10 题整轮（页头 `1 / 10 → 10 / 10`、末题按钮、整轮落库、家长报告速度分布）与 360px 无横滚均在生产构建上实测通过（见 §7.N）；**截图级像素验收已于 2026-11-12 补齐（§7.W）**，这两个流程无需再重复跑。
 
 ### P0 用户侧，不能替用户做
 
@@ -1055,7 +1130,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
    - 页面、三关、纯逻辑与 HTTP 主路径均已覆盖；剩余为真实语音/真机/部署后环境；
    - 新逻辑与 bug 修复继续按 AGENTS.md 的 TDD 流程先失败后实现。
 2. 用真实 `MODELSCOPE_API_KEY` 联调 `/api/npc`，检查延迟、中文质量、是否泄题（唯一无法在本机完成的关键项）。
-3. 在魔搭创空间实际上传镜像并按平台要求启动，确认公网 iframe 嵌入。**镜像侧已就绪**：2026-11-06 用含 1970 条录音的当前源码重建（`57128b6e9259`，172 MB，`dist` 23.5 MB，仍在部署文档建议的音频 ≤30 MB 内）并通过容器验收（见 §7.A），上线前不必再重建。剩下的都是平台侧：上传后在公网 HTTPS 下确认 Service Worker 已激活、做一次真实断网重载、记录首次加载耗时（172 MB 镜像的冷启动与 24 MB 静态资源首屏值得实测一次）。
+3. 在魔搭创空间实际上传镜像并按平台要求启动，确认公网 iframe 嵌入。**镜像侧已就绪**：2026-11-13 用当前源码（含 favicon、SW v3、静态 404 硬化、`/api/*` 请求体错误统一 JSON、服务端 gzip 压缩）重建 `tone-detective:latest`（`d0769af3f7a8`，168 MB，`dist` 25.3 MB，仍在部署文档建议的音频 ≤30 MB 内）并通过容器 HTTP 复验（见 §2.4 / §7.Z / §7.AB），上线前不必再重建。**本地首屏基线已测**（§7.AA / §7.AB）：启用 gzip 后冷加载合计传输 ≈118 KB（未压缩时 ≈359 KB）、热加载子资源全命中 SW（0 B）。剩下的都是平台侧：上传后在公网 HTTPS 下确认 Service Worker 已激活、做一次真实断网重载、记录公网首次加载耗时与压缩行为（168 MB 镜像的冷启动与 25 MB 静态资源首屏值得实测一次；服务端已自带 gzip，若平台反向代理再叠一层压缩需确认无双重压缩问题）。
 4. 录音已生成（2026-11-05）：`npm run audio:plan && npm run audio:gen` 产出 1970 条，覆盖 770 个词与 1200 个可读单音节；声调轮廓脚本自动复核后仍有 59 个文件标记可疑（58 项检查）。**这 59 条已于 2026-11-06 全部人工判定完毕：32 需重录 / 27 保留**，需重录清单存在 [scripts/audio-retake.txt](scripts/audio-retake.txt)，保留名单见 §7。已实测换同音字、换音色、换语速都改不了轮廓（第 10 节第 43、49 条），所以这 32 条只能真人替换或按现状交付，不要指望重跑合成；改词库或选字后仍需重新生成（`server/audio-manifest.test.js` 会拦截清单与磁盘不一致）。复听入口：`npm run audio:review` 后打开 `docs/audio-review.html`（用法 §2.6）。
 5. 案件地图已完成（2026-11-05）：`cases.ts` + `CaseMap` + `Progress.caseStars`，按 `final` / `initial` 组池，前一案 ≥1 星解锁下一案，专项按案件 2/4/6 解锁；案件剪影与案件专属徽章也已完成。
 
@@ -1075,7 +1150,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - 人工复听已完成（2026-11-06）：59 条判定为 32 需重录 / 27 保留，需重录清单在 [scripts/audio-retake.txt](scripts/audio-retake.txt)。剩下的不是工具活，是要用户拍板那 32 条走哪条路（真人替换 / 接受现状 / 退回语音合成），见 §9 P0；`--only` 定向重录只适用于"读错调"那一类，不要用来交差。
 - §7.C 的验收明细已分两份归档：[docs/验收记录-2026-11-05.md](docs/验收记录-2026-11-05.md)（11-05 及更早）与 [docs/验收记录-2026-11-06.md](docs/验收记录-2026-11-06.md)（11-06 复听工具与 `--only` 那两轮），本文件只留结论与未验证项，归档后为 665 行。以后再有整日的验收明细，按同样方式归档，不要把它堆回本文件。
 - 离线缓存已完成基础版（2026-11-05）：生产构建预缓存外壳与静态资源，断网可进入已缓存案件；2026-11-06 在容器构建里补验了"停服重载 + 深链 + 答题 + 录音缓存命中/未命中回退"（见 §7.A）；剩余打磨为真机断网验收、iOS/微信兼容、SW 更新替换流程与录音文件的离线预取策略。
-- 可选的小硬化（当前不可达，未做）：给带扩展名的静态路径（`/assets/*`、`/audio/*.mp3`）在 SPA 回退处直接返回 404，避免缺失文件被 Service Worker 缓存成 HTML（见第 10 节第 45 条）。真要做时按 TDD 先在 `server/app.test.js` 补失败用例，并提升 `CACHE_NAME`。
+- 静态扩展名 404 硬化**已完成（2026-11-12，§7.X）**：SPA 回退对 `/assets/*`、`/audio/*.mp3` 等带扩展名的缺失文件返回 404，`CACHE_NAME` 升到 `shell-v3`；按 TDD 先在 `server/app.test.js` 补失败用例。§10.45 记录的毒缓存路径自此关闭。
 - 真机回归：iOS Safari、微信内置浏览器；375×667、390×844、350px 已用 iframe 尺寸模拟截图（见第 7 节），真机只需复核观感与滚动条差异。
 
 ---
@@ -1117,7 +1192,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 33. **徽章总数与等级阈值联动**：当前共 14 枚（5 成就 + 9 案件），`level.ts` 的 1/7/14 阈值是硬编码；新增或删除案件/徽章时必须同步改阈值，`level` 测试会校验顶级阈值等于 `BADGES.length`。案件徽章 id 固定为 `${caseId}_clear`，`loadProgress` 会按 `caseStars ≥ 1` 回填，不需要升级 storage key；不要改成按每次结算"重新发一遍"，否则会丢失历史通关记录。
 34. **Service Worker 只在生产构建注册**：入口是 `src/game/offline.ts`，用 `import.meta.env.PROD` 判断，开发服务器不注册，避免缓存干扰热更新；任何组件都不要直接调用 `navigator.serviceWorker.register`。注册 URL 按 `document.baseURI` 相对解析，兼容子路径部署，但首次访问的页面 URL 不能是"无斜杠的子路径"（应用其他静态资源同样受此限制）。
 35. **`/api` 永不进入 Service Worker 缓存**：`public/sw.js` 在 fetch 阶段直接放行 `/api`、跨域与非 GET 请求；NPC 失败时靠 `src/game/npc.ts` 的本地提示兜底，不要把 API 响应写进缓存，否则会串提示、也可能缓存错误状态。
-36. **修改 SW 缓存策略必须提升 `CACHE_NAME`**：当前是 `tone-detective-shell-v2`，激活时只清理同前缀的旧缓存；不提升版本会让已安装的浏览器继续用旧策略。`sw.js` 由服务端以 `Cache-Control: no-cache` 返回（`server/app.js`），不要改回静态长缓存。录音文件只有联网播放过才进缓存，离线预取全部音频会显著增大缓存体积，需单独立项。
+36. **修改 SW 缓存策略必须提升 `CACHE_NAME`**：当前是 `tone-detective-shell-v3`（2026-11-12 因 SPA 404 硬化从 v2 提升），激活时只清理同前缀的旧缓存；不提升版本会让已安装的浏览器继续用旧策略。`sw.js` 由服务端以 `Cache-Control: no-cache` 返回（`server/app.js`），不要改回静态长缓存。录音文件只有联网播放过才进缓存，离线预取全部音频会显著增大缓存体积，需单独立项。
 37. **SW 测试方式**：`src/game/offline-sw.test.ts` 通过 `?raw` 读取 `public/sw.js`，在测试沙箱里注入假的 `self` / `caches` / `fetch` / `Response` 后执行，不启动真实浏览器；改动 `public/sw.js` 后要同步看这些用例，真机断网仍需人工验收。
 39. **改词库或选字后必须重跑录音流水线**：`npm run audio:plan`（`scripts/export-audio-plan.ts`）从 `words.ts` + `audio-plan.ts` 重新导出 `scripts/audio-plan.json`，`npm run audio:gen`（`scripts/generate_audio.py`）只补磁盘上缺失/小于 500 字节的文件，并重写 `public/audio/manifest.json` 为磁盘非空 mp3 的排序列表；不要手改清单，也不要让清单与磁盘不一致（`server/audio-manifest.test.js` 会失败）。扩词后若引入新的多音字选字，先让 `audio-plan` 测试失败再加 `AUDIO_CHAR_OVERRIDES`；`dei:3 / jue:3 / li:1 / ning:3` 在 `AUDIO_SKIP` 里，永远不会有录音，前端会退回 `speechSynthesis`。边跑边生成时，`src/data` 相关清单测试会看到 0 字节临时文件而失败，等生成结束再判定。
 40. **edge-tts 产出的每条录音都是约 1.87 秒的定长文件**（语音在 0.25–0.75 秒结束，其余是尾部静音）：不要用文件时长判断长短或语速，语速靠 `playbackRate`；`playFile` 只 `await audio.play()`，不等 `ended`，所以静音不会拖住答题。24 MB 录音不要整体加入 Service Worker 预缓存。
@@ -1125,7 +1200,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 42. **录音生成器在启动时一次性读取 `scripts/audio-plan.json`**：改完选字覆盖后如果只重跑 `audio:gen`，已存在的文件不会被覆盖，看起来"改了没生效"。只重录指定的几条用 `python scripts/generate_audio.py --only 清单.txt`（`--only` 内部按 `force=True` 覆盖，不需要先删 mp3）；整库改选字后重生成仍走 `audio:plan && audio:gen`。只删部分文件时，清单测试会在生成过程中看到缺失/0 字节而失败，属正常，等生成结束再判定。
 43. **声调轮廓问题不能靠换同音字修**：实测同一音节同一声调换任意同音字（如 `āi` 的哀/哎/埃），edge-tts 的 F0 轨迹在两位小数上完全一致，只有文件字节不同；`scripts/check_tone_contours.py` 因此只对换字修复*读错调*有效，对*轮廓可疑*无效。同理不换音色：`zh-CN-XiaoyiNeural` 的一/二/三声更标准，但四声下降明显变弱，会让全库出现两套听感；男声在本 F0 追踪器上不稳定。剩下的可疑文件只能人工复听重录。
 44. **`check_tone_contours.py` 的判据是绝对阈值，不是打分**：一声 `span > -2.0`、二声 `span > 1.5`、三声均值最低、四声 `span < -2.5`，同字同调复听距离 `< 0.35` 半音；调阈值会让"可疑"数量大幅波动，不要把数量当质量指标。当前 1970 条里标出 58 项 / 59 个文件，全部列为人工复听，不在脚本里自动重录。
-45. **缺失的静态资源会命中 SPA 回退，可能被 SW 缓存成毒缓存**：`server/app.js` 的 `app.get('*')` 对所有非 `/api` 路径返回 `index.html`，所以请求一个不存在的 `/audio/xxx.mp3` 会得到 `200 text/html`（`Cache-Control: public, max-age=0`），而 `public/sw.js` 的静态分支只看 `status === 200 && type === 'basic'` 就 `cache.put`，会把 HTML 当作录音永久缓存。当前**不可达**：`src/game/audio.ts` 的 `playFile` 先查 manifest（`files.has(file)`），清单与磁盘由 `server/audio-manifest.test.js` 把关。若以后出现清单/磁盘不一致或前端手写了错误的音频路径，就要考虑给带扩展名的静态路径返回 404（改 `app.get('*')` 前先按 TDD 在 `server/app.test.js` 补失败用例），并提升 `CACHE_NAME` 清掉已污染的缓存。2026-11-06 容器验收时实测确认过这条链路。
+45. **缺失的静态资源曾会命中 SPA 回退，被 SW 缓存成毒缓存（2026-11-12 已修，§7.X）**：`server/app.js` 的 `app.get('*')` 以前对所有非 `/api` 路径返回 `index.html`，请求不存在的 `/audio/xxx.mp3` 会得到 `200 text/html`，而 `public/sw.js` 的静态分支只看 `status === 200 && type === 'basic'` 就 `cache.put`，会把 HTML 当作录音永久缓存（2026-11-06 容器验收时实测确认过这条链路）。现在回退只处理无扩展名路径与 `/index.html`，其余带扩展名的缺失文件返回 `404 text/plain`，`CACHE_NAME` 升到 `shell-v3` 清掉旧缓存；`server/app.test.js` 有回归用例。以后新增静态目录仍要保持这个 404 行为，不要为"前端路由好看"放开所有扩展名。
 46. **离线深链只能用真实导航验证，不能用 `fetch()`**：`public/sw.js` 的"网络优先回退缓存外壳"只作用于 navigation 请求；`fetch('/parent')` 的 `mode` 不是 `navigate`，会走静态资源分支，服务停掉时返回 `504 text/plain`（`fetch` 抛 `TypeError` 的是 `/api`）。验收离线回退要用浏览器实际导航（或 `navigate_page`），否则会误判成"离线深链坏了"。另外 `reg.controller` 不是标准属性，判断接管用 `navigator.serviceWorker.controller`。
 47. **复听页与 QA 脚本没有测试覆盖**：`scripts/check_tone_contours.py` 与 `scripts/build_audio_review.py` 是本地 Python 工具，不在 vitest / `tsc` 范围内，改动只能手动跑一遍验证；`docs/audio-review.html` 是生成产物，**不要手改**，下次 `npm run audio:review` 会覆盖。页面上人工判定的结果只存浏览器 localStorage（`tone-detective-audio-review-v1`），换浏览器或清缓存就没了——要交接必须用页面里的"导出判定清单"，由 AI 把清单写进仓库（2026-11-06 那轮的 32 条需重录已落在 `scripts/audio-retake.txt`，清单纯靠 localStorage 时是拿不回来的）。`scripts/audio-review.json` 一定要带 `groups` 字段（旧版只有 `files` / `byBase`），否则构建脚本会报错退出。`--only-flagged-from`（`audio:review:quick`）只复检上一版标出的组，扩词库或重录之后要跑一次完整 `audio:review` 才能发现新的可疑项。重新生成页面后浏览器可能仍显示旧版（`python -m http.server` 带 `Last-Modified`，实测普通导航拿到的是缓存），验收时要加查询串或强制无缓存重载再判定。
 48. **复听页的"保留 / 重录"是切换按钮，再点一次会静默取消判定**：`toneRow` 里 `store[file] = store[file] === kind ? undefined : kind`，所以自动化测试时对着已判定的条目点一次就等于删掉那条判定，页面不弹确认、也无法撤销。2026-11-06 复测时踩过一次，已当场把 `ch_ou_4.mp3`（保留）与 `d_i_1.mp3`（重录）恢复原值并刷新验证。进场时这两条判定已在浏览器里，来源未确认（上一轮记录写"判定已全部清除"，因此更可能是用户已开始试听），不管怎样它们不是测试数据，**后续验收不要再点这两行的按钮**，只读 `localStorage`；要测判定联动请挑仍是"待判定"的行。
@@ -1144,11 +1219,18 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 59. **`.tone-card` 没有废弃**：单音节辨调改成了画板，但 `Adventure.tsx` 的开门答题界面仍在用 `.tone-card`（2026-11-11 起配 `.adv-tone-card` / `.adv-gate-overlay`，卡内另有声调符号与调型曲线 SVG）。不要顺手删 `play.css` 里的 `.tone-card` 基础样式。旧的 `.adventure-hud` 类已随视觉重做删除。
 
 60. **`ToneTrace` 必须带 `key={index}`**：画笔轨迹和判定态都活在组件内部，`ToneRound` 换题只改 `index`，不带 key 会复用同一个实例，上一题的线会留在板上（2026-11-09 用户实测反馈）。新增任何"画/拖"类子组件都按这个处理，别用 `useEffect` 监听题目 id 手动清空。
-61. **`Adventure.test.tsx` 的画布启动等待已放宽（2026-11-11 关闭抖动）**：Phaser 动态 `import()` 链在 2026-11-11 加了 `scenery.ts` / `palette.ts` 后变长，全量并行时 1s 默认 `waitFor` 反复超时（旧记录写"默认 5s"不准）。现用 `waitForBoot`（`timeout: 3000`）统一替换 4 处等待，**断言一字未改**，55 文件 / 561 用例全绿。以后再往这条 import 链加模块，先确认 3s 仍够。
+61. **`Adventure.test.tsx` 的画布启动等待已放宽（2026-11-11 关闭抖动）**：Phaser 动态 `import()` 链在 2026-11-11 加了 `scenery.ts` / `palette.ts` 后变长，全量并行时 1s 默认 `waitFor` 反复超时（旧记录写"默认 5s"不准）。现用 `waitForBoot`（`timeout: 3000`）统一替换 4 处等待，**断言一字未改**，当时 55 文件 / 561 用例全绿（当前基线见 §0）。以后再往这条 import 链加模块，先确认 3s 仍够。
 62. **全量 `vitest run` 有 6 个"streak/gear"失败是既有 WIP，别误判成回归**：`src/game/gear.ts` / `streak.ts` / `daily.ts` / `progress.ts`（含 `equipped` / `perfectRounds` / `dailyStreak` 字段）是**尚未提交**的进行中功能，其旧测试夹具（`adaptive.test.ts` / `upgrade.test.ts` / 各 Round 测试 / `Adventure` / `Home` / `Parent`）没同步新增字段，导致 `tsc --noEmit` 报 8 处 `TS2739`、`progress.test.ts` 约 14 个与 `Home` / `Result` 的 streak/gear 约 6 个用例红。这些失败**隔离运行同样红、且都不引用音频改动**（2026-11-09 修 `sě`/`zà` 时确认）。本仓库 git 已 `init` 且有大量未提交改动（`git status --short` 全目录 `M`/`??`），接手前先跑一次全量测试把这 6–14 个既有红灯记为基线，只对新功能负责；修 WIP 属另一任务，不要混进音频/标调修复里。
 
 63. **声音报错只走 `src/game/issue.ts`，不要在各页面直接 `fetch('/api/report')`**：载荷必须经白名单裁剪，服务端 `server/report.js` 会再裁一次。三条硬约束：① 只上送题目与音频信息，不接收自由文本/姓名/声音/账号（不要给按钮加输入框）；② `GITHUB_TOKEN` 只在服务端，未配置时如实返回 503、按钮显示「报错失败」，**不要伪造成功**；③ `/api/report` 限流 5 次/分钟，`GITHUB_ISSUE_LABELS` 未在仓库存在的标签会让 GitHub 返回 422 → 502。另外 `lastPlaybackInfo()` 记录的是最近一次播放来源，答题后重听会覆盖它（重听也是真实播放，这正是想报的内容）。
-64. **`/api` 收到非法 JSON 时返回 HTML 400，而不是 JSON**：`express.json()` 解析失败会抛 `SyntaxError`，当前没有 API 级错误中间件，落到 Express 默认错误页。本机 `npm start`（未设 `NODE_ENV`）会带堆栈；Dockerfile 设了 `NODE_ENV=production`，部署时只显示 HTML 的 `Bad Request` 一类页面，不泄堆栈。前端 `src/game/npc.ts` / `issue.ts` 只发合法 JSON，当前链路不可达；若要对外暴露 API 或加代理，按 TDD 在 `server/app.test.js` 补「`/api/*` 非法 JSON → 400 `{error:'invalid_json'}`」再改 `server/app.js` 的错误中间件。
+64. **`/api` 请求体错误已统一为 JSON（2026-11-13 修复，§7.Z）**：此前 `express.json()` 的解析失败与超限错误会落到 Express 默认 HTML 错误页；现在 `server/app.js` 末尾的 4 参数错误中间件对 `/api/*` 的 `entity.parse.failed` 返回 `400 {"error":"invalid_json"}`、`entity.too.large`（超过 `8kb`）返回 `413 {"error":"payload_too_large"}`，其余错误继续交给默认处理。回归用例在 `server/app.test.js`「api error handling」（2 条）。非 `/api` 路径的请求体错误仍走默认响应，属预期。
+65. **截图验收要等过两段定时动画**：`PlayChrome` 开场横幅 1500ms 后从 DOM 移除（§10.56），结算页宝箱约 2.1s 消失；2026-11-12 首轮截图把两者当成遮挡缺陷。进入关卡至少等 1900ms、结算至少等 2600ms 再拍；两者都不挡交互，只影响截图与几何采样。
+
+66. **`.points-chip` 必须有定位祖先**：ToneRound 的飘字在 `.answer-strip` 内，`.answer-strip` 必须 `position: relative`（2026-11-12 修，写在 `play-game.css`，避免动已 599 行的 `play.css`）；否则它会以视口为定位祖先，出现在屏幕外（y ≈ −17px）并让 `scrollWidth` 多 4–7px。Word / Spell 的飘字在 `.question-panel`（本就 `relative`）内。以后移动飘字位置先确认祖先定位。
+
+67. **补弱项会逐题重挂子关卡，轮次级 UI 不能按「挂载即首题」写**：`MasteryRound` 用 `key={index}` 保证每题状态重置，`PlayChrome` 的开场横幅因此要按 `index === 0` 判断，不能只写 `useState(true)`；否则第 2–10 题各重播一次 1500ms 全屏横幅（2026-11-12 修，§7.W，附带 `Play.tsx` 回归用例）。同类一次性动画/提示在会被重挂的组件里都要按索引或外层状态判断。
+
+68. **客户端依赖不要留在 `dependencies`**：运行镜像执行 `npm ci --omit=dev`，`dependencies` 里有什么就装什么。phaser / react / react-dom 已由 Vite 打进 `dist`，留在运行依赖里会让镜像白装约 146 MB（2026-11-12 首建 310 MB → 移入 `devDependencies` 后 168 MB，见 §7.Y）。新增前端库先确认是否参与服务端运行；只有 express / compression 这类真正运行时依赖才放 `dependencies`，改完用 `npm install --package-lock-only --ignore-scripts` 同步 lockfile。
 
 ---
 
@@ -1181,7 +1263,7 @@ curl http://localhost:4344/api/health
 7. 首页切"轻松/普通/困难"：轻松档有调型曲线且不限重听；普通档首播后倒计时，播放 3 次后禁用；等待超时后仍能作答。
 8. 案件地图：初始只有案件 1 可点；完成案件 1 拿到 ≥1 星后，案件 2 解锁；刷新后星级与解锁状态保留。
 9. 案件徽章与剪影：锁定卡片显示侦探剪影；案件 1 拿到 ≥1 星后"案件徽章"组里的"单韵母与四声"点亮，等级从见习变为正式侦探。
-10. 离线缓存：用生产构建（`npm run build && PORT=4344 npm start`）打开一次，DevTools → Application → Service Workers 确认 `sw.js` 已激活、Cache Storage 里有 `tone-detective-shell-v2`；停掉服务后刷新，首页与案件仍可进入并答题。深链要**真的导航**到 `/parent` 去验（`fetch('/parent')` 不是 navigation 请求，会拿到 504，见第 10 节第 46 条）；判断接管看 `navigator.serviceWorker.controller`。
+10. 离线缓存：用生产构建（`npm run build && PORT=4344 npm start`）打开一次，DevTools → Application → Service Workers 确认 `sw.js` 已激活、Cache Storage 里有 `tone-detective-shell-v3`；停掉服务后刷新，首页与案件仍可进入并答题。深链要**真的导航**到 `/parent` 去验（`fetch('/parent')` 不是 navigation 请求，会拿到 504，见第 10 节第 46 条）；判断接管看 `navigator.serviceWorker.controller`。
 11. 积分：结算页显示"本局得分 N 分 / 累计积分 M"；返回首页后"我的侦查记录"里的累计积分应等于 M。点"让调调提示"后再首答正确，本题应只记 5 分。
 12. 录音：DevTools → Network 里播放题目应命中 `audio/{syllableId}.mp3` 或 `audio/word_{id}.mp3`，且控制台不调用 `speechSynthesis`；清单缺失或播放失败的回退由 `src/game/audio-playback.test.ts` 覆盖，真机听感（音量、语速、可疑声调）仍需人工试听。
 13. 声音报错：配置 `GITHUB_TOKEN`/`GITHUB_REPO` 后点题干右侧「报错」，DevTools 里看到 `POST /api/report` 201，仓库出现一条带参数表与复现步骤的 issue；清掉 token 后重启服务再点，应显示「报错失败」且 `/api/report` 返回 503。答对后点「播放声音」仍应发声，且不再出现「重听次数已用完」。
@@ -1237,6 +1319,7 @@ curl http://localhost:4344/api/health
 - [docs/游戏需求文档.md](docs/游戏需求文档.md)：完整产品需求、验收标准、MVP/V1.1/V2 范围。
 - [docs/部署文档.md](docs/部署文档.md)：魔搭创空间要求、Docker、上线清单、比赛时间与材料。
 - [docs/screenshots/2026-11-05/](docs/screenshots/2026-11-05/)：断点可视化验收截图（首页 350/375/390、案件地图、徽章墙、三关、结算、家长报告）。
+- [docs/screenshots/2026-11-12/](docs/screenshots/2026-11-12/)：两轮截图验收——报案单 / 线索卡 / 装备卡 / 打地鼠棋盘（350/360/375/390px，`report.json`）+ 补弱项 10 题轮 / 家长报告速度分布（360/390px，`report-mastery-parent.json`），均为 Playwright + 系统 Chrome 在生产构建上实拍。
 - [docs/audio-review.html](docs/audio-review.html)：59 条可疑录音的人工复听清单页（由 `npm run audio:review` 生成，不要手改）。
 - [docs/验收记录-2026-11-05.md](docs/验收记录-2026-11-05.md)：2026-11-05 及更早的验收明细归档，内容只读，不再更新。
 - [docs/验收记录-2026-11-06.md](docs/验收记录-2026-11-06.md)：2026-11-06 复听工具与 `--only` 定向重录的验收明细归档，内容只读。
