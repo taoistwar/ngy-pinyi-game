@@ -1,93 +1,7 @@
-/* ---------- 今日悬案（首页卡片） ---------- */
+/* ---------- 今日悬案（首页外壳；档案板样式见 daily-case.css） ---------- */
 
 .daily-case {
   margin-top: 18px;
-}
-
-.daily-case-card {
-  border: 1.5px solid var(--ink);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: 3px 3px 0 var(--paper-deep);
-  padding: 13px 13px 12px;
-}
-
-.daily-stamp {
-  display: inline-block;
-  margin: 0 0 8px;
-  padding: 2px 9px;
-  border: 1.5px dashed var(--amber-deep);
-  border-radius: 999px;
-  color: var(--amber-deep);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 2px;
-}
-
-.daily-case.is-solved .daily-stamp {
-  border-style: solid;
-  border-color: var(--teal);
-  color: var(--teal);
-}
-
-.daily-reporter {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 11.5px;
-}
-
-.daily-line {
-  margin: 6px 0 8px;
-  color: var(--teal);
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.55;
-}
-
-.daily-brief {
-  margin: 0 0 10px;
-  color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.daily-case.is-solved .daily-line,
-.daily-case.is-solved .daily-brief {
-  color: var(--muted);
-}
-
-.daily-suspects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.daily-suspects li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1.5px solid var(--paper-deep);
-  border-radius: 999px;
-  background: var(--teal-soft);
-  padding: 4px 9px 4px 5px;
-  color: var(--ink-soft);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.daily-face {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--teal);
-  font-size: 10px;
-  font-weight: 900;
 }
 
 /* ---------- 案件地图 ---------- */
@@ -321,14 +235,13 @@
 .suspect-face {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border: 1.5px solid var(--ink);
   border-radius: 50%;
   background: var(--teal-soft);
-  color: var(--teal);
-  font-size: 13px;
-  font-weight: 900;
+  font-size: 20px;
+  line-height: 1;
 }
 
 .suspect-row strong {

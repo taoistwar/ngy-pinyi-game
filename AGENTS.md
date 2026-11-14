@@ -148,7 +148,8 @@ server/index.js
 | --- | --- | --- |
 | [src/styles/play.css](src/styles/play.css) | 599 | **已贴 600 预警线**：下次改动前先拆（按关卡拆 play-tone / play-word / play-spell）；答题页新增样式请放 play-game / play-cards，不要再往上加 |
 | [src/styles/home.css](src/styles/home.css) | 564 | 新增代码前先确认余量；连签与装备样式已另起 `gear.css`，不要再往上加 |
-| [src/screens/Home.tsx](src/screens/Home.tsx) | 436 | 当前最大页面文件；首页三 Tab（今日悬案 / 练习 / 我的）+ 装备面板挂载 + 小游戏入口（传范围与档位） |
+| [src/styles/daily-case.css](src/styles/daily-case.css) | 515 | 首页案件档案板全部样式与动效（2026-11-13 新增）；旧 `.daily-*` 已从 `cases.css` 删除（354 → 266） |
+| [src/screens/Home.tsx](src/screens/Home.tsx) | 469 | 当前最大页面文件；首页三 Tab（今日悬案 / 练习 / 我的）+ 案件档案板与装备面板挂载 + 小游戏入口（传范围与档位）+「我的」Tab「音频检查」入口（§7.AG，`onAudioReview` 可选回调） |
 | [src/styles/play-game.css](src/styles/play-game.css) | 440 | 答题关卡场景、开场横幅、HUD、监听舱、底栏、题干行与报错按钮（2026-11-08 新增，2026-11-10 加报错样式） |
 | [src/styles/result.css](src/styles/result.css) | 432 | 余量充足 |
 | [src/screens/adventure/Adventure.tsx](src/screens/adventure/Adventure.tsx) | 442 | 冒险 React 封装 + HUD / 画布内浮层 / 听音门答题卡 / 虚拟按键 |
@@ -163,9 +164,10 @@ server/index.js
 | [src/screens/play/WordRound.tsx](src/screens/play/WordRound.tsx) | 298 | 词语辨调关卡 |
 | [src/styles/play-cards.css](src/styles/play-cards.css) | 259 | 调型画板、词关/拼写关卡牌、画板动效（2026-11-09 起含涂鸦玩法） |
 | [src/screens/play/ToneRound.tsx](src/screens/play/ToneRound.tsx) | 254 | 单音节辨调（调型涂鸦）关卡 |
-| [src/game/case-stories.ts](src/game/case-stories.ts) | 249 | 9 个案件的报案单、嫌疑人、线索与结案文案 + `cluesEarned` / `clueProgress`（2026-11-09 新增） |
+| [src/game/case-stories.ts](src/game/case-stories.ts) | 260 | 9 个案件的报案单、嫌疑人（含脸部 emoji）、场景 emoji、线索与结案文案 + `cluesEarned` / `clueProgress`（2026-11-09 新增，2026-11-13 加 emoji） |
+| [src/components/DailyCaseBoard.tsx](src/components/DailyCaseBoard.tsx) | 157 | 首页今日悬案互动档案板（2026-11-13 新增）：引导气泡、听报案、嫌疑人点按与计数、三步路径、CTA；朗读只走 `speakNpc` |
 | [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx) | 244 | 打地鼠正式页：`play/hit/duck/end` 四态、命中定格、倒计时条、HUD 与收工面板 |
-| [src/App.tsx](src/App.tsx) | 243 | 页面状态机；共享 `record()` 写档案，`finish()` 跳结算页、`finishMinigame()` 只写库 |
+| [src/App.tsx](src/App.tsx) | 253 | 页面状态机；共享 `record()` 写档案，`finish()` 跳结算页、`finishMinigame()` 只写库；「音频检查」`audio-review` 屏幕（§7.AG） |
 | [src/styles/gear.css](src/styles/gear.css) | 208 | 连签药丸、装备卡、结算奖励（2026-11-09 新增，为避免继续堆 `home.css`） |
 | [src/game/mastery.ts](src/game/mastery.ts) | 203 | 个人错项状态机：错项 key 反推、`registerRoundSettlements`、learned 推进、软上限 |
 | [src/game/adaptive.ts](src/game/adaptive.ts) | 208 | 自适应出题；选项构造已抽到 `question-options.ts` 共享叶子 |
@@ -174,10 +176,15 @@ server/index.js
 | [src/game/mastery-round.ts](src/game/mastery-round.ts) | 157 | 补弱项选题 `buildMasteryRound`（严重度 × 近期度加权） |
 | [src/game/mole.ts](src/game/mole.ts) | 130 | 打地鼠真实逻辑层：`molePace` / `moleTurn`（吃 adaptive 题目）/ `moleScore` / `moleVerdict` / `moleRecord`；**假数据层已于 2026-11-10 删除** |
 | [src/game/word-candidates.ts](src/game/word-candidates.ts) | 57 | 「生成游戏词」可播放词挑选守卫（纯叶子）：`wordAudioFile` / `wordPinyin` / `hasAudio` / `selectPlayableWords`（缺词级录音 `word_<id>.mp3` 就跳过选下一个）；配套入口 `scripts/select-playable-words.ts`（`npm run words:select`，读 `public/audio/manifest.json`） |
+| [src/game/audio-catalog.ts](src/game/audio-catalog.ts) | 97 | 「音频检查」分类目录纯叶子（§7.AG）：`buildAudioCatalog(files)` 把 manifest 文件名映射回 `SYLLABLE_BY_ID` / 词表，按「零声母 → 声母表序 → 词语 → 其他」分组、组内 base+声调排序；只 import `data/syllables` + `data/words` |
+| [src/screens/AudioReview.tsx](src/screens/AudioReview.tsx) | 90 | 「音频检查」页（§7.AG）：读清单（经 `game/audio.ts` 的 `loadManifestFiles`）渲染分组、点放只走 `playSyllable`/`playWord`、播放态高亮、空清单/unknown 降级 |
+| [src/styles/audio-review.css](src/styles/audio-review.css) | 108 | 音频检查页样式（§7.AG）：分组标题 + 计数、播放行、播放中态、700px 双列 |
 
 > 2026-11-10 复核（行数为实测）：`play.css` 仍为 599，**下一次动它之前必须先拆**；`home.css` 564，新增样式继续另起文件。个人错项批次让 `progress.ts` 221 → 313、`SpellRound.tsx` 315 → 344、`play-game.css` 393 → 433，`adaptive.ts` 因抽出 `question-options.ts` 降到 208。打地鼠正式化让 `mole.ts` 83 → 130、`MoleRush.tsx` 184 → 244、`minigame.css` 334 → 349、`Home.tsx` 432 → 436、`App.tsx` → 243，全部仍低于 600 预警线；本轮没有再动 `play.css` 与 `home.css`。同日稍后的棋盘末行居中（纯样式）让 `minigame.css` 349 → 353；声音报错批次让 `play-game.css` 433 → 439；补弱项页头修复让 `SpellRound.tsx` 344 → 345、`WordRound.tsx` 297 → 298、`ToneRound.tsx` 253 → 254、`Play.tsx` 126 → 121（删掉重复进度行、退出确认改为接返回值）。「生成游戏词」可播放词挑选守卫新增纯叶子 `src/game/word-candidates.ts`（57 行）与 `scripts/select-playable-words.ts`（53 行），全部仍低于 600 预警线。
 
 > 2026-11-11 复核：冒险页视觉重做新增 `scenery.ts`（414 行，纯绘制）与 `palette.ts`（113 行，纯叶子配色/布局），`Adventure.tsx` 399 → 442、`PlatformerScene.ts` 405 → 409；样式按职责拆成 `adventure.css` 335 + 新 `adventure-gate.css` 293（原合并版曾到 623 行，已及时拆开）。全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
+
+> 2026-11-13 复核：首页今日悬案重做新增 `DailyCaseBoard.tsx`（157 行）与 `daily-case.css`（515 行），`Home.tsx` 436 → 459、`case-stories.ts` 249 → 260、`cases.css` 354 → 266（删旧 `.daily-*` 死样式）、`base.css` 90 → 114（主题色滚动条）。全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
 拆分沿用以下边界：
 
@@ -228,9 +235,10 @@ server/index.js
   - `src/game/progress.ts`：存储读写、5000 上限、每日完成、徽章、损坏数据；连签（`markDailyDone`）、`addPerfectRound`、`gearStats`、`equipGear` 门槛与跨槽位拒绝、三个新字段的旧存档兜底（`equipped` 只校验 id 属于该槽位，不收回已装备）
   - `src/game/streak.ts`：日差非法日期回退、连签 +1、断签回 1、同日重复不再涨、`currentStreak` 过期记 0、连签文案
   - `src/game/gear.ts`：6 件装备两槽位、默认装备存在、`unlockedGear` 门槛、`looksFor` 未知 id 回退、`gearLabel` 未知返回空串
-  - `src/game/case-stories.ts`：9 案齐备、每案 3 名不重复嫌疑人、`culprit` 落在索引内、至少 4 条线索、按案件查故事与未知 id 回退、`cluesEarned` 的 0/满对/中间档与非法值、`clueProgress` 按案件取线索总数、非案件局与未知案件返回 null
+  - `src/game/case-stories.ts`：9 案齐备、每案 3 名不重复嫌疑人、每案场景 emoji 与 3 个互不相同且不同于场景的嫌疑人 emoji、`culprit` 落在索引内、至少 4 条线索、按案件查故事与未知 id 回退、`cluesEarned` 的 0/满对/中间档与非法值、`clueProgress` 按案件取线索总数、非案件局与未知案件返回 null
   - `src/game/daily.ts`：每日一案、同日稳定、次日轮换、一个周期内不重复、跨月/跨年仍轮转、非法日期回退首案、与案件定义和报案单配对
-  - `src/screens/CaseBrief.tsx`：报案单渲染案情与 3 名嫌疑人、无故事时不渲染、点「开始侦查」原样回传 `RoundConfig`
+  - `src/screens/CaseBrief.tsx`：报案单渲染案情与 3 名嫌疑人（头像为 emoji）、无故事时不渲染、点「开始侦查」原样回传 `RoundConfig`
+  - `src/components/DailyCaseBoard.tsx`：档案板全要素渲染（档案夹/印章/引导气泡/报案条/3 嫌疑人/三步路径/CTA）、点嫌疑人揭示特点并 `speakNpc` 朗读、重复点计数一次、引导文案三段推进、听报案朗读、CTA 回调、已破案禁用态与文案
   - `src/components/CaseClosing.tsx`：线索卡数量、未找到线索的文案、指认错人只标「已排除」并可继续选、指认成功出庆祝与真凶文案
   - `src/components/GearPanel.tsx`：目标进度行、已装备卡片禁用、未解锁卡片禁用并显示解锁条件、点击回传槽位与 id
   - `server/npc.js`：输入校验、未配置 Key、输出归一化、缓存、上游失败
@@ -240,8 +248,8 @@ server/index.js
   - `src/game/npc.ts`：本地提示层级、错误类型分流、鼓励/连击文案与长度
   - `src/game/offline.ts`：仅生产构建注册、浏览器不支持时跳过、注册失败静默降级
   - `public/sw.js`：预缓存应用外壳与同源静态资源、清理旧缓存、导航网络优先回退缓存、静态资源缓存优先、`/api` 永不缓存（测试在 `src/game/offline-sw.test.ts`）
-  - `src/game/audio.ts`：NPC 台词朗读、空行不发声、与题目音频互斥、无录音时用单音字兜底
-  - `src/data/audio-plan.ts`：录音选字首读音、覆盖与跳过清单、无字声调组合的拼音串录音源（`AUDIO_PINYIN_RECORDINGS` / `recordingTextFor`，`se:3 → sě` 只喂 edge-tts、不进浏览器兜底）
+  - `src/game/audio.ts`：NPC 台词朗读、空行不发声、与题目音频互斥、无录音时用单音字兜底、`loadManifestFiles`（清单文件列表 + 失败降级空数组 + 缓存命中只 fetch 一次）
+  - `src/data/audio-plan.ts`：录音选字首读音、覆盖与跳过清单、无字声调组合的拼音串录音源（`AUDIO_PINYIN_RECORDINGS` / `recordingTextFor`，`se:3 → sě` 等 6 条只喂 edge-tts、不进浏览器兜底）；多音字读歪的换单音字 override（`la:3 → 藞`、`wa:3 → 瓦`、`ha:1 → 紦`，§7.AF 批次）
   - `server/audio-manifest.test.js`：校验 `public/audio/manifest.json` 与磁盘上的 mp3 一致（用 `recordingTextFor` 判定"有录音源该有 mp3"，含拼音源音节）
   - `src/screens/play/NpcBubble.tsx`：延迟朗读、提示替换合并、兜底不朗读
   - `src/screens/play/*.tsx`：三关关键交互（首答结算、三次错误揭示、整体认读、错块标记、10 秒超时、重听限制、轻松档曲线、连击累计与打断）、案件局线索点数量与点亮数一致、非案件局不渲染线索轨道、答对后仍可重听、报错按钮提交与失败重试、`attemptsUsed`/`npcUsed`（仅主动点提示按钮）/`timedOut`/`chosenMedial`/`chosenWhole` 新字段写回
@@ -249,7 +257,7 @@ server/index.js
   - `src/App.tsx`：一局完整流转、结算写进度与徽章、返回首页、重挂载读取已存报告、连签与完美侦查写回、结算页庆祝新解锁装备、从"我的"Tab 换装写回 localStorage、小游戏成绩入库（不跳结算页、不计每日、不写案件星级）、小游戏敲错进错项池且干净重开推进 `firstTrySessions`、未敲就退出小游戏不写存档、`sessions` 计数与 `mastery` 落库
   - `src/screens/Home.tsx`：覆盖数字、每日配置、范围筛选传递、每日锁定、统计与徽章、侦探等级、升档建议、连签药丸与过期显示、英雄区按装备渲染、"我的"Tab 装备列表与点击、小游戏入口卡（无回调不渲染、文案无原型字样、把所选范围与档位一起传出）
   - `src/screens/Parent.tsx`：算术门禁、无记录报告、重置确认、返回、答题速度分布区块（4+1 档）
-  - `src/screens/Result.tsx`：错题清单与回调、满星文案、每日打卡标记、连签文案（0 天不提）、新装备奖励卡（无解锁不显示）
+  - `src/screens/Result.tsx`：错题清单与回调、满星文案、每日打卡标记、连签文案（0 天不提）、新装备奖励卡（无解锁不显示）、每行「再听」按钮重听错题（经唯一音频入口 `game/audio.ts` 的 `playSyllable`/`playWord`，按 `SYLLABLE_BY_ID`/词表还原可发音对象，语速跟 `config.difficulty`，未知 id 静默跳过）
   - `src/screens/adventure/Adventure.tsx`：Phaser 在 `postBoot` 后带 data 挂场景（防 `init` 拿不到 level）、启动失败提示与重试、卸载销毁实例、三扇门全开→冲旗结算、掉坑耗尽三血失败
   - `src/screens/adventure/palette.ts`：冒险配色与静态装饰纯函数——`mixColor` 通道插值与 clamp、三段 `skyColorAt` 渐变端点/单调性、确定性 `starField`（同 seed 一致、落在可见天空）、`isFloatingPlatform`、`platformDecor`（留 12px 边距、窄浮台不越界）
   - `src/game/platform.ts` 的 `safeRespawnPoint`：掉坑重生的取点规则（出生点兜底、平台边缘内收、浮台、非支撑位置原样返回）
@@ -261,6 +269,8 @@ server/index.js
   - `src/game/mastery-distribution.ts`：`speedDistribution` 4+1 档计数、最近 500 条窗口、空数组
   - `src/game/question-options.ts`：选项构造共享叶子（adaptive 与 mastery-round 共用，易混声母不双份漂移）
   - `src/game/word-candidates.ts`：「生成游戏词」可播放词挑选守卫——`wordAudioFile`（词级录音名）、`wordPinyin`（`markTone` 渲染）、`hasAudio`/`contains`（Set 与数组都认）、`selectPlayableWords`（按序挑、缺录音跳过选下一个、`count` 封顶、`count≤0` 返回空、顺序确定无随机）；全 770 词真实词库喂入仍全部可选
+  - `src/game/audio-catalog.ts`：`buildAudioCatalog` 分组（零声母先、拼音表声母顺序、词语、其他）、组内 base+声调排序、带调拼音/词拼音文本、词项 `word.id`/`audioId`、匹配不到落 `other` 且禁用、空清单返回空；真实 manifest 全文件都能映射（无 `other` 残留）
+  - `src/screens/AudioReview.tsx`：清单异步到位后渲染分组、点音节只走 `playSyllable`、点词只走 `playWord`（互不串路）、空清单出降级提示、返回按钮回调、播放态 `is-playing` 切换、`other` 组禁用
 - 尚未覆盖：真实语音/真机、部署后环境与纯视觉断点；这些无法在本机自动化，验收时必须在交付说明中写明。
 - 涉及随机出题时，mock `Math.random`，让测试可重复；不要断言“随机结果大概是”。
 - 不要 mock 被测对象本身；只 mock 外部边界（网络、时间、随机、存储）。
@@ -277,7 +287,8 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 55 个测试文件、566 个测试全部通过（2026-11-13「服务端 gzip 压缩」批次后实测，新增 `server/app.test.js` 一条 gzip 用例；同日稍早「`/api/*` 请求体错误统一 JSON」为 565，§7.Z 第一版为 564，2026-11-12 §7.X 为 563，同日稍早 §7.W 为 562，§7.V 为 561，2026-11-11 为 55 文件 / 561 用例）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 58 个测试文件、594 个测试全部通过（2026-11-13 在当前工作区实测；「音频检查页」批次新增 `audio-catalog.test.ts` 7 例、`audio.test.ts` +3、`AudioReview.test.tsx` 6 例，578 → 594。
+**注意：当前工作区还叠着尚未提交的「首页今日悬案互动档案板」（§7.AC，+8）与「音频补录」改动（§7.AD 的 `r_i_2` + §7.AF 的 7 音节 QA 批次，`audio-plan.test.ts` +1），594 是含这些未提交改动的全树实测值；提交后应以新的全量实测为准**。更早基线：「服务端 gzip 压缩」55 文件 / 566，「`/api/*` 请求体错误统一 JSON」565，§7.Z 第一版 564，2026-11-12 §7.X 563，同日稍早 §7.W 562，§7.V 561，2026-11-11 为 55 文件 / 561 用例）。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 

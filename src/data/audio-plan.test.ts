@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pinyin } from 'pinyin-pro'
 import { BY_BASE, SYLLABLES } from './syllables'
-import { AUDIO_CHAR_OVERRIDES, AUDIO_PINYIN_RECORDINGS, AUDIO_SKIP, audioTextFor, recordingTextFor } from './audio-plan'
+import { AUDIO_CHAR_OVERRIDES, AUDIO_PINYIN_RECORDINGS, AUDIO_SKIP, audioTextFor, hasRecordingText, recordingTextFor } from './audio-plan'
 
 function firstReading(char: string): string {
   const r = pinyin(char, { type: 'array', toneType: 'num', multiple: true }) as string[]
@@ -84,6 +84,42 @@ describe('audio plan', () => {
     expect(recordingTextFor('se', 3)).toBe('sě')
     // 浏览器兜底路径不变：audioTextFor 对 se:3 仍返回 undefined（characterFor 无字 → 走调型提示音）。
     expect(audioTextFor('se', 3)).toBeUndefined()
+    // rí 同样没有任何规范汉字（rī/rí/rǐ 三声调皆无通用汉字，只有 rì 有「日」，
+    // 2026-11-13 内容核验），走同一机制：edge-tts 直接合带调拼音串，浏览器兜底不变。
+    expect(AUDIO_PINYIN_RECORDINGS.has('ri:2')).toBe(true)
+    expect(recordingTextFor('ri', 2)).toBe('rí')
+    expect(hasRecordingText('ri', 2)).toBe(true)
+    expect(audioTextFor('ri', 2)).toBeUndefined()
+  })
+
+  it('records 2026-11-13 QA batch: pinyin sources for four no-character syllables, char overrides for three wrong-tone/missing clips', () => {
+    // 用户 QA（2026-11-13）报 7 个音节：5 个"没声音"（此前无录音、只播调型提示音）+
+    // 2 个"音调没读对"（佤/哈 多音字被 edge-tts 读歪；F0 脚本实测 h_a_1 span −2.56 下降、
+    // w_a_3 轨迹太平）。单音字扫描（pinyin-pro 基础 CJK + 扩展 A，§7.T 同口径）：
+    // sí/kà/tá/cē 四组全无单音字 → 走 AUDIO_PINYIN_RECORDINGS 拼音串；
+    // lǎ 有 藞（基础区）、wǎ 有 瓦、hā 有 紦 → AUDIO_CHAR_OVERRIDES 换单音字重录
+    //（同 §7.O 䂾 路径；瓦/紦/藞 都在 pinyin-pro 基础区，参考读音由
+    // "keeps every planned syllable on its reference reading" 用例自动校验，无需手工登记）。
+    for (const [base, tone, pinyinText] of [
+      ['si', 2, 'sí'],
+      ['ka', 4, 'kà'],
+      ['ta', 2, 'tá'],
+      ['ce', 1, 'cē']
+    ] as const) {
+      const key = `${base}:${tone}`
+      expect(AUDIO_PINYIN_RECORDINGS.has(key), `${key} 无单音字，须走拼音源`).toBe(true)
+      expect(recordingTextFor(base, tone)).toBe(pinyinText)
+      expect(hasRecordingText(base, tone)).toBe(true)
+      // 浏览器兜底不进拼音串（§7.H）：audioTextFor 保持 undefined → 走调型提示音。
+      expect(audioTextFor(base, tone)).toBeUndefined()
+    }
+    // 单音字 override（有汉字源，edge-tts 喂字 + 浏览器兜底可读）：
+    expect(audioTextFor('la', 3)).toBe('藞')
+    expect(audioTextFor('wa', 3)).toBe('瓦')
+    expect(audioTextFor('ha', 1)).toBe('紦')
+    expect(recordingTextFor('la', 3)).toBe('藞')
+    expect(recordingTextFor('wa', 3)).toBe('瓦')
+    expect(recordingTextFor('ha', 1)).toBe('紦')
   })
 
   it('falls back to the character source for tones not in the pinyin-recording set', () => {

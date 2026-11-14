@@ -45,7 +45,7 @@ export function CaseBrief({ config, onStart, onBack }: Props) {
         <ul className="suspect-row">
           {story.suspects.map((suspect) => (
             <li key={suspect.name}>
-              <span className="suspect-face">{suspect.name.slice(0, 1)}</span>
+              <span className="suspect-face" aria-hidden="true">{suspect.emoji}</span>
               <strong>{suspect.name}</strong>
               <span className="suspect-look">{suspect.look}</span>
             </li>

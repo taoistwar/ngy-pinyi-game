@@ -156,6 +156,12 @@ async function getManifest(): Promise<Set<string>> {
   return manifest
 }
 
+/** 清单里的全部文件名（音频检查页的目录来源）。失败/缺失返回空数组，页面可降级。 */
+export async function loadManifestFiles(): Promise<string[]> {
+  const files = await getManifest()
+  return Array.from(files)
+}
+
 function cancelSpeech(): void {
   try {
     window.speechSynthesis?.cancel()

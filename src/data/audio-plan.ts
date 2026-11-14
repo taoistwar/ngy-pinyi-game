@@ -50,7 +50,11 @@ export const AUDIO_CHAR_OVERRIDES: Record<string, string> = {
   'wa:4': '腽',
   'yan:4': '雁',
   'zhuan:3': '竱',
-  'zuan:4': '攥'
+  'zuan:4': '攥',
+  // 第三批（2026-11-13 QA 批次）：F0/听感复核发现多音字被 edge-tts 读成别的声调，换单音字重录。
+  'la:3': '藞',
+  'wa:3': '瓦',
+  'ha:1': '紦'
 }
 
 // 找不到单音字可用的声调：不生成录音，交给浏览器语音合成兜底，正式版需要人工补录。
@@ -78,7 +82,19 @@ export function audioTextFor(base: string, tone: Tone): string | undefined {
 // se:3（sě）：pypinyin/pinyin-pro 在基础 CJK + 扩展 A + 兼容区全 0 字；edge-tts
 // zh-CN-XiaoxiaoNeural 直接合 "sě" 的 F0 轮廓经 scripts/check_tone_contours.py 方法
 // 核验为三声低 V 形（span ≈ −0.8），与 s_e_4（sè，降调 span −5.39）可分。
-export const AUDIO_PINYIN_RECORDINGS = new Set(['se:3'])
+// ri:2（rí，2026-11-13 内容核验）：rī/rí/rǐ 三个声调在任何字典区都无规范汉字
+//（只有 rì 有「日」），故 r_i_2.mp3 由 edge-tts 直接合带调拼音串 "rí" 生成。
+// 2026-11-13 QA 批次（用户报"没声音"）再补 4 组：sí（s_i_2）、kà（k_a_4）、tá（t_a_2）、
+// cē（c_e_1）——单音字扫描（pinyin-pro 基础 CJK + 扩展 A，§7.T 同口径）确认这四组
+// 在所有声调上都无单音字，edge-tts 合带调拼音串；浏览器兜底路径不变（仍走调型提示音）。
+export const AUDIO_PINYIN_RECORDINGS = new Set([
+  'se:3',
+  'ri:2',
+  'si:2',
+  'ka:4',
+  'ta:2',
+  'ce:1'
+])
 
 /** edge-tts 录音源文本：拼音源（AUDIO_PINYIN_RECORDINGS）用 markTone 带调拼音串，
  *  其余回落汉字（audioTextFor）。供录音计划生成（export-audio-plan.ts）与清单守卫

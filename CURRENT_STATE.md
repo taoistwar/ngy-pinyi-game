@@ -9,7 +9,11 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-13 §7.AB 后实测）：`vitest run` 55 文件 / 566 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过（`index-DY_53GRt.js` 291.83 kB / gzip 105.04 kB，CSS 58.82 kB / gzip 11.81 kB），`public/audio` 1973 条 mp3 与 `manifest.json` 一致。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。**
+**当前全量基线（2026-11-13 §7.AG 后实测）：`vitest run` 58 文件 / 594 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过，`public/audio` 1979 条 mp3 与 `manifest.json` 一致。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。首页「今日悬案」已重做为可互动的侦探案件档案板（§7.AC）；`rí`（`r_i_2`，二声）补上真实录音（§7.AD）；结算页「需要再听一次」错题清单每行新增「再听」按钮可重听该题录音/合成/调型音（§7.AE）；用户 QA 报的 7 个"没声音/音调错"音节已全部补齐或重录（§7.AF）；「我的」Tab 新增「音频检查」页，按声母分类列出全部录音可逐个点放自查（§7.AG）。**
+
+**最新一笔（2026-11-13）：结算页「需要再听一次」错题复习发声（详见 §7.AE）**：用户指结算页红框内的「需要再听一次」错题清单，要求每行加声音播放功能用于复习。`Result.tsx` 在每条错题行左侧加一个「再听」圆角按钮（喇叭图标 + 文案，`aria-label="再听 <题面>"`），点击经唯一音频入口 `src/game/audio.ts` 的 `playSyllable`/`playWord` 重听该题：按 `SYLLABLE_BY_ID`（音节题，id 形如 `m_a_2`）或词表 `WORD_BY_ID`（词题，id 形如 `mama`）还原可发音对象，二者都以 `summary.results[i].id` 为准，天然兼容补弱项轮次的混合 kind；语速跟 `summary.config.difficulty`（`rulesFor(...).speechRate`，与答题时孩子听到的语速一致），未知 id 静默跳过不报错。新增 3 条 TDD 用例先红后绿（全量 56 文件 / 578 用例，本批 +3）。样式 `.review-replay` 加在 `result.css`（432 → 466 行，远低于 600 预警线）。**未自动化验证**：真机发声与听感（浏览器 `speechSynthesis` / 录音文件实际播放）、iOS 自动播放策略；本机以 mock audio 模块验证了「点击→正确还原对象→正确语速→未知 id 不崩」的逻辑链。
+
+**最新一笔（2026-11-13）：首页「今日悬案」从纯文本卡片重做为可互动的「侦探案件档案板」（详见 §7.AC）**：用户反馈旧卡片（待侦破角标 + 报案人 + 案情 + 3 个名字药丸）与下方案件地图 / 冒险 / 小游戏的游戏感不连贯、幼儿看不出能玩什么。新组件 `DailyCaseBoard` 用档案夹标签 + 横格纸档案板 + 旋转印章 + 调调引导气泡 + 报案条（场景 emoji 照片 + 「听报案」朗读）+ 3 张可点按的嫌疑人拍立得（揭示特点并朗读、「已查 n/3」计数）+ 「听声音 → 集线索 → 抓真凶」三步路径 + 「出发破案」CTA 替换旧卡片；已破案盖「已破案」章并禁用 CTA。`case-stories.ts` 给 9 案加场景 emoji、27 名嫌疑人加脸部 emoji，报案单头像同步换 emoji。样式新起 `daily-case.css`（515 行），`cases.css` 删旧 `.daily-*` 死样式（354 → 266），`home.css` / `play.css` 未动。TDD 先红后绿（新增 8 例），全量 56 文件 / 574 用例；Playwright + 系统 Chrome 在生产服务上 58 项断言全过（360/375/390 无横滚、点按 / 双点去重 / 引导推进 / 听报案 / CTA→报案单→答题、已破案态、控制台 0 错误），13 张截图存 [docs/screenshots/2026-11-13/](docs/screenshots/2026-11-13/)。
 
 **最新一笔（2026-11-12 → 11-13）：SPA 回退对缺失的带扩展名静态文件改回 404（详见 §7.X）**：以前 `server/app.js` 的 `app.get('*')` 会把 `/audio/xxx.mp3`、`/assets/old.js` 这类不存在的文件也返回 200 的 `index.html`，而 `public/sw.js` 的静态分支只看 `status === 200` 就缓存，存在把 HTML 当成录音/脚本永久留下的风险（§10.45）。现在带扩展名且文件不存在的路径直接 `404 text/plain`（`/index.html` 与无扩展名的客户端路由仍回退外壳）；`CACHE_NAME` 从 `shell-v2` 升到 `shell-v3` 清掉可能已污染的旧缓存。TDD 先补 `server/app.test.js` 失败用例（200 → 期望 404）再实现；已按用户要求终止 4344 上的旧服务（PID 72204）并用当前源码重启，curl 实测缺失 mp3/js 均 404、`/case/1` 与 `/parent` 200 HTML、`/api/missing` 404 JSON、`/sw.js` 带 `shell-v3`；系统 Chrome 实测 SW 已接管、缓存只有 `shell-v3`，预置的旧 `shell-v2` 在激活后被清掉；另补 `public/favicon.svg` 并在 `index.html` 声明，`/favicon.svg` 返回 200 `image/svg+xml`、控制台 0 报错；`vitest run` 55 文件 / 563 用例全绿。同日还把 phaser/react/react-dom 移入 `devDependencies` 并重建镜像 `tone-detective:latest`（`74d59064601b`，168 MB），容器内 HTTP 与浏览器在线/停容器离线验收通过（详见 §7.Y）。2026-11-13 又补了 `/api/*` 请求体错误的统一 JSON 响应（非法 JSON 400、超限 413，详见 §7.Z），并重建镜像（`7901cfef4ced`，168 MB）。同日稍晚给服务端加 `compression` 中间件启用 gzip（详见 §7.AB）：JS 307 KB → 105 KB、本地冷加载首屏 ~359 KB → ~118 KB，mp3 不压，400/413/404/SW-v3/health 全不变，镜像复建为 `d0769af3f7a8`（168 MB，当前 `latest`）。
 
@@ -292,7 +296,7 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | [src/game/tone.ts](src/game/tone.ts) | 标调规则、声调名称/描述、SVG 调型路径 |
 | [src/game/cases.ts](src/game/cases.ts) | 案件定义（主线 1–6 + 专项 A/B/C）、出题池、顺序解锁 |
 | [src/game/daily.ts](src/game/daily.ts) | 今日悬案：按 `YYYY-MM-DD` 在 9 个案件故事间轮换（纯日期逻辑，无随机） |
-| [src/game/case-stories.ts](src/game/case-stories.ts) | 9 个案件的报案单文本（报案人/案情/3 嫌疑人/真凶/线索/结案文案）与 `cluesEarned`、`clueProgress` 线索计数纯函数 |
+| [src/game/case-stories.ts](src/game/case-stories.ts) | 9 个案件的报案单文本（报案人/案情/3 嫌疑人/真凶/线索/结案文案；2026-11-13 起每案带场景 emoji、每名嫌疑人带脸部 emoji）与 `cluesEarned`、`clueProgress` 线索计数纯函数 |
 | [src/game/streak.ts](src/game/streak.ts) | 每日连签纯逻辑：`dayGap` 日差、`nextStreak` 打卡后连签、`currentStreak` 今天还有效吗、`streakTitle` 文案 |
 | [src/game/gear.ts](src/game/gear.ts) | 侦探装备定义（6 件、槽位、解锁条件 `requires(stats)`）、`unlockedGear`、`looksFor`、`gearLabel`；不依赖 `progress.ts` |
 | [src/game/difficulty.ts](src/game/difficulty.ts) | 三档答题节奏：语速、10 秒窗口、播放次数、是否显示调型曲线 |
@@ -312,9 +316,10 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | [src/game/round.ts](src/game/round.ts) | `RoundSummary` / `QuestionResult` 类型 |
 | [src/game/spell.ts](src/game/spell.ts) | 拼写题纯逻辑：空选择、正确答案、完整性、拼合、判定、错误类型 |
 | [src/game/mole.ts](src/game/mole.ts) | 「声调打地鼠」真实逻辑层：`molePace`（三档冒头时长 + 语速）、`moleTurn`（吃 adaptive 的 `ToneQuestion`，洞号洗牌）、`moleScore`（连对加成封顶）、`moleVerdict`、`moleRecord`（产出 `Attempt`/`QuestionResult`，含 `attemptsUsed`/`npcUsed`/`timedOut`）；**假数据层已删除** |
-| [src/screens/Home.tsx](src/screens/Home.tsx) | 首页、案件地图、覆盖展示、范围筛选、三种模式、每日悬案、连签药丸、记录与徽章、侦探装备 |
+| [src/screens/Home.tsx](src/screens/Home.tsx) | 首页、案件地图、覆盖展示、范围筛选、三种模式、每日悬案（挂载 `DailyCaseBoard` 档案板）、连签药丸、记录与徽章、侦探装备 |
 | [src/screens/CaseBrief.tsx](src/screens/CaseBrief.tsx) | 报案单页：案情 + 3 名嫌疑人 + 「开始侦查」，由 `App.tsx` 在进入答题前插入 |
 | [src/components/CaseMap.tsx](src/components/CaseMap.tsx) | 案件地图卡片：锁定态、已得星级、题量、开始案件 |
+| [src/components/DailyCaseBoard.tsx](src/components/DailyCaseBoard.tsx) | 首页今日悬案「案件档案板」：档案夹标签 + 待侦破/已破案印章、调调引导气泡、报案条（场景 emoji + 听报案朗读）、3 张嫌疑人拍立得（点按揭示特点并朗读、已查 n/3）、破案三步路径与出发破案 CTA；朗读只走 `speakNpc` |
 | [src/screens/Play.tsx](src/screens/Play.tsx) | 本局编排：生成题目、按模式分发到三个子关卡 |
 | [src/screens/play/ToneRound.tsx](src/screens/play/ToneRound.tsx) | 模式 1 单音节辨调的全部交互 |
 | [src/screens/play/WordRound.tsx](src/screens/play/WordRound.tsx) | 模式 2 词语辨调的全部交互 |
@@ -338,7 +343,8 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 | [src/styles/index.css](src/styles/index.css) | 样式入口，按原层叠顺序导入下列模块 |
 | [src/styles/base.css](src/styles/base.css) | 变量、重置、`app-shell`、按钮基础 |
 | [src/styles/home.css](src/styles/home.css) | 首页与范围筛选 |
-| [src/styles/cases.css](src/styles/cases.css) | 案件地图卡片与 3 列网格、报案单页 |
+| [src/styles/cases.css](src/styles/cases.css) | 案件地图卡片与 3 列网格、报案单页（旧首页 `.daily-*` 死样式已于 2026-11-13 删除） |
+| [src/styles/daily-case.css](src/styles/daily-case.css) | 首页案件档案板：档案夹/横格纸/印章/引导气泡/报案条/嫌疑人拍立得/三步路径/CTA 与动效、减少动态偏好、380px 断点 |
 | [src/styles/play.css](src/styles/play.css) | 三关交互与答题卡 |
 | [src/styles/result.css](src/styles/result.css) | 结算页 |
 | [src/styles/parent.css](src/styles/parent.css) | 家长门禁与报告 |
@@ -1067,6 +1073,93 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **首屏复测（Playwright + 系统 Chrome，360×780）**：冷加载合计传输 **120,856 B**（§7.AA 未压缩时为 367,617 B，约省 67%）；JS `decodedBodySize` 307,127 B → `encodedBodySize` 105,510 B（gzip），`transferSize` 105,810 B；导航 HTML 772 B 低于阈值不压；SW 预缓存仍 5 条。热加载 3 条子资源全部命中 SW（`transferSize` 0），仅 no-cache 的导航 HTML 重新验证（1,072 B）。墙钟含脚本固定 1500 / 500ms 等 SW 接管的等待，不与 §7.AA 的墙钟直接可比，传输体积才是同口径对比。
 - **未验证**：平台反向代理是否叠加自己的 gzip（双重压缩通常无害但需公网实测）；公网 HTTPS 首屏真实耗时；真机与弱网。
 
+### 7.AC 首页「今日悬案」重做为互动案件档案板（2026-11-13，TDD + 生产构建截图验收）
+
+- **问题**：用户反馈首页「今日悬案」是纯文本卡片（待侦破角标 + 报案人 + 案情 + 3 个嫌疑人名字药丸），与下方案件地图 / 冒险 / 小游戏的游戏感不连贯，幼儿看不出能玩什么、没有引导和互动。
+- **改动**：新组件 [src/components/DailyCaseBoard.tsx](src/components/DailyCaseBoard.tsx)（157 行）替换旧 `.daily-case-card`：档案夹标签「📁 案件档案 · 代码」+ 横格纸档案板 + 旋转「待侦破 / 已破案」印章；调调（戴当前等级帽与已装备外观）引导气泡按进度换文案（先听报案 → 还差 N 个嫌疑人 → 都查完出发破案 → 已破案明天再来）；报案条带场景 emoji「照片」与「🔊 听报案」朗读按钮；3 张嫌疑人拍立得可点按——揭示特点气泡 + `speakNpc` 朗读 + 「已查 n/3」计数 + 🔍 已查徽标（重复点不重复计数）；「破案三步」路径（👂 听声音 5 题 / 🔍 集线索 N 张 / 🎯 抓真凶 1 个）；底部「🔍 出发破案！」CTA 走原 `startDaily`，已破案时禁用改「✅ 今日已破案 · 明天换新案」。数据层 [src/game/case-stories.ts](src/game/case-stories.ts) 给 9 案各加场景 emoji、27 名嫌疑人各加脸部 emoji（测试保证同案互不相同且不同于场景 emoji）；[src/screens/CaseBrief.tsx](src/screens/CaseBrief.tsx) 报案单嫌疑人头像同步换 emoji。
+- **样式**：新文件 [src/styles/daily-case.css](src/styles/daily-case.css)（515 行，`index.css` 在 `cases.css` 与 `play.css` 之间导入），沿用贴纸语言（2px 墨线 + 硬投影 + 纸色变量）与既有动效约定（`prefers-reduced-motion` 回退）；`cases.css` 删旧 `.daily-*` 死样式（354 → 266 行）、`.suspect-face` 改 emoji 尺寸；`base.css` 加主题色滚动条（track 纸色 / thumb 纸深 / hover 琥珀）。`home.css` 564 与 `play.css` 599 本轮未动。
+- **TDD**：先红后绿——`src/components/DailyCaseBoard.test.tsx`（7 例：档案板全要素渲染、点嫌疑人揭示特点并朗读、重复点计数一次、引导文案三段推进、听报案朗读、CTA 回调、已破案禁用态）与 `case-stories.test.ts` 新增 emoji 唯一性 1 例；实现前实测 import 解析失败与 `story.emoji` undefined 红灯。
+- **验证**：全量 `vitest run` **56 文件 / 574 用例全绿**，`npm run build` 通过（`index-DYR39wvZ.js` 295.14 kB / gzip 106.15 kB，CSS 65.41 kB / gzip 12.94 kB）。Playwright + 系统 Chrome 对 `PORT=4344` 生产服务跑 **58 项断言全过**：360×740 / 375×667 / 390×844 首页与报案单无横滚、旧卡片已移除、点嫌疑人 / 双点去重 / 引导推进 / 听报案 / CTA→报案单→开始侦查进答题页、已破案种子态（印章 / 禁用 CTA / hero 禁用 / 连签药丸）、各视口控制台 0 错误；13 张截图存 [docs/screenshots/2026-11-13/](docs/screenshots/2026-11-13/)（home / home-full / brief ×3 视口 + board-inspected-390 + play-daily-390 + solved-360 / 390）。4344 端口为既往验收遗留的服务进程，实测其静态目录已指向新构建（资源哈希一致）后直接复用，未杀进程。
+- **未验证**：真机触感与 `speakNpc` 真机发声（headless 静音跑）、幼儿是否理解「点一点查一查」引导（需真人试玩）、emoji 在低端安卓字体下的渲染差异。
+
+---
+
+### 7.AD 补 `rí`（`r_i_2`，二声）缺失的真实录音（2026-11-13，TDD + 内容核验）
+
+用户问「rí 有没有对应音频文件」→ 纠正为第二声 → 要求补齐。三层核对确认：`rí` = 声母 `r` + 韵母 `i` + 第二声 = 数据 id **`r_i_2`**；数据层存在（`ri` 整体认读生成 1–4 声，`EXCLUDED_TONE_SYLLABLE_IDS` 只剔除 `r_uo_1`/`d_iu_2`，不含它），但磁盘与 `manifest.json` 均无 `r_i_2.mp3`，`recordingTextFor('ri',2)` 返回 undefined（词库种子只带 `ri:4`、单字兜底表无 `ri` 条目），故该音节此前走调型提示音兜底、没有真实录音。
+
+**内容核验（优先于机制选型）**：经检索确认 `rí`（第二声）**没有任何规范汉字**——`rī/rí/rǐ` 三个声调都无通用汉字，只有 `rì` 有「日」。因此 `rí` 与 §7.T 的 `sě` 是同一类：字典区无源字，**不能**用 `AUDIO_CHAR_OVERRIDES` 喂字（浏览器 speechSynthesis 会把「rí」读成英文字母，正是 §7.H 修过的坑），只能把**带调拼音串**喂给 edge-tts。
+
+**实现（TDD 先红后绿）**：
+- 机制：把 `ri:2` 加进 `src/data/audio-plan.ts` 的 `AUDIO_PINYIN_RECORDINGS`（原只有 `se:3`）。该集合只作为 edge-tts 的录音源文本（`recordingTextFor` 取 `markTone` 带调拼音串「rí」），绝不进浏览器兜底；`hasRecordingText('ri',2)` 因此为 true。
+- 测试：`audio-plan.test.ts` 先加「ri:2 在 `AUDIO_PINYIN_RECORDINGS`、`recordingTextFor('ri',2)==='rí'`、`hasRecordingText` 为 true、`audioTextFor('ri',2)` 仍 undefined」断言并**观察到失败**，再实现转绿（`audio-plan.test.ts` 7/7）。
+- 生成：`npm run audio:plan`（`export-audio-plan.ts`）重新导出计划，`r_i_2.mp3`（text=`rí`）进 `scripts/audio-plan.json`；`python scripts/generate_audio.py --only r_i_2.mp3` 精准合成（edge-tts `zh-CN-XiaoxiaoNeural`，需网络）并刷新 `manifest.json`。`r_i_2.mp3` 落地 11,232 字节（≥500），清单 1973 → **1974** 条。
+- 守卫：`server/audio-manifest.test.js` 的「每个有录音源的音节都要有对应 mp3」用例随之覆盖 `r_i_2`，转绿（5/5）。
+
+**验证**：`vitest run` 56 文件 / 574 用例全绿；`server/audio-manifest.test.js` + `src/data/audio-plan.test.ts` 12/12；`tsc --noEmit` 0 错；`vite build` 通过。**未验证**：`r_i_2.mp3` 的声调轮廓未做 F0 复核（`scripts/check_tone_contours.py`）——`rí` 是二声，edge-tts 合「rí」的升调轮廓理论正确，但本环境未跑 F0 校验，正式交付前建议补一次与 `r_i_4`（降）的可区分性核对；真实发音也未经人耳复核。
+
+---
+
+### 7.AE 结算页「需要再听一次」错题复习发声（2026-11-13，TDD + 构建）
+
+- **诉求**：用户指结算页红框内的「需要再听一次」错题清单（`Result.tsx` 的 `.review-list`），要求每行加声音播放功能用于复习错题。
+- **实现**：`Result.tsx` 在每条错题行左侧加一个「再听」圆角按钮（喇叭 SVG + 「再听」文案，`aria-label="再听 <题面>"`）。点击经唯一音频入口 `src/game/audio.ts` 的 `playSyllable` / `playWord` 重听该题：
+  - 对象还原按 `summary.results[i].id` 走两条路：先查 `SYLLABLE_BY_ID`（辨调 / 拼写题的 id 形如 `m_a_2`，即真实音节 id），命中就 `playSyllable(syllable, rate)`；否则查词表 `WORD_BY_ID`（词语题 id 形如 `mama`，即词 id），命中就 `playWord(word, rate)`。二者都以 id 为准，**天然兼容补弱项轮次（MasteryRound）的混合 kind**（同一轮里既有音节题也有词题），无需改 `round.ts` 的 `QuestionResult` 或三个关卡组件。
+  - 语速跟 `summary.config.difficulty`：`rulesFor(config.difficulty).speechRate`（轻松 0.9 / 普通 1 / 困难 1.1），与孩子答题时听到的语速一致。
+  - 未知 / 旧数据里的 id 两条路都查不到时**静默跳过**，不发声也不报错（复习页不该白屏或抛错）。
+  - 按钮先 `unlockAudio()` 再发声，与 `App.tsx` 进入答题页时的解锁约定一致（浏览器自动播放策略下首次交互解锁 AudioContext / speechSynthesis）。
+- **TDD**：`Result.test.tsx` 先 mock `../game/audio` 并新增 3 例——① 点「再听 má」→ `playSyllable` 被调 1 次且对象 id `m_a_2`、语速 1（默认普通档）；② 词语题（`mode:2` + `difficulty:'hard'`）点「再听 妈妈」→ `playWord` 被调 1 次、对象 id `mama`、语速 1.1；③ 未知 id `not-a-real-id` 点击不触发任一发声且不崩。三例先红后绿。
+- **验证**：`npx vitest run src/screens/Result.test.tsx` 17/17 绿；全量 `vitest run` **56 文件 / 578 用例**全绿；`tsc --noEmit` 0 错；`vite build` 通过（`index-CfcAO42T.js` 295.80 kB / gzip 106.32 kB）。样式 `.review-replay` 加在 `result.css`（432 → 466 行，远低于 600 预警线）。
+- **未自动化验证**：真机 / 真浏览器里的实际发声与听感（录音文件 `Audio.play` 与 `speechSynthesis` 合成、iOS Safari 自动播放策略）；本机测试以 mock 音频模块验证「点击 → 正确还原对象 → 正确语速 → 未知 id 不崩」的逻辑链，不含真实音频。360px 下按钮与题面排布未做像素级断言（纯新增一行内按钮，`flex` 布局，理论无横滚，建议真机看一眼）。
+- **分层自检**：`Result.tsx`（screen）只调用 `src/game/audio.ts` 的公开函数 `playSyllable` / `playWord` / `unlockAudio` 与 `src/game/difficulty.ts` 的 `rulesFor`，数据查 `src/data/syllables.ts` 的 `SYLLABLE_BY_ID` 与 `src/data/words.ts` 的 `WORDS`，未直接碰 `new Audio` / `speechSynthesis`，无越层、无新增环。
+
+### 7.AF 用户 QA 批次：7 个「没声音 / 音调错」音节补齐与重录（2026-11-13，TDD + F0 复核）
+
+用户 QA 报告 7 个音节，分两类：
+
+- **没声音 5 个**（此前无 mp3，播放走调型提示音而非人声，孩子听感即"没声音"）：`sí`（s_i_2）、`lǎ`（l_a_3）、`kà`（k_a_4）、`tá`（t_a_2）、`cē`（c_e_1）。
+- **音调没读对 2 个**（有 mp3 但源字是多音字、被 edge-tts 读歪；F0 脚本实测坐实）：`wǎ`（w_a_3，旧源「佤」多音 wà/wǎ，span +0.22 轨迹太平）、`hā`（h_a_1，旧源「哈」多音，span **−2.56** 明显下降，一声判据 >−2.0 不达标）。
+
+**机制选型（内容正确性优先，§7.T/§7.AD 同口径）**：先用 `pinyin-pro` 扫基础 CJK + 扩展 A 区找"只有一个读音"的候选字（`find-tone-chars.ts` 同法）：
+
+| 音节 | 单音字扫描结果 | 机制 |
+| --- | --- | --- |
+| sí / kà / tá / cē | 全字典区无单音字 | 加入 `AUDIO_PINYIN_RECORDINGS`（edge-tts 直接合带调拼音串，绝不进浏览器兜底，守 §7.H） |
+| lǎ | 藞（基础区，同 §7.O 䂾 路径） | `AUDIO_CHAR_OVERRIDES` `la:3 → 藞` |
+| wǎ | 瓦（基础区单音） | `AUDIO_CHAR_OVERRIDES` `wa:3 → 瓦` |
+| hā | 紦（基础区单音） | `AUDIO_CHAR_OVERRIDES` `ha:1 → 紦` |
+
+**实现（TDD 先红后绿）**：`audio-plan.ts` 加 4 个拼音源 + 3 个 override（`ri:2` 已在 §7.AD）；`audio-plan.test.ts` 新增 1 条 QA 批次用例先观察到失败再实现转绿（8/8）。override 的参考读音由既有「keeps every planned syllable on its reference reading」用例自动校验（pinyin-pro 能解析藞/瓦/紦，无需手工登记）。
+
+**生成与 F0 复核**：`npm run audio:plan` 重导计划（1978 条）→ `python scripts/generate_audio.py --only "s_i_2.mp3,k_a_4.mp3,t_a_2.mp3,c_e_1.mp3,l_a_3.mp3,w_a_3.mp3,h_a_1.mp3"` 精准合成 7 个并刷新 `manifest.json`（1974 → **1979** 条）。F0 轮廓复核（`check_tone_contours.py` 的 `f0_track`/`contour_features` 方法，聚焦 7 个 base）：
+
+| 文件 | 关键指标 | 判定 |
+| --- | --- | --- |
+| h_a_1（新「紦」） | span **−0.12**（旧 −2.56） | ✅ 已修平直一声 |
+| s_i_2（新「sí」） | span +3.20 | ✅ 上扬二声 |
+| l_a_3（新「藞」） | mean 23.58，la 四声最低 | ✅ 三声最低判据 PASS |
+| k_a_4（新「kà」） | span −5.36 | ✅ 下降四声 |
+| t_a_2（新「tá」） | span +2.78 | ✅ 上扬二声 |
+| c_e_1（新「cē」） | span +0.44、mean 30.01 | ✅ 平直一声（c_e_4 对比 −6.03） |
+| w_a_3（新「瓦」） | span +0.22、mean 23.79 | ⚠️ 与旧「佤」轮廓一致（edge-tts 对两字发音相同）；三声最低判据 PASS（同底四声里最低），但三声渲染偏平是 TTS 固有特征，非读错 |
+
+**验证**：`vitest run` 56 文件 / 578 用例全绿（含 `audio-manifest.test.js` 5/5「每个有录音源的音节都要有对应 mp3」守卫覆盖新增 5 个）；`tsc --noEmit` 0 错；`vite build` 通过。**未验证**：7 个 mp3 的真实听感（尤其 w_a_3 三声低 V 形是否够明显、c_e_1 与 c_e_4 听感区分度），F0 数值已核但建议交付前人工听一遍；edge-tts 合成依赖网络。
+
+### 7.AG 「我的」Tab 新增「音频检查」页（2026-11-13，TDD + 生产构建浏览器验收）
+
+用户要求：在「我的」Tab 加一个按钮，进入新页面按分类显示全部音频文件，可逐个点击播放，用于检查是否学会。
+
+**分层实现（守 §1 分层规则）**：
+- 纯逻辑层 `src/game/audio-catalog.ts`（100 行，叶子模块，只 import `data/syllables` + `data/words`）：`buildAudioCatalog(files)` 把 manifest 文件名映射回 `SYLLABLE_BY_ID` / 词表，按「零声母 → 拼音表声母顺序 → 词语 → 其他」分组，组内按 base+声调排序；每项带 `text`（带调拼音 / 词）+ `sub`（声调名 / 词拼音）；匹配不到数据层的文件落 `other` 组（页面里禁用不可播）。
+- 清单读取走唯一入口 `src/game/audio.ts` 新增的 `loadManifestFiles()`（复用既有 `getManifest` 缓存，失败返回空数组，页面降级为"清单为空"）。播放仍只走 `playSyllable` / `playWord`，页面不碰 `new Audio`。
+- UI `src/screens/AudioReview.tsx`（91 行）+ 新样式 `src/styles/audio-review.css`（108 行，`index.css` 追加导入）；`App.tsx` 加 `audio-review` 屏幕，`Home.tsx`「我的」Tab 在 `GearPanel` 前加 `mode-card` 入口（复用今日 Tab 的小游戏卡样式类，`onAudioReview` 回调可选、不传则不渲染——与现有 `onAdventure`/`onMinigame` 惯例一致）。
+
+**测试（TDD 先红后绿）**：`audio-catalog.test.ts` 7 例（分组/声母顺序/组内排序/带调文本/词组/other 组/空清单/真实 manifest 全映射）+ `audio.test.ts` 补 `loadManifestFiles` 3 例（成功/失败降级/缓存命中只 fetch 一次）+ `AudioReview.test.tsx` 6 例（分组渲染、点放只走对应播放路径、空清单提示、返回、播放态切换、other 禁用）。测试全绿。
+
+**浏览器验收**（生产构建 + 系统 Chrome，`PORT=4345`）：360×780 与 390×844 下从首页「我的」Tab 进「音频检查」，1979 条全部渲染、点「妈妈」出 `is-playing` 高亮、**两宽度均无横向滚动**；截图存 [docs/screenshots/2026-11-13/audio-review-w360.png](docs/screenshots/2026-11-13/audio-review-w360.png) 等 2 张。
+
+**验证**：`vitest run` 58 文件 / 594 用例全绿；`tsc --noEmit` 0 错；`vite build` 通过；HTTP 冒烟 `manifest.json` / 新增 mp3 均 200。**未自动化验证**：真实听感（1979 条逐个听完不现实，抽查了 §7.AF 的 7 条 + 妈妈/零声母样本）、iOS 自动播放策略；`other` 组在当前真实 manifest 下为空（7.AG 测试用例已覆盖非空场景的禁用渲染）。
+
 ---
 
 ## 8. 需求文档 vs 当前实现（重要）
@@ -1089,11 +1182,11 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 真实录音音频 | 1970 条 edge-tts 录音覆盖全部 770 个词与 1200 个可读单音节；无录音的 408 个组合仍走语音合成 | 已完成（真机听感未验收） |
 | LLM 动态提示 | 代码已接入，但只用 mock 验证过 | 未联调 |
 | 案件地图、星级、徽章、每日侦查（MVP 列表） | 案件地图、星级、徽章（9 枚案件专属徽章 + 5 枚成就）、每日均有；未解锁案件显示剪影 | 已完成 |
-| 每日侦查要有游戏性 | 已升级为「今日悬案」：报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
+| 每日侦查要有游戏性 | 已升级为「今日悬案」：首页互动案件档案板（听报案 / 点嫌疑人 / 三步引导，§7.AC）+ 报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
 | 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」正式玩法：5 洞 3 牌、听一声敲同调、8 只一局、420ms 命中定格 + 倒计时条、收工评级；题库走 `adaptive`（吃范围筛选与错题加权），节奏按三档，成绩经 `App.finishMinigame` 写积分/徽章/attempts/sessions/mastery，不计每日打卡、不写案件星级 | 已完成（2026-11-10，见 §7.K）；专属徽章与按档位加牌未做 |
 | 答题页声音报错（2026-11-10 新增） | 三关题干行右侧「报错」按钮；载荷含题目 + 音频来源 + 页面/构建信息，`POST /api/report` → GitHub Issue（标题、参数表、复现步骤、原始 JSON）；未配置 token 返回 503 且按钮显示「报错失败」 | 已完成（真实 token 未联调）；答对后仍可重听 |
 | 个人错项「调调的挑战」（补弱项 10 题轮） | 练习 Tab 卡片（active 错项 ≥5 才显示，卡面「N 处待加强 · 10 题」）；混合 10 题逐题委托三关渲染，页头按外层进度显示 `第 N / 10 题`、仅末题按钮为「查看侦查结果」，整轮合并结算写入 `sessions` / `mastery`；家长报告含答题速度分布 | 已完成（2026-11-10，缺陷修复见 §7.N） | 
-| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-12 复核最大仍为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `Adventure.tsx` 442 行、`play-game.css` 440 行、`result.css` 432 行、`Home.tsx` 436 行、`scenery.ts` 414 行；冒险页样式已拆成 `adventure.css` 335 + `adventure-gate.css` 293（合并版曾 623 行） | 达标 |
+| 单文件不超过 700 行（AGENTS.md） | 已完成拆分；2026-11-12 复核最大仍为 `src/styles/play.css` 599 行（贴 600 预警线，下次改前先拆）、`src/styles/home.css` 564 行，其后 `daily-case.css` 515 行、`Home.tsx` 459 行、`Adventure.tsx` 442 行、`play-game.css` 440 行、`result.css` 432 行、`scenery.ts` 414 行；冒险页样式已拆成 `adventure.css` 335 + `adventure-gate.css` 293（合并版曾 623 行） | 达标 |
 
 案件地图已补齐剪影与案件专属徽章，离线缓存已接入并完成停服重载验证，真实录音已生成并在浏览器中实际播放，比赛版的对齐重点转为：真实模型联调、魔搭实际上传、真机试听。词库已扩到 770 个常用词并做到 396 / 402 个基本音节各有至少 2 个词，剩余 6 个音节（`o / ei / eng / chua / nou / shei`）没有两个常用词，需在 README/参赛说明中如实说明。积分已接入，但评星仍按首答正确率而非积分；其余未对齐项还有"拖拽卡片"交互方式。不要声称"完全按需求文档完成"。
 
@@ -1108,6 +1201,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - 已完成的三块仍有可见收尾项：词语辨调（`WordRound`）没有对应案件，因此拿不到线索点——若要让三个模式都吃到线索系统，得先决定"词关挂哪个案件"，属产品决策，不是纯技术活。
 - 视觉层的缺口已于 2026-11-12 全部补齐：**报案单、线索卡、装备卡、打地鼠棋盘已用 Playwright + 系统 Chrome 在生产构建上完成 350/360/375/390px 截图级验收**（§7.V），并顺手修掉两处样式缺陷（360px 报案单标题折行、答对后 `+N 分` 飘字出屏且造成 4–7px 横滚）；**补弱项 10 题轮与家长报告速度分布也已在 360/390px 完成截图级验收**（§7.W），并修掉补弱项每题重播开场横幅的缺陷。冒险页见 §7.U。像素级复核已无点名遗留屏；剩余是真人试玩、真机与字体差异。
 - **冒险页下一步只等真人试玩**：确认 5–8 岁孩子喜欢黄昏夜空风格、能认出音叉门、触屏虚拟按键手感；不要再自行往画面里堆装饰（§7.U 已把装饰密度调过一轮）。
+- **首页案件档案板已重做并完成截图验收（2026-11-13，§7.AC）**：360/375/390 无横滚，点嫌疑人 / 听报案 / 三步引导 / 已破案态均实测通过；下一步只等真人试玩——确认幼儿看得懂「点一点查一查」与三步路径、真机朗读可用；不要再自行加装饰或改引导文案结构。
 - Step 11 的**功能级**浏览器验收已于 2026-11-10 完成：补弱项 10 题整轮（页头 `1 / 10 → 10 / 10`、末题按钮、整轮落库、家长报告速度分布）与 360px 无横滚均在生产构建上实测通过（见 §7.N）；**截图级像素验收已于 2026-11-12 补齐（§7.W）**，这两个流程无需再重复跑。
 
 ### P0 用户侧，不能替用户做

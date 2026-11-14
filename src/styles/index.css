@@ -2,6 +2,7 @@
 @import './home.css';
 @import './home-tabs.css';
 @import './cases.css';
+@import './daily-case.css';
 @import './play.css';
 @import './adventure.css';
 @import './adventure-gate.css';
@@ -12,3 +13,4 @@
 @import './play-cards.css';
 @import './gear.css';
 @import './minigame.css';
+@import './audio-review.css';

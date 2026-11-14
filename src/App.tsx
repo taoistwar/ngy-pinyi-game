@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AudioReview } from './screens/AudioReview'
 import { Home } from './screens/Home'
 import { Play } from './screens/Play'
 import { Result } from './screens/Result'
@@ -40,6 +41,7 @@ type Screen =
   | { name: 'minigame'; config: RoundConfig; roundId: number }
   | { name: 'result'; summary: RoundSummary; streak: number; newGear: string[] }
   | { name: 'parent' }
+  | { name: 'audio-review' }
 
 export function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress)
@@ -227,6 +229,14 @@ export function App() {
     )
   }
 
+  if (screen.name === 'audio-review') {
+    return (
+      <div className="app-shell">
+        <AudioReview onBack={() => setScreen({ name: 'home' })} />
+      </div>
+    )
+  }
+
   return (
     <div className="app-shell">
       <Home
@@ -234,6 +244,7 @@ export function App() {
         onStart={start}
         onCase={(config) => setScreen({ name: 'brief', config })}
         onParent={() => setScreen({ name: 'parent' })}
+        onAudioReview={() => setScreen({ name: 'audio-review' })}
         onEquip={equip}
         onAdventure={startAdventure}
         onMinigame={startMinigame}

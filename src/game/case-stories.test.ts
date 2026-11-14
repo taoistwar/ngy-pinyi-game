@@ -27,6 +27,19 @@ describe('CASE_STORIES', () => {
     }
   })
 
+  it('gives every case a scene emoji and every suspect a distinct face emoji', () => {
+    for (const item of CASES) {
+      const story = CASE_STORIES[item.id]
+      expect(story.emoji.length, item.id).toBeGreaterThan(0)
+      const faces = story.suspects.map((suspect) => suspect.emoji)
+      for (const face of faces) {
+        expect(face.length, item.id).toBeGreaterThan(0)
+      }
+      expect(new Set(faces).size, item.id).toBe(3)
+      expect(faces, item.id).not.toContain(story.emoji)
+    }
+  })
+
   it('looks up a story by case id and falls back for unknown ids', () => {
     expect(storyFor('case1')?.suspects).toHaveLength(3)
     expect(storyFor('nope')).toBeNull()

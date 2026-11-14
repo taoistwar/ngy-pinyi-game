@@ -1,0 +1,108 @@
+/* ---------- 音频检查页 ---------- */
+
+.audio-review-screen {
+  padding-bottom: 40px;
+}
+
+.audio-review-note {
+  margin: 24px 20px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.audio-review-tip {
+  margin: 4px 20px 18px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.audio-group {
+  margin: 0 16px 22px;
+}
+
+.audio-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.audio-group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.audio-group-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.audio-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1.5px solid rgba(34, 56, 74, 0.18);
+  border-radius: 14px;
+  background: var(--paper);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.audio-row:active {
+  transform: scale(0.99);
+}
+
+.audio-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.audio-row.is-playing {
+  border-color: var(--amber-deep);
+  background: rgba(255, 249, 230, 0.96);
+}
+
+.audio-row-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.audio-row-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.audio-row-play {
+  color: var(--amber-deep);
+  font-size: 14px;
+}
+
+@media (min-width: 700px) {
+  .audio-group-items {
+    grid-template-columns: 1fr 1fr;
+  }
+}

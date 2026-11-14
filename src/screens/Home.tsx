@@ -14,6 +14,7 @@ import { currentStreak, streakTitle } from '../game/streak'
 import { markTone } from '../game/tone'
 import { upgradeSuggestion } from '../game/upgrade'
 import { CaseMap } from '../components/CaseMap'
+import { DailyCaseBoard } from '../components/DailyCaseBoard'
 import { GearPanel } from '../components/GearPanel'
 import { Mascot } from '../components/Mascot'
 
@@ -25,6 +26,7 @@ type Props = {
   onEquip: (slot: GearSlot, id: string) => void
   onAdventure?: (config: RoundConfig) => void
   onMinigame?: (config: RoundConfig) => void
+  onAudioReview?: () => void
 }
 
 const SAMPLES = [
@@ -35,6 +37,8 @@ const SAMPLES = [
   markTone('shuang', 1),
   markTone('er', 2)
 ]
+
+const DAILY_COUNT = 5
 
 type TabId = 'today' | 'practice' | 'mine'
 
@@ -72,7 +76,7 @@ function BadgeGrid({
   )
 }
 
-export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure, onMinigame }: Props) {
+export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure, onMinigame, onAudioReview }: Props) {
   const [tab, setTab] = useState<TabId>('today')
   const [filter, setFilter] = useState<Filter>('all')
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
@@ -116,7 +120,7 @@ export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure
   function startDaily() {
     onCase({
       mode: 1,
-      count: 5,
+      count: DAILY_COUNT,
       filter: 'all',
       daily: true,
       storyId: daily.id,
@@ -182,20 +186,15 @@ export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure
                 {daily.def.code} · {daily.def.title}
               </span>
             </div>
-            <div className="daily-case-card">
-              <p className="daily-stamp">{dailyDone ? '今日已完成' : '待侦破'}</p>
-              <strong className="daily-reporter">{daily.story.reporter}</strong>
-              <p className="daily-line">「{daily.story.reporterLine}」</p>
-              <p className="daily-brief">{daily.story.brief}</p>
-              <ul className="daily-suspects">
-                {daily.story.suspects.map((suspect) => (
-                  <li key={suspect.name}>
-                    <span className="daily-face">{suspect.name.slice(0, 1)}</span>
-                    <span>{suspect.name}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <DailyCaseBoard
+              daily={daily}
+              solved={dailyDone}
+              questionCount={DAILY_COUNT}
+              onStart={startDaily}
+              hat={level.hat}
+              glasses={gear.glasses}
+              lens={gear.lens}
+            />
           </section>
 
           <CaseMap stars={progress.caseStars} onStart={startCase} />
@@ -434,6 +433,19 @@ export function Home({ progress, onStart, onCase, onParent, onEquip, onAdventure
             <p className="badge-subhead">案件徽章</p>
             <BadgeGrid badges={caseBadges} earned={earned} className="case-badge-grid" />
           </section>
+
+          {onAudioReview && (
+            <div className="section">
+              <button className="mode-card" onClick={onAudioReview}>
+                <span className="mode-index">♪</span>
+                <div className="mode-copy">
+                  <h3>音频检查</h3>
+                  <p>按声母分类列出全部录音，逐个点放，检查哪些已经学会。</p>
+                </div>
+                <span className="mode-arrow">→</span>
+              </button>
+            </div>
+          )}
 
           <GearPanel stats={stats} equipped={progress.equipped} onEquip={onEquip} />
         </div>

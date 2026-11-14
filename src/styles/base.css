@@ -88,3 +88,27 @@ p {
   gap: 0;
 }
 
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-deep) var(--paper);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--paper);
+  border-radius: 999px;
+  background: var(--paper-deep);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--amber);
+}
+

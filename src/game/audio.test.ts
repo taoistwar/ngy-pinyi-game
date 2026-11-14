@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SYLLABLES } from '../data/syllables'
-import { playSyllable, speakNpc } from './audio'
+import { loadManifestFiles, playSyllable, speakNpc } from './audio'
 
 type Utterance = {
   text: string
@@ -79,5 +79,36 @@ describe('playSyllable', () => {
 
     const utterance = speak.mock.calls[0][0] as Utterance
     expect(utterance.text).toBe('葬')
+  })
+})
+
+describe('loadManifestFiles', () => {
+  // audio.ts 的清单是模块级缓存：动态导入新模块实例（resetModules）让缓存独立。
+  // 注意：不要在这里 unstubAllGlobals——顶层 beforeEach stub 的 speechSynthesis
+  // 与用例里先 stub 的 fetch 都要保留。
+  async function fresh() {
+    vi.resetModules()
+    return import('./audio')
+  }
+
+  it('returns the file list from a successful manifest response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ files: ['a.mp3', 'b.mp3'] }) }))
+    const mod = await fresh()
+    expect(await mod.loadManifestFiles()).toEqual(['a.mp3', 'b.mp3'])
+  })
+
+  it('returns an empty list when the manifest is missing or invalid', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: () => Promise.reject(new Error('nope')) }))
+    const mod = await fresh()
+    expect(await mod.loadManifestFiles()).toEqual([])
+  })
+
+  it('caches the first successful list for later calls', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ files: ['only.mp3'] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const mod = await fresh()
+    expect(await mod.loadManifestFiles()).toEqual(['only.mp3'])
+    expect(await mod.loadManifestFiles()).toEqual(['only.mp3'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
