@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { RoundConfig } from '../game/adaptive'
+import { speakNpc } from '../game/audio'
+import { storyFor } from '../game/case-stories'
 import { CaseBrief } from './CaseBrief'
+
+vi.mock('../game/audio', () => ({ speakNpc: vi.fn() }))
 
 const CONFIG: RoundConfig = { mode: 1, count: 10, filter: 'all', caseId: 'case1' }
 
 afterEach(() => {
   cleanup()
+  vi.clearAllMocks()
 })
 
 describe('CaseBrief', () => {
@@ -72,5 +78,50 @@ describe('CaseBrief', () => {
     )
 
     expect(container.textContent).toBe('')
+  })
+
+  it('opens every case as the interactive file board with tappable suspects', async () => {
+    const user = userEvent.setup()
+    render(<CaseBrief config={CONFIG} onStart={vi.fn()} onBack={vi.fn()} />)
+    const story = storyFor('case1')!
+    const first = story.suspects[0]
+
+    expect(screen.getByText('报案单')).toBeTruthy()
+    expect(screen.getByText(/先听报案/)).toBeTruthy()
+    expect(screen.getByText('10 题')).toBeTruthy()
+    expect(screen.getByText(`${story.clues.length} 张`)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(first.look))).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: new RegExp(first.name) }))
+
+    expect(screen.getByText(new RegExp(first.look))).toBeTruthy()
+    expect(speakNpc).toHaveBeenCalledWith(`${first.name}，${first.look}`)
+    expect(screen.getByText('已查 1/3')).toBeTruthy()
+  })
+
+  it('reads the whole report aloud from the board listen button', async () => {
+    const user = userEvent.setup()
+    render(<CaseBrief config={CONFIG} onStart={vi.fn()} onBack={vi.fn()} />)
+    const story = storyFor('case1')!
+
+    await user.click(screen.getByRole('button', { name: /听报案/ }))
+
+    expect(speakNpc).toHaveBeenCalledWith(`${story.reporterLine}${story.brief}`)
+  })
+
+  it('keeps the daily stamp on the interactive board for daily rounds', () => {
+    const daily: RoundConfig = {
+      mode: 1,
+      count: 5,
+      filter: 'all',
+      daily: true,
+      storyId: 'case2'
+    }
+    render(<CaseBrief config={daily} onStart={vi.fn()} onBack={vi.fn()} />)
+
+    expect(screen.getByText('今日悬案')).toBeTruthy()
+    expect(screen.getByText('已查 0/3')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /听报案/ })).toBeTruthy()
+    expect(screen.getAllByRole('list')).toHaveLength(1)
   })
 })

@@ -1,4 +1,5 @@
 import { CASES, isCaseUnlocked, type CaseDef } from '../game/cases'
+import { storyFor } from '../game/case-stories'
 
 type Props = {
   stars: Record<string, number>
@@ -31,6 +32,7 @@ function CaseCard({
 }) {
   const earned = stars[item.id] ?? 0
   const unlocked = isCaseUnlocked(item.id, stars)
+  const story = storyFor(item.id)
 
   return (
     <button
@@ -49,6 +51,11 @@ function CaseCard({
         </span>
         <span className="case-count">{unlocked ? `${item.count} 题` : ''}</span>
       </span>
+      {unlocked && story && (
+        <span className="case-card-emoji" aria-hidden="true">
+          {story.emoji}
+        </span>
+      )}
       {!unlocked && <CaseSilhouette />}
     </button>
   )

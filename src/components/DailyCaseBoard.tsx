@@ -12,6 +12,9 @@ type Props = {
   hat?: HatStyle
   glasses?: string
   lens?: string
+  ctaLabel?: string
+  stampLabel?: string
+  detail?: boolean
 }
 
 export function DailyCaseBoard({
@@ -21,7 +24,10 @@ export function DailyCaseBoard({
   onStart,
   hat = 'none',
   glasses = 'round',
-  lens = 'wood'
+  lens = 'wood',
+  ctaLabel,
+  stampLabel,
+  detail = false
 }: Props) {
   const { def, story } = daily
   const [viewed, setViewed] = useState<number[]>([])
@@ -49,7 +55,7 @@ export function DailyCaseBoard({
     <div className={`case-board-wrap ${solved ? 'is-solved' : ''}`.trim()}>
       <span className="case-board-folder">📁 案件档案 · {def.code}</span>
       <div className="case-board">
-        <span className="case-board-stamp">{solved ? '已破案' : '待侦破'}</span>
+        <span className="case-board-stamp">{solved ? '已破案' : (stampLabel ?? '待侦破')}</span>
 
         <div className="case-board-guide">
           <Mascot
@@ -80,6 +86,12 @@ export function DailyCaseBoard({
             </button>
           </div>
           <p className="case-board-line">「{story.reporterLine}」</p>
+          {detail && (
+            <>
+              <p className="case-board-brief">{story.brief}</p>
+              <p className="case-board-note">{story.opening}</p>
+            </>
+          )}
         </div>
 
         <div className="case-board-suspects">
@@ -124,32 +136,32 @@ export function DailyCaseBoard({
           </p>
         </div>
 
-        <ol className="case-board-path" aria-label="破案三步">
-          <li className="case-board-step">
+        <div className="case-board-path" role="group" aria-label="破案三步">
+          <div className="case-board-step">
             <span className="case-board-step-icon" aria-hidden="true">
               👂
             </span>
             <strong>听声音</strong>
             <span>{questionCount} 题</span>
-          </li>
-          <li className="case-board-step">
+          </div>
+          <div className="case-board-step">
             <span className="case-board-step-icon" aria-hidden="true">
               🔍
             </span>
             <strong>集线索</strong>
             <span>{story.clues.length} 张</span>
-          </li>
-          <li className="case-board-step">
+          </div>
+          <div className="case-board-step">
             <span className="case-board-step-icon" aria-hidden="true">
               🎯
             </span>
             <strong>抓真凶</strong>
             <span>1 个</span>
-          </li>
-        </ol>
+          </div>
+        </div>
 
         <button type="button" className="case-board-cta" onClick={onStart} disabled={solved}>
-          {solved ? '✅ 今日已破案 · 明天换新案' : '🔍 出发破案！'}
+          {solved ? '✅ 今日已破案 · 明天换新案' : (ctaLabel ?? '🔍 出发破案！')}
         </button>
         <p className="case-board-cta-note">首答答对就能收集线索卡，集齐线索指认真凶。</p>
       </div>

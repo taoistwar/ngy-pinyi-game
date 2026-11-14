@@ -148,7 +148,7 @@ server/index.js
 | --- | --- | --- |
 | [src/styles/play.css](src/styles/play.css) | 599 | **已贴 600 预警线**：下次改动前先拆（按关卡拆 play-tone / play-word / play-spell）；答题页新增样式请放 play-game / play-cards，不要再往上加 |
 | [src/styles/home.css](src/styles/home.css) | 564 | 新增代码前先确认余量；连签与装备样式已另起 `gear.css`，不要再往上加 |
-| [src/styles/daily-case.css](src/styles/daily-case.css) | 515 | 首页案件档案板全部样式与动效（2026-11-13 新增）；旧 `.daily-*` 已从 `cases.css` 删除（354 → 266） |
+| [src/styles/daily-case.css](src/styles/daily-case.css) | 534 | 首页与全部案件报案单共用的档案板样式与动效（2026-11-13 新增，2026-11-14 加详情块）；旧 `.daily-*` 已从 `cases.css` 删除 |
 | [src/screens/Home.tsx](src/screens/Home.tsx) | 469 | 当前最大页面文件；首页三 Tab（今日悬案 / 练习 / 我的）+ 案件档案板与装备面板挂载 + 小游戏入口（传范围与档位）+「我的」Tab「音频检查」入口（§7.AG，`onAudioReview` 可选回调） |
 | [src/styles/play-game.css](src/styles/play-game.css) | 440 | 答题关卡场景、开场横幅、HUD、监听舱、底栏、题干行与报错按钮（2026-11-08 新增，2026-11-10 加报错样式） |
 | [src/styles/result.css](src/styles/result.css) | 432 | 余量充足 |
@@ -165,7 +165,10 @@ server/index.js
 | [src/styles/play-cards.css](src/styles/play-cards.css) | 259 | 调型画板、词关/拼写关卡牌、画板动效（2026-11-09 起含涂鸦玩法） |
 | [src/screens/play/ToneRound.tsx](src/screens/play/ToneRound.tsx) | 254 | 单音节辨调（调型涂鸦）关卡 |
 | [src/game/case-stories.ts](src/game/case-stories.ts) | 260 | 9 个案件的报案单、嫌疑人（含脸部 emoji）、场景 emoji、线索与结案文案 + `cluesEarned` / `clueProgress`（2026-11-09 新增，2026-11-13 加 emoji） |
-| [src/components/DailyCaseBoard.tsx](src/components/DailyCaseBoard.tsx) | 157 | 首页今日悬案互动档案板（2026-11-13 新增）：引导气泡、听报案、嫌疑人点按与计数、三步路径、CTA；朗读只走 `speakNpc` |
+| [src/components/DailyCaseBoard.tsx](src/components/DailyCaseBoard.tsx) | 169 | 互动档案板（2026-11-13 新增，2026-11-14 加 `ctaLabel`/`stampLabel`/`detail` 供 CaseBrief 复用）：引导气泡、听报案、嫌疑人点按与计数、三步路径（div role=group）、CTA；朗读只走 `speakNpc` |
+| [src/screens/CaseBrief.tsx](src/screens/CaseBrief.tsx) | 52 | 全部案件开局报案单页（2026-11-14 重写）：页头 + 复用 DailyCaseBoard（detail 展开案情）+ 返回按钮 |
+| [src/components/CaseMap.tsx](src/components/CaseMap.tsx) | 87 | 案件地图（2026-11-14 加场景贴纸）：解锁卡片 `case-card-emoji`、未解锁剪影与禁用 |
+| [src/styles/cases.css](src/styles/cases.css) | 175 | 案件地图 + 报案单页外壳（2026-11-14 删旧纯文本报案单死样式 266 → 175，加贴纸预留列） |
 | [src/screens/minigame/MoleRush.tsx](src/screens/minigame/MoleRush.tsx) | 244 | 打地鼠正式页：`play/hit/duck/end` 四态、命中定格、倒计时条、HUD 与收工面板 |
 | [src/App.tsx](src/App.tsx) | 253 | 页面状态机；共享 `record()` 写档案，`finish()` 跳结算页、`finishMinigame()` 只写库；「音频检查」`audio-review` 屏幕（§7.AG） |
 | [src/styles/gear.css](src/styles/gear.css) | 208 | 连签药丸、装备卡、结算奖励（2026-11-09 新增，为避免继续堆 `home.css`） |
@@ -185,6 +188,8 @@ server/index.js
 > 2026-11-11 复核：冒险页视觉重做新增 `scenery.ts`（414 行，纯绘制）与 `palette.ts`（113 行，纯叶子配色/布局），`Adventure.tsx` 399 → 442、`PlatformerScene.ts` 405 → 409；样式按职责拆成 `adventure.css` 335 + 新 `adventure-gate.css` 293（原合并版曾到 623 行，已及时拆开）。全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
 > 2026-11-13 复核：首页今日悬案重做新增 `DailyCaseBoard.tsx`（157 行）与 `daily-case.css`（515 行），`Home.tsx` 436 → 459、`case-stories.ts` 249 → 260、`cases.css` 354 → 266（删旧 `.daily-*` 死样式）、`base.css` 90 → 114（主题色滚动条）。全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
+
+> 2026-11-14 复核（§7.AH 全部案件互动化）：`DailyCaseBoard.tsx` 157 → 169、`daily-case.css` 515 → 534、`CaseBrief.tsx` 68 → 52（重写复用档案板）、`CaseMap.tsx` 80 → 87、`cases.css` 266 → 175（删旧报案单死样式 + 贴纸预留列）。全部低于 600 预警线；`play.css` 599 / `home.css` 564 本轮未动。
 
 拆分沿用以下边界：
 
@@ -237,8 +242,9 @@ server/index.js
   - `src/game/gear.ts`：6 件装备两槽位、默认装备存在、`unlockedGear` 门槛、`looksFor` 未知 id 回退、`gearLabel` 未知返回空串
   - `src/game/case-stories.ts`：9 案齐备、每案 3 名不重复嫌疑人、每案场景 emoji 与 3 个互不相同且不同于场景的嫌疑人 emoji、`culprit` 落在索引内、至少 4 条线索、按案件查故事与未知 id 回退、`cluesEarned` 的 0/满对/中间档与非法值、`clueProgress` 按案件取线索总数、非案件局与未知案件返回 null
   - `src/game/daily.ts`：每日一案、同日稳定、次日轮换、一个周期内不重复、跨月/跨年仍轮转、非法日期回退首案、与案件定义和报案单配对
-  - `src/screens/CaseBrief.tsx`：报案单渲染案情与 3 名嫌疑人（头像为 emoji）、无故事时不渲染、点「开始侦查」原样回传 `RoundConfig`
-  - `src/components/DailyCaseBoard.tsx`：档案板全要素渲染（档案夹/印章/引导气泡/报案条/3 嫌疑人/三步路径/CTA）、点嫌疑人揭示特点并 `speakNpc` 朗读、重复点计数一次、引导文案三段推进、听报案朗读、CTA 回调、已破案禁用态与文案
+  - `src/screens/CaseBrief.tsx`：全部案件开局为互动档案板（点嫌疑人揭示特点并 `speakNpc` 朗读 + 「已查 1/3」、听报案朗读 line+brief、三步路径题数跟 config、每日印章「今日悬案」与普通「报案单」、页面只有一个 `role=list`）、无故事时不渲染、点「开始侦查」原样回传 `RoundConfig`、返回回调
+  - `src/components/CaseMap.tsx`：解锁卡片贴场景 emoji 贴纸且不进无障碍名字、未解锁保留剪影与禁用、onStart 回传案件定义、贴纸数量与解锁数一致
+  - `src/components/DailyCaseBoard.tsx`：档案板全要素渲染（档案夹/印章/引导气泡/报案条/3 嫌疑人/三步路径/CTA）、点嫌疑人揭示特点并 `speakNpc` 朗读、重复点计数一次、引导文案三段推进、听报案朗读、CTA 回调、已破案禁用态与文案、`ctaLabel`/`stampLabel`/`detail` 自定义（印章/CTA 文案替换、详情展开、三步路径为 group 且全页单一 list）、不传时保持每日默认
   - `src/components/CaseClosing.tsx`：线索卡数量、未找到线索的文案、指认错人只标「已排除」并可继续选、指认成功出庆祝与真凶文案
   - `src/components/GearPanel.tsx`：目标进度行、已装备卡片禁用、未解锁卡片禁用并显示解锁条件、点击回传槽位与 id
   - `server/npc.js`：输入校验、未配置 Key、输出归一化、缓存、上游失败
@@ -287,8 +293,7 @@ npm run test:watch
 npm run build
 ```
 
-`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 58 个测试文件、594 个测试全部通过（2026-11-13 在当前工作区实测；「音频检查页」批次新增 `audio-catalog.test.ts` 7 例、`audio.test.ts` +3、`AudioReview.test.tsx` 6 例，578 → 594。
-**注意：当前工作区还叠着尚未提交的「首页今日悬案互动档案板」（§7.AC，+8）与「音频补录」改动（§7.AD 的 `r_i_2` + §7.AF 的 7 音节 QA 批次，`audio-plan.test.ts` +1），594 是含这些未提交改动的全树实测值；提交后应以新的全量实测为准**。更早基线：「服务端 gzip 压缩」55 文件 / 566，「`/api/*` 请求体错误统一 JSON」565，§7.Z 第一版 564，2026-11-12 §7.X 563，同日稍早 §7.W 562，§7.V 561，2026-11-11 为 55 文件 / 561 用例）。
+`npm run build` 通过不代表测试通过，两者都要跑。当前基线是 59 个测试文件、602 个测试全部通过（2026-11-14 在当前工作区实测；「全部案件互动档案板」§7.AH 新增 `CaseMap.test.tsx` 3 例、`CaseBrief.test.tsx` +3、`DailyCaseBoard.test.tsx` +2，594 → 602。§7.AC/AD/AF/AG 四个已验收批次已于 2026-11-14 以 `83b8108` 补提交，§7.AH 单独提交，工作区不再叠未提交批次）。更早基线：2026-11-13 §7.AG 58 文件 / 594，「服务端 gzip 压缩」55 文件 / 566，「`/api/*` 请求体错误统一 JSON」565，§7.Z 第一版 564，2026-11-12 §7.X 563，同日稍早 §7.W 562，§7.V 561，2026-11-11 为 55 文件 / 561 用例。
 
 > Node 26 起全局自带实验性 `localStorage`，会盖住 jsdom 的实现，导致 `src/App.test.tsx` 里 `localStorage` 为 `undefined`（表现为 6 个用例失败，与代码无关）。本机用 `NODE_OPTIONS=--localstorage-file=<临时文件>` 复跑即可全绿；Docker/CI 里的 Node 版本不受影响。
 

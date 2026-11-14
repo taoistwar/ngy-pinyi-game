@@ -117,4 +117,25 @@ describe('DailyCaseBoard', () => {
     expect(cta).toHaveProperty('disabled', true)
     expect(screen.getByText(/明天再来接新案子/)).toBeTruthy()
   })
+
+  it('takes a custom stamp, CTA label and the full brief for case-file rounds', () => {
+    renderBoard({ stampLabel: '报案单', ctaLabel: '开始侦查', detail: true })
+
+    expect(screen.getByText('报案单')).toBeTruthy()
+    expect(screen.queryByText('待侦破')).toBeNull()
+    expect(screen.getByRole('button', { name: '开始侦查' })).toBeTruthy()
+    expect(screen.getByText(daily.story.brief)).toBeTruthy()
+    expect(screen.getByText(daily.story.opening)).toBeTruthy()
+    expect(screen.getAllByRole('list')).toHaveLength(1)
+    expect(screen.getByRole('group', { name: '破案三步' })).toBeTruthy()
+  })
+
+  it('keeps the daily defaults when no labels or detail are given', () => {
+    renderBoard()
+
+    expect(screen.getByText('待侦破')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /出发破案/ })).toBeTruthy()
+    expect(screen.queryByText(daily.story.brief)).toBeNull()
+    expect(screen.queryByText(daily.story.opening)).toBeNull()
+  })
 })
