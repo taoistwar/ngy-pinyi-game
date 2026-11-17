@@ -376,7 +376,7 @@ curl http://localhost:4344/api/health
 
 - Vite 代理写死 `http://127.0.0.1:7860`；服务端换端口时 NPC 会静默回退本地提示。
 - git 已有首次提交（`26366ac`）；`.gitignore` 已加 `!.env.example` 放行示例文件，并忽略 `.agnes/`（IDE 数据）与 Windows 产生的 `NUL` 垃圾文件。
-- Docker 镜像已于 2026-11-13 用当前源码（含 favicon、SW v3、静态 404 硬化、`/api/*` 请求体错误统一 JSON、服务端 gzip 压缩）重建并完成容器验收（镜像 `d0769af3f7a8`，168 MB，HTTP / 录音 / Service Worker 接管 / 停容器离线重载 / gzip 均通过，见 CURRENT_STATE §2.4 / §7.Y / §7.Z / §7.AB）。运行阶段只装 express 与 compression，前端依赖已移到 `devDependencies`；上线前不必再重建，平台侧上传魔搭仍未做。
+- Docker 镜像已于 2026-11-16 用当前源码（含 §7.AE–AH 前端：互动档案板 / 地图贴纸 / 结算再听 / 音频检查页）重建并完成容器验收（镜像 `8de6ebca32ce`，168 MB，HTTP / 录音 / gzip / Service Worker 接管 / 停容器离线重载均通过，见 CURRENT_STATE §2.4 / §7.AI）。运行阶段只装 express 与 compression，前端依赖已移到 `devDependencies`；上传前不必再重建，平台侧上传魔搭仍未做。
 
 ---
 
