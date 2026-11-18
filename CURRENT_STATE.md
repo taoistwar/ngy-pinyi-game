@@ -1,7 +1,7 @@
 ﻿﻿# CURRENT_STATE — 声调侦探
 
 > 项目：`tone-detective` / 《声调侦探》
-> 更新：2026-11-17
+> 更新：2026-11-18
 > 用途：下一次接手的 AI 先读本文件，按这里的现状继续，不要重新问一遍背景。
 > 工程规则见 [AGENTS.md](AGENTS.md)；本文件只记录当前状态。
 
@@ -9,7 +9,9 @@
 
 ## 0. 一句话状态
 
-**当前全量基线（2026-11-16 §7.AK 后实测）：`vitest run` 59 文件 / 602 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过，`public/audio` 1979 条 mp3 与 `manifest.json` 一致（`m_u_2.mp3` 已按兜底字「毪」强制重录，§7.AJ；`w_o_4.mp3` 已按词源字「卧」强制重录，§7.AK；均为纯产物改动，测试数与清单条数不变）。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。互动侦探案件档案板同时覆盖首页「今日悬案」与全部 9 案开局前的报案单（§7.AC + §7.AH）；案件地图解锁卡片贴场景贴纸、未解锁保留剪影（§7.AH）；`rí`（`r_i_2`，二声）补上真实录音（§7.AD）；结算页错题清单每行「再听」按钮（§7.AE）；用户 QA 的 7 个音节补齐或重录（§7.AF）；「我的」Tab「音频检查」页（§7.AG）。§7.AC/AD/AF/AG 四个已验收批次因共享 Home.tsx / index.css / 文档无法按批拆分，2026-11-14 以 `83b8108` 一次性补提交；§7.AH 单独提交。Docker 镜像 2026-11-16 用当前源码（含 §7.AE–AH 前端）重建为 `8de6ebca32ce`（168 MB），容器 HTTP 冒烟 + 浏览器 23 项断言（含停容器离线重载）全过（§7.AI）。**
+**当前全量基线（2026-11-16 §7.AK 后实测）：`vitest run` 59 文件 / 602 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过，`public/audio` 1979 条 mp3 与 `manifest.json` 一致（`m_u_2.mp3` 已按兜底字「毪」强制重录，§7.AJ；`w_o_4.mp3` 已按词源字「卧」强制重录，§7.AK；均为纯产物改动，测试数与清单条数不变）。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。互动侦探案件档案板同时覆盖首页「今日悬案」与全部 9 案开局前的报案单（§7.AC + §7.AH）；案件地图解锁卡片贴场景贴纸、未解锁保留剪影（§7.AH）；`rí`（`r_i_2`，二声）补上真实录音（§7.AD）；结算页错题清单每行「再听」按钮（§7.AE）；用户 QA 的 7 个音节补齐或重录（§7.AF）；「我的」Tab「音频检查」页（§7.AG）。§7.AC/AD/AF/AG 四个已验收批次因共享 Home.tsx / index.css / 文档无法按批拆分，2026-11-14 以 `83b8108` 一次性补提交；§7.AH 单独提交。Docker 镜像 2026-11-18 用当前源码（含 §7.AE–AK）重建为 `2bbdd1eba846`（168 MB），容器冒烟确认已含 AJ/AK 新录音（§7.AL；上一轮 §7.AI 另含浏览器 23 项断言与停容器离线重载验收）。**
+
+**最新一笔（2026-11-18）：镜像重建含 AJ/AK 新录音 + 独立 F0 复核（详见 §7.AL）**：外部会话的 §7.AJ/AK 替换了 m_u_2 / w_o_4 磁盘录音但未重建镜像，`8de6ebca32ce` 仍含旧版。本轮重建 `tone-detective:latest` 为 `2bbdd1eba846`（168 MB），容器冒烟确认两条 mp3 传输字节数 6192 / 6336 与磁盘一致、manifest 1979、其余 HTTP 行为不变；独立 F0 复核两条新录音声调判据 PASS（+3.59 升 / −4.13 降），并发现新旧版轮廓逐项一致——同字同音色 force 重合成不改音高轨迹（佐证 §10.43），听感改善仍待人耳。当前 HEAD `3c01756` 复跑 59 文件 / 602 用例全绿。
 
 **最新一笔（2026-11-16）：Docker 镜像重建到当前源码 + 容器验收（详见 §7.AI）**：旧镜像 `d0769af3f7a8` 建于 2026-11-13，不含 §7.AE–AH 的前端（结算再听、今日悬案与全部案件互动档案板、地图场景贴纸、音频检查页、音频补录）。本轮 `podman build` 重建 `tone-detective:latest` 为 `8de6ebca32ce`（168 MB），容器 `tone-accept`（4345:7860）HTTP 冒烟全过（index 资产哈希与本地构建一致、mp3 200 / 缺失 404、SPA 回退、sw.js shell-v3、JS gzip / mp3 不压、manifest 1979 条、无 X-Frame-Options），系统 Chrome 390×844 同一上下文 23 项断言全过（首页档案板 / 地图 9 贴纸零重叠 / 案件 1 报案单档案板点按计数 → 开始侦查 → 答题页 / 音频检查页分组与播放态 / SW 接管与 shell-v3 预缓存 / **停容器后离线重载**首页与报案单仍可用 / 重启恢复），4 张截图存 [docs/screenshots/2026-11-16/](docs/screenshots/2026-11-16/)。纯部署批次，无源码改动；验收后容器已删除。
 
@@ -253,7 +255,8 @@ docker run --rm -p 7860:7860 \
 - 2026-11-12 用当前源码（含 favicon、SW v3、静态 404 硬化）重建镜像 `localhost/tone-detective:latest`（ID `74d59064601b`，**168 MB**）：首建为 310 MB，原因是运行阶段 `npm ci --omit=dev` 仍把 phaser/react/react-dom（约 146 MB）装进镜像；把三者移到 `devDependencies`、运行阶段只留 express 后重建。分层约 base 138 MB + `dist` 25.3 MB + 生产依赖 4.37 MB + `server` 48.1 kB。容器 `td-verify-1112` 以 17862:7860 完成 HTTP 与浏览器在线/停容器离线验收后删除，详见 §7.Y。
 - 2026-11-13 补 `/api/*` 请求体错误统一 JSON（非法 JSON 400、超限 413）后重建镜像（ID `7901cfef4ced`，**168 MB**）：容器 `td-api-1113b` 以 17864:7860 复验——health 200、`/api/npc` 与 `/api/report` 的非法 JSON 均 `400 application/json`（`{"error":"invalid_json"}`）、9000 字符填充的超限请求体均 `413 application/json`（`{"error":"payload_too_large"}`）、缺失 mp3 仍 `404 text/plain`、`/api/missing` 404 JSON、`/sw.js` 为 `shell-v3`、首页 200；容器已删除。本次产物又被同日稍晚的 gzip 批次取代（见下条；同日稍早的 `90c2153a16da` 只含 400 分支，亦已被取代）。
 - 2026-11-13 稍晚给服务端加 `compression` 启用 gzip 后重建镜像（ID `d0769af3f7a8`，**168 MB**，已被 2026-11-16 重建取代）：容器 `td-gzip-1113` 以 17865:7860 复验——JS 带 `Accept-Encoding: gzip` 返回 `Content-Encoding: gzip`、下载 105,043 B（不带 gzip 为 307,127 B），`b_a_1.mp3` 仍 `audio/mpeg` 且无 `Content-Encoding`（不压），非法 JSON 400 JSON、超限 413 JSON、缺失 mp3 404 text/plain、`/sw.js` shell-v3、health 200 均不变；容器已删除。运行依赖为 express + compression（见 §7.AB）。
-- 2026-11-16 用当前源码（含 §7.AE–AH 前端：结算再听、互动档案板覆盖首页与全部案件、地图场景贴纸、音频检查页、音频补录）重建镜像 `tone-detective:latest`（ID `8de6ebca32ce`，**168 MB**，当前 `latest`）：容器 `tone-accept` 以 4345:7860 完成 HTTP 冒烟（index 哈希 `index-rwAlKirw.js` / `index-C2BIUKOg.css` 与本地构建一致、manifest 1979 条、gzip / 404 / SPA / sw-v3 / 安全头全过）与浏览器 23 项断言（含停容器后同一上下文离线重载、重启恢复），详见 §7.AI；容器已删除。旧 `d0769af3f7a8` 变为无 tag 悬空镜像，保留未删。
+- 2026-11-16 用当前源码（含 §7.AE–AH 前端：结算再听、互动档案板覆盖首页与全部案件、地图场景贴纸、音频检查页、音频补录）重建镜像 `tone-detective:latest`（ID `8de6ebca32ce`，**168 MB**，已被 2026-11-18 重建取代）：容器 `tone-accept` 以 4345:7860 完成 HTTP 冒烟（index 哈希 `index-rwAlKirw.js` / `index-C2BIUKOg.css` 与本地构建一致、manifest 1979 条、gzip / 404 / SPA / sw-v3 / 安全头全过）与浏览器 23 项断言（含停容器后同一上下文离线重载、重启恢复），详见 §7.AI；容器已删除。旧 `d0769af3f7a8` 变为无 tag 悬空镜像，保留未删。
+- 2026-11-18 用含 §7.AJ/AK 新录音（m_u_2 / w_o_4 force 重合成）的当前源码重建镜像 `tone-detective:latest`（ID `2bbdd1eba846`，**168 MB**，当前 `latest`）：容器 `tone-accept2` 以 4345:7860 冒烟——health 200、index 哈希不变、两条 mp3 传输 6192 / 6336 B 与磁盘一致、manifest 1979、sw-v3、gzip、缺失 mp3 404；容器已删除。前端零改动，浏览器验收沿用 §7.AI 的 23 项断言（同一前端哈希）。详见 §7.AL。
 - 本机验证用 `docker run -p 7861:7860`（7860 被其他服务占用），容器名 `tone-verify`，以 uid 1000 的 `node` 用户运行，Node v20.20.2。
 - 再次构建前先 `podman machine start`（WSL 型机器，12 CPU / 2 GiB）；`node:20-alpine` 已本地打好 tag，无需重新拉取。
 - 本机 Docker Hub 拉取 `node:20-alpine` 会卡在 blob 下载；已改用镜像 `docker.m.daocloud.io/library/node:20-alpine` 拉取后 `docker tag` 成 `node:20-alpine` 再构建，Dockerfile 未改。部署平台若能直连 Docker Hub 则不需要此步骤。
@@ -1047,7 +1050,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 ### 7.Y 用当前源码重建镜像 + 容器在线/离线验收（2026-11-12，Podman + curl + Chrome）
 
 - **依赖瘦身**：首建镜像 310 MB，运行阶段 `npm ci --omit=dev` 把 phaser / react / react-dom（约 146 MB）装了进去，而前端已由 Vite 打进 `dist`，服务端只需要 express。把三者移到 `devDependencies`（`npm install --package-lock-only --ignore-scripts` 同步 lockfile），Dockerfile 运行阶段加注释说明，重建后 **168 MB**。
-- **镜像**：`localhost/tone-detective:latest`，多阶段 `node:20-alpine`，以 uid 1000 的 `node` 用户运行。2026-11-12 的验收镜像为 `74d59064601b`（168 MB）；2026-11-13 补 API 请求体错误统一 JSON 后复建为 `7901cfef4ced`，同日稍晚加 gzip 压缩后复建为 `d0769af3f7a8`（168 MB）；2026-11-16 用含 §7.AE–AH 前端的当前源码复建为 `8de6ebca32ce`（168 MB，当前 `latest`，见 §2.4 / §7.AI）。分层约 base 138 MB + `dist` 25.3 MB + 生产依赖 4.37 MB + `server` 48.1 kB；容器内 `node_modules` 4.9 MB、`dist` 25.2 MB。旧 `localhost/tone-detective:local`（`57128b6e9259`，172 MB）保留未删。
+- **镜像**：`localhost/tone-detective:latest`，多阶段 `node:20-alpine`，以 uid 1000 的 `node` 用户运行。2026-11-12 的验收镜像为 `74d59064601b`（168 MB）；2026-11-13 补 API 请求体错误统一 JSON 后复建为 `7901cfef4ced`，同日稍晚加 gzip 压缩后复建为 `d0769af3f7a8`（168 MB）；2026-11-16 用含 §7.AE–AH 前端的当前源码复建为 `8de6ebca32ce`（168 MB）；2026-11-18 含 §7.AJ/AK 新录音复建为 `2bbdd1eba846`（168 MB，当前 `latest`，见 §2.4 / §7.AL）。分层约 base 138 MB + `dist` 25.3 MB + 生产依赖 4.37 MB + `server` 48.1 kB；容器内 `node_modules` 4.9 MB、`dist` 25.2 MB。旧 `localhost/tone-detective:local`（`57128b6e9259`，172 MB）保留未删。
 - **HTTP 验收**（容器 `td-verify-1112`，17862:7860，验收后已删除）：`/api/health` 为 `{"ok":true,"npc":"fallback","report":"fallback"}`；`/` 与 `/favicon.svg` 200；缺失 `/audio/*.mp3`、`/assets/*.js` 均 `404 text/plain`（§7.X 的守卫在镜像内生效）；`/case/1` 200 HTML；`/api/missing` 404 JSON；`/sw.js` 200 + `no-cache` + `shell-v3`；`/audio/manifest.json` 200 + `no-cache`；现有 hash JS 与 `b_a_1.mp3` 200；响应头无 `X-Frame-Options`。
 - **浏览器验收**（系统 Chrome headless，360×780）：在线时首页正常、无横向滚动、SW `controller` 成立且缓存为 `shell-v3`（含 favicon、manifest 与 2 个 assets）、控制台/页面/HTTP 错误均为 0；停掉容器后重载，首页从缓存加载（不是离线错误页），`/parent` 返回缓存外壳（`App` 无 pathname 路由，深链只验证 SW 回退，属既有设计）。
 - **未验证**：魔搭平台侧实际上传、公网 HTTPS 下的 SW 激活与首次加载耗时；真机断网与 iOS/微信内置浏览器。镜像本身已就绪，剩下的全是平台与设备环节。
@@ -1197,7 +1200,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 **收尾**：验收容器 `tone-accept` 已 stop + rm；旧镜像 `d0769af3f7a8` 无 tag 悬空保留未删；本机 4344 的 `npm start` 服务不受影响。
 
-**工作区外部改动（2026-11-17 进场发现，未纳入本批）**：`public/audio/m_u_2.mp3` 与 `public/audio/w_o_4.mp3` 内容与 HEAD 不同（mtime 2026-11-16 16:32 / 17:30，11232 → 6192 / 6336 字节），产生于本会话构建与验收之后，不在 `scripts/audio-retake.txt` 清单里，来源未确认（疑似用户侧或另一会话的替换录音）。**未暂存、未提交、未回退**；镜像 `8de6ebca32ce` 建于替换之前，含旧版这两条录音。若确认是新录音：该批次需按 §7.AF 流程跑 manifest 一致性（`server/audio-manifest.test.js`）与 F0 轮廓复核、更新验收记录并重建镜像；接手者不要替它覆盖或还原。
+**工作区外部改动（2026-11-17 进场发现，已由外部批次结案）**：`public/audio/m_u_2.mp3` 与 `public/audio/w_o_4.mp3` 曾于 2026-11-16 下午被替换（11232 → 6192 / 6336 字节），本会话当时未确认来源、未暂存未回退；随后外部会话以 §7.AJ（`28b8e03`）/ §7.AK（`3c01756`）两笔提交结案：根因均为「数据层自根提交即正确、磁盘 mp3 为 11-05 旧 edge-tts 产物听感读歪」，`generate_audio.py --only` force 重合成，manifest 仍 1979 条。本会话 §7.AL 独立 F0 复核确认两条新录音声调判据 PASS（m_u_2 span +3.59 升、w_o_4 span −4.13 降），并发现**新旧版 F0 轮廓完全一致**（同字同音色 force 重合成不改音高轨迹，与 §10.43 一致），听感改善仍只到人耳验收为止；镜像在 §7.AL 重建后才含新录音。
 
 **未验证**：公网 HTTPS 与魔搭冷启动（168 MB 镜像 / 25 MB 静态首屏）、平台反向代理是否叠压缩、真机断网与 iOS/微信 SW 行为——本轮离线等价于「源站断开」，不等价于公网链路验收；真实儿童试玩仍待用户侧。
 
@@ -1232,6 +1235,16 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 **验证**：`server/audio-manifest.test.js` 5/5（清单与磁盘一致、每个有源音节都有 mp3）；全量 `vitest run` 59 文件 / 602 用例全绿；`npm run build` 通过。纯音频产物改动，无源码/测试/文档行为变化，**测试数与文件数不变**。
 
 **未验证 / 风险**：edge-tts 对「卧」的合成质量受上游模型限制，F0 数值合格（span −4.13）但**真实听感未经人耳复核**；`w_o_1` 的 F0 异常仅数值发现、未重录也未听。
+
+### 7.AL 镜像重建含 AJ/AK 新录音 + 独立 F0 复核（2026-11-18，部署准备）
+
+**背景**：§7.AJ/AK（外部会话，提交 `28b8e03` / `3c01756`）替换了 `m_u_2` / `w_o_4` 的磁盘录音但未重建镜像；`8de6ebca32ce`（§7.AI）仍含这两条 11-05 旧文件，「上传前不必再重建」的结论失效。本轮重建镜像并独立复核新录音轮廓，纯部署 + 复核批次，**不改源码与音频**。
+
+**独立 F0 复核**（`check_tone_contours.py` 同法：autocorrelation F0 + 去首尾 25% + 斜率 span；旧版取 `5b26f4d` 的 blob）：新 `m_u_2` span +3.59 / rise +3.25（二声升判据 PASS，同 base 三声 mean 22.87 最低、四声 −3.51 降，相对形状正确）；新 `w_o_4` span −4.13 / rise −3.42（四声降判据 PASS）。**新旧版 F0 轮廓逐项完全一致**（start / end / mean / span / voiced 全同）：同字同音色 force 重合成不改音高轨迹，与 §10.43「合成参数修不了轮廓」互证；两次重录实际改变的是编码与字节数（11232 → 6192 / 6336），「听感读歪→重录改善」的主张与 §7.AJ/AK 一样只到人耳验收为止，数值层看不出差异。`w_o_1` 一声异常（span −5.09）的证据与待用户确认登记已在 §7.AK / §10.43（语速 ±20% 实测无效、轮廓类只能真人重录），本轮不重复调查、不改音频。
+
+**重建与冒烟**：`podman build -t tone-detective:latest .` 产出 `2bbdd1eba846`（168 MB）；容器 `tone-accept2`（4345:7860）实测——health 200 fallback、index 哈希不变（`index-rwAlKirw.js` / `index-C2BIUKOg.css`，前端本批零改动）、**`m_u_2.mp3` / `w_o_4.mp3` 传输字节数 6192 / 6336 与磁盘一致**、manifest 1979 条、`/sw.js` shell-v3、JS gzip、缺失 mp3 404；验收后容器已删除。当前 HEAD `3c01756` 复跑全量 `vitest run` **59 文件 / 602 用例全绿**。
+
+**未验证**：公网 HTTPS / 魔搭冷启动 / 真机听感（同 §7.AI）；本批未重跑浏览器断言——前端哈希与 §7.AI 验收时完全一致，23 项断言结论沿用。
 
 ---
 
@@ -1297,7 +1310,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
    - 页面、三关、纯逻辑与 HTTP 主路径均已覆盖；剩余为真实语音/真机/部署后环境；
    - 新逻辑与 bug 修复继续按 AGENTS.md 的 TDD 流程先失败后实现。
 2. 用真实 `MODELSCOPE_API_KEY` 联调 `/api/npc`，检查延迟、中文质量、是否泄题（唯一无法在本机完成的关键项）。
-3. 在魔搭创空间实际上传镜像并按平台要求启动，确认公网 iframe 嵌入。**镜像侧已就绪**：2026-11-16 用当前源码（含 §7.AE–AH 前端：互动档案板、地图贴纸、结算再听、音频检查页）重建 `tone-detective:latest`（`8de6ebca32ce`，168 MB，`dist` 25.3 MB，仍在部署文档建议的音频 ≤30 MB 内），容器 HTTP 冒烟 + 浏览器 23 项断言（含停容器离线重载）全过（见 §2.4 / §7.AI），上传前不必再重建。**本地首屏基线已测**（§7.AA / §7.AB）：启用 gzip 后冷加载合计传输 ≈118 KB（未压缩时 ≈359 KB）、热加载子资源全命中 SW（0 B）。剩下的都是平台侧：上传后在公网 HTTPS 下确认 Service Worker 已激活、做一次真实断网重载、记录公网首次加载耗时与压缩行为（168 MB 镜像的冷启动与 25 MB 静态资源首屏值得实测一次；服务端已自带 gzip，若平台反向代理再叠一层压缩需确认无双重压缩问题）。
+3. 在魔搭创空间实际上传镜像并按平台要求启动，确认公网 iframe 嵌入。**镜像侧已就绪**：2026-11-18 用当前源码（含 §7.AE–AK：互动档案板、地图贴纸、结算再听、音频检查页、m_u_2 / w_o_4 新录音）重建 `tone-detective:latest`（`2bbdd1eba846`，168 MB，`dist` 25.3 MB，仍在部署文档建议的音频 ≤30 MB 内），容器冒烟确认新录音字节数与磁盘一致（见 §2.4 / §7.AL；浏览器 23 项断言见 §7.AI），上传前不必再重建。**本地首屏基线已测**（§7.AA / §7.AB）：启用 gzip 后冷加载合计传输 ≈118 KB（未压缩时 ≈359 KB）、热加载子资源全命中 SW（0 B）。剩下的都是平台侧：上传后在公网 HTTPS 下确认 Service Worker 已激活、做一次真实断网重载、记录公网首次加载耗时与压缩行为（168 MB 镜像的冷启动与 25 MB 静态资源首屏值得实测一次；服务端已自带 gzip，若平台反向代理再叠一层压缩需确认无双重压缩问题）。
 4. 录音已生成（2026-11-05）：`npm run audio:plan && npm run audio:gen` 产出 1970 条，覆盖 770 个词与 1200 个可读单音节；声调轮廓脚本自动复核后仍有 59 个文件标记可疑（58 项检查）。**这 59 条已于 2026-11-06 全部人工判定完毕：32 需重录 / 27 保留**，需重录清单存在 [scripts/audio-retake.txt](scripts/audio-retake.txt)，保留名单见 §7。已实测换同音字、换音色、换语速都改不了轮廓（第 10 节第 43、49 条），所以这 32 条只能真人替换或按现状交付，不要指望重跑合成；改词库或选字后仍需重新生成（`server/audio-manifest.test.js` 会拦截清单与磁盘不一致）。复听入口：`npm run audio:review` 后打开 `docs/audio-review.html`（用法 §2.6）。
 5. 案件地图已完成（2026-11-05）：`cases.ts` + `CaseMap` + `Progress.caseStars`，按 `final` / `initial` 组池，前一案 ≥1 星解锁下一案，专项按案件 2/4/6 解锁；案件剪影与案件专属徽章也已完成。
 
