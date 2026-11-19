@@ -1,0 +1,571 @@
+{
+ "generatedAt": "2026-11-19",
+ "voices": {
+  "pinyin": "zh-CN-XiaoxiaoNeural",
+  "xiaoyi": "zh-CN-XiaoyiNeural"
+ },
+ "summary": {
+  "files": 20,
+  "pinyinPass": 3,
+  "xiaoyiPass": 11,
+  "neitherPass": [
+   "w_a_1",
+   "w_o_1",
+   "w_u_1",
+   "zero_a_1",
+   "zero_ao_1",
+   "zero_en_1",
+   "zero_ou_1"
+  ]
+ },
+ "candidates": {
+  "d_i_1": {
+   "pinyinText": "dī",
+   "char": "滴",
+   "rule": "flat-tone",
+   "current": {
+    "span": -2.3,
+    "mean": 28.52,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -2.3,
+    "mean": 28.52,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -0.6,
+    "mean": 30.68,
+    "pass": true,
+    "distanceToCurrent": 2.152
+   }
+  },
+  "g_a_1": {
+   "pinyinText": "gā",
+   "char": "旮",
+   "rule": "flat-tone",
+   "current": {
+    "span": -3.09,
+    "mean": 29.03,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -3.09,
+    "mean": 29.03,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": 1.1,
+    "mean": 30.58,
+    "pass": true,
+    "distanceToCurrent": 1.517
+   }
+  },
+  "g_u_1": {
+   "pinyinText": "gū",
+   "char": "姑",
+   "rule": "flat-tone",
+   "current": {
+    "span": -2.23,
+    "mean": 26.99,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -2.23,
+    "mean": 26.99,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": 0.15,
+    "mean": 30.46,
+    "pass": true,
+    "distanceToCurrent": 3.447
+   }
+  },
+  "g_uai_1": {
+   "pinyinText": "guāi",
+   "char": "乖",
+   "rule": "flat-tone",
+   "current": {
+    "span": -2.5,
+    "mean": 28.92,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -2.5,
+    "mean": 28.92,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": 0.0,
+    "mean": 31.56,
+    "pass": true,
+    "distanceToCurrent": 2.62
+   }
+  },
+  "h_a_1": {
+   "pinyinText": "hā",
+   "char": "紦",
+   "rule": "flat-tone",
+   "current": {
+    "span": -0.12,
+    "mean": 30.1,
+    "pass": true
+   },
+   "pinyin": {
+    "span": -0.65,
+    "mean": 30.64,
+    "pass": true,
+    "distanceToCurrent": 0.561
+   },
+   "xiaoyi": {
+    "span": 1.31,
+    "mean": 31.34,
+    "pass": true,
+    "distanceToCurrent": 1.247
+   }
+  },
+  "h_eng_1": {
+   "pinyinText": "hēng",
+   "char": "哼",
+   "rule": "flat-tone",
+   "current": {
+    "span": -4.87,
+    "mean": 30.0,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -4.87,
+    "mean": 30.0,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -1.62,
+    "mean": 33.33,
+    "pass": true,
+    "distanceToCurrent": 3.282
+   }
+  },
+  "l_e_1": {
+   "pinyinText": "lē",
+   "char": "嘞",
+   "rule": "flat-tone",
+   "current": {
+    "span": -2.07,
+    "mean": 28.28,
+    "pass": false
+   },
+   "pinyin": {
+    "span": 1.18,
+    "mean": 29.46,
+    "pass": true,
+    "distanceToCurrent": 1.162
+   },
+   "xiaoyi": {
+    "span": -5.15,
+    "mean": 31.56,
+    "pass": false,
+    "distanceToCurrent": 3.298
+   }
+  },
+  "q_ie_4": {
+   "pinyinText": "qiè",
+   "char": "切",
+   "rule": "falling-tone",
+   "current": {
+    "span": 0.46,
+    "mean": 29.64,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -5.81,
+    "mean": 28.48,
+    "pass": true,
+    "distanceToCurrent": 1.707
+   },
+   "xiaoyi": {
+    "span": -0.48,
+    "mean": 32.83,
+    "pass": false,
+    "distanceToCurrent": 3.185
+   }
+  },
+  "w_a_1": {
+   "pinyinText": "wā",
+   "char": "蛙",
+   "rule": "flat-tone",
+   "current": {
+    "span": -5.04,
+    "mean": 29.45,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -5.53,
+    "mean": 29.45,
+    "pass": false,
+    "distanceToCurrent": 0.171
+   },
+   "xiaoyi": {
+    "span": -2.44,
+    "mean": 30.78,
+    "pass": false,
+    "distanceToCurrent": 1.291
+   }
+  },
+  "w_ai_1": {
+   "pinyinText": "wāi",
+   "char": "竵",
+   "rule": "flat-tone",
+   "current": {
+    "span": -4.06,
+    "mean": 28.63,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -4.06,
+    "mean": 28.63,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -0.52,
+    "mean": 31.76,
+    "pass": true,
+    "distanceToCurrent": 3.111
+   }
+  },
+  "w_o_1": {
+   "pinyinText": "wō",
+   "char": "蜗",
+   "rule": "flat-tone",
+   "current": {
+    "span": -5.09,
+    "mean": 25.62,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -5.09,
+    "mean": 25.62,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -3.98,
+    "mean": 27.04,
+    "pass": false,
+    "distanceToCurrent": 1.403
+   }
+  },
+  "w_u_1": {
+   "pinyinText": "wū",
+   "char": "乌",
+   "rule": "flat-tone",
+   "current": {
+    "span": -5.07,
+    "mean": 25.13,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -5.07,
+    "mean": 25.13,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -2.36,
+    "mean": 28.71,
+    "pass": false,
+    "distanceToCurrent": 3.573
+   }
+  },
+  "zero_a_1": {
+   "pinyinText": "ā",
+   "char": "阿",
+   "rule": "flat-tone",
+   "current": {
+    "span": -4.44,
+    "mean": 27.87,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -4.47,
+    "mean": 27.88,
+    "pass": false,
+    "distanceToCurrent": 0.029
+   },
+   "xiaoyi": {
+    "span": -2.37,
+    "mean": 29.14,
+    "pass": false,
+    "distanceToCurrent": 1.249
+   }
+  },
+  "zero_ai_1": {
+   "pinyinText": "āi",
+   "char": "哀",
+   "rule": "flat-tone",
+   "current": {
+    "span": -4.62,
+    "mean": 26.41,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -4.41,
+    "mean": 26.36,
+    "pass": false,
+    "distanceToCurrent": 0.052
+   },
+   "xiaoyi": {
+    "span": -0.89,
+    "mean": 31.99,
+    "pass": true,
+    "distanceToCurrent": 5.584
+   }
+  },
+  "zero_ang_1": {
+   "pinyinText": "āng",
+   "char": "肮",
+   "rule": "flat-tone",
+   "current": {
+    "span": -2.49,
+    "mean": 28.07,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -2.49,
+    "mean": 28.07,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -0.85,
+    "mean": 30.28,
+    "pass": true,
+    "distanceToCurrent": 2.222
+   }
+  },
+  "zero_ao_1": {
+   "pinyinText": "āo",
+   "char": "凹",
+   "rule": "flat-tone",
+   "current": {
+    "span": -3.63,
+    "mean": 26.27,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -3.63,
+    "mean": 26.27,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -3.41,
+    "mean": 28.47,
+    "pass": false,
+    "distanceToCurrent": 2.202
+   }
+  },
+  "zero_e_1": {
+   "pinyinText": "ē",
+   "char": "屙",
+   "rule": "flat-tone",
+   "current": {
+    "span": -3.01,
+    "mean": 24.82,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -3.01,
+    "mean": 24.82,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -1.64,
+    "mean": 26.33,
+    "pass": true,
+    "distanceToCurrent": 1.505
+   }
+  },
+  "zero_en_1": {
+   "pinyinText": "ēn",
+   "char": "恩",
+   "rule": "flat-tone",
+   "current": {
+    "span": -5.1,
+    "mean": 27.85,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -5.1,
+    "mean": 27.85,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -5.31,
+    "mean": 26.88,
+    "pass": false,
+    "distanceToCurrent": 0.976
+   }
+  },
+  "zero_o_1": {
+   "pinyinText": "ō",
+   "char": "噢",
+   "rule": "flat-tone",
+   "current": {
+    "span": -5.2,
+    "mean": 25.08,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -5.2,
+    "mean": 25.08,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -1.77,
+    "mean": 28.97,
+    "pass": true,
+    "distanceToCurrent": 3.884
+   }
+  },
+  "zero_ou_1": {
+   "pinyinText": "ōu",
+   "char": "鸥",
+   "rule": "flat-tone",
+   "current": {
+    "span": -4.41,
+    "mean": 25.3,
+    "pass": false
+   },
+   "pinyin": {
+    "span": -4.41,
+    "mean": 25.3,
+    "pass": false,
+    "distanceToCurrent": 0.0
+   },
+   "xiaoyi": {
+    "span": -3.31,
+    "mean": 29.09,
+    "pass": false,
+    "distanceToCurrent": 3.784
+   }
+  }
+ },
+ "pending": [
+  {
+   "file": "zero_ai_4.mp3",
+   "tones": [
+    {
+     "tone": 1,
+     "file": "zero_ai_1.mp3",
+     "span": -4.62,
+     "mean": 26.41
+    },
+    {
+     "tone": 2,
+     "file": "zero_ai_2.mp3",
+     "span": 2.64,
+     "mean": 25.24
+    },
+    {
+     "tone": 3,
+     "file": "zero_ai_3.mp3",
+     "span": -0.33,
+     "mean": 23.77
+    },
+    {
+     "tone": 4,
+     "file": "zero_ai_4.mp3",
+     "span": -5.46,
+     "mean": 26.26
+    }
+   ],
+   "pairs": [
+    {
+     "tones": [
+      1,
+      2
+     ],
+     "distance": 2.4,
+     "sameReading": false
+    },
+    {
+     "tones": [
+      1,
+      3
+     ],
+     "distance": 2.679,
+     "sameReading": false
+    },
+    {
+     "tones": [
+      1,
+      4
+     ],
+     "distance": 0.28,
+     "sameReading": true
+    },
+    {
+     "tones": [
+      2,
+      3
+     ],
+     "distance": 1.468,
+     "sameReading": false
+    },
+    {
+     "tones": [
+      2,
+      4
+     ],
+     "distance": 2.562,
+     "sameReading": false
+    },
+    {
+     "tones": [
+      3,
+      4
+     ],
+     "distance": 2.647,
+     "sameReading": false
+    }
+   ]
+  },
+  {
+   "file": "zero_o_4.mp3",
+   "tones": [
+    {
+     "tone": 1,
+     "file": "zero_o_1.mp3",
+     "span": -5.2,
+     "mean": 25.08
+    },
+    {
+     "tone": 4,
+     "file": "zero_o_4.mp3",
+     "span": -5.13,
+     "mean": 24.77
+    }
+   ],
+   "pairs": [
+    {
+     "tones": [
+      1,
+      4
+     ],
+     "distance": 0.312,
+     "sameReading": true
+    }
+   ]
+  }
+ ]
+}
