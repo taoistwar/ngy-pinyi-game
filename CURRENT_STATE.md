@@ -9,7 +9,7 @@
 
 ## 0. 一句话状态
 
-**最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**未配置 `MODELSCOPE_API_KEY`，NPC 走本地兜底；浏览器端到端（匿名点进答题、SW 激活、断网重载、真机 4G）尚未验收**，headless 打开平台页外壳被重定向到 modelscope.cn 且渲染为空，需真人浏览器确认。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
+**最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**未配置 `MODELSCOPE_API_KEY`，NPC 走本地兜底；`GITHUB_TOKEN` / `GITHUB_REPO` 已配置并实测 `POST /api/report` → 201（issue #2，验证后关闭）**；浏览器端到端（匿名点进答题、SW 激活、断网重载、真机 4G）尚未验收，headless 打开平台页外壳被重定向到 modelscope.cn 且渲染为空，需真人浏览器确认。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
 
 **当前全量基线（2026-11-16 §7.AK 后实测）：`vitest run` 59 文件 / 602 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过，`public/audio` 1979 条 mp3 与 `manifest.json` 一致（`m_u_2.mp3` 已按兜底字「毪」强制重录，§7.AJ；`w_o_4.mp3` 已按词源字「卧」强制重录，§7.AK；均为纯产物改动，测试数与清单条数不变）。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。互动侦探案件档案板同时覆盖首页「今日悬案」与全部 9 案开局前的报案单（§7.AC + §7.AH）；案件地图解锁卡片贴场景贴纸、未解锁保留剪影（§7.AH）；`rí`（`r_i_2`，二声）补上真实录音（§7.AD）；结算页错题清单每行「再听」按钮（§7.AE）；用户 QA 的 7 个音节补齐或重录（§7.AF）；「我的」Tab「音频检查」页（§7.AG）。§7.AC/AD/AF/AG 四个已验收批次因共享 Home.tsx / index.css / 文档无法按批拆分，2026-11-14 以 `83b8108` 一次性补提交；§7.AH 单独提交。Docker 镜像 2026-11-18 用当前源码（含 §7.AE–AK）重建为 `2bbdd1eba846`（168 MB），容器冒烟确认已含 AJ/AK 新录音（§7.AL；上一轮 §7.AI 另含浏览器 23 项断言与停容器离线重载验收）。2026-11-19 用户复听判定把 59 条可疑更新为 **20 需重录 / 37 保留 / 2 待判定**（§7.AM，取代 11-06 的 32/27 版）；20 条已完成双源候选合成 + F0 筛选（拼音源 3 达标 / 小艺音色 11 达标 / 7 条双法不达标），对比复听页 `docs/audio-candidates.html` 就绪待用户判定，**生产音频、manifest 与镜像本批未动**。**
 
@@ -1316,8 +1316,10 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - **浏览器端到端未完成**：headless Playwright 打开 `ms.show` 会被重定向到 `modelscope.cn/studios/...?mode=full`，该外壳页在无登录 headless 下 `body.innerText` 为空（只有 401 `users/login/info` 报错），无法在里面点进答题页。需要真人浏览器 / 手机确认匿名可玩、iframe 内无横滚、控制台无错。
 - Service Worker 在公网 HTTPS 下是否激活、断网重载是否可用未测。
 - 真机 4G 首屏耗时、平台反向代理与自带 gzip 是否双重压缩未测。
-- 未配置 `MODELSCOPE_API_KEY` / `GITHUB_TOKEN` / `GITHUB_REPO`，NPC 与「报错」均为 fallback；配置后需重新部署才生效。
+- 未配置 `MODELSCOPE_API_KEY`，NPC 仍是 fallback（`report` 已于 2026-11-29 二次部署后转 `configured`，见下）。
 - 创空间简介、封面、Tags 仍是平台默认（`description` 为空、封面为默认图）。
+
+**二次部署：配置 GitHub 报错链路（2026-11-29）**：用户提供 fine-grained PAT（`taoistwar/ngy-pinyi-game`，Issues: Read and write，到期 2026-12-10），经 OpenAPI 写入创空间 —— 密文 `GITHUB_TOKEN`（`POST /secrets`，列表只回 key、值不可读回）、明文 `GITHUB_REPO=taoistwar/ngy-pinyi-game`（`POST /variables`）→ `POST /deploy` 重新构建，约 2 分钟后 `/api/health` 从 `report:"fallback"` 变为 `"configured"`。**真实链路已实测**：`POST /api/report`（合法 payload，`m_a_2` / má / 二声）返回 **201** + `{"issue":{"number":2,"url":"https://github.com/taoistwar/ngy-pinyi-game/issues/2"}}`，issue 标题 `[声音报错] má（m_a_2） · 二声`，验证后已 PATCH 为 `closed` 留档。`GITHUB_ISSUE_LABELS` 未配置，代码默认不打标签，不会因仓库缺标签而 422。注意：`Invoke-WebRequest` 在非交互 PowerShell 下必须加 `-UseBasicParsing`，否则报「朗读和提示功能不可用」且请求未发出。
 
 **本地基线**（发布前复跑）：`vitest run` 59 文件 / 602 用例全绿；`tsc --noEmit` + `vite build` 通过（94 模块，`index-rwAlKirw.js` 298.50 kB / gzip 107.70 kB，`phaser.esm` 1.69 MB / gzip 381.69 kB，CSS 66.35 kB / gzip 13.24 kB）。本批未改 `src/`、`server/`、录音与清单。
 
