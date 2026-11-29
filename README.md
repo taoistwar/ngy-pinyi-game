@@ -100,6 +100,7 @@ npm test
 3. 在创空间设置中添加 `MODELSCOPE_API_KEY` 密文变量；可选覆盖 `LLM_MODEL`。若要启用答题页「报错」功能，再加 `GITHUB_TOKEN`（密文）与 `GITHUB_REPO`。
 4. 部署后容器监听 `0.0.0.0:7860`，平台会自动转发访问。
 5. 首次部署建议先设为私有，确认页面、音频和 NPC 代理都正常后再公开。
+6. 已发布实例：https://www.modelscope.cn/studios/shoucuohulu/tone-detective （Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，2026-11-29 首次发布；构建、冒烟与遗留项见 [CURRENT_STATE.md](CURRENT_STATE.md) §7.AN）。
 
 镜像使用 `node:20-alpine` 多阶段构建。若构建环境访问 Docker Hub 受限，可将基础镜像替换为可访问的 Node 20 镜像，构建命令不变。
 

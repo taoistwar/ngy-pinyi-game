@@ -1,13 +1,15 @@
-﻿﻿# CURRENT_STATE — 声调侦探
+﻿# CURRENT_STATE — 声调侦探
 
 > 项目：`tone-detective` / 《声调侦探》
-> 更新：2026-11-19
+> 更新：2026-11-29
 > 用途：下一次接手的 AI 先读本文件，按这里的现状继续，不要重新问一遍背景。
 > 工程规则见 [AGENTS.md](AGENTS.md)；本文件只记录当前状态。
 
 ---
 
 ## 0. 一句话状态
+
+**最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**未配置 `MODELSCOPE_API_KEY`，NPC 走本地兜底；浏览器端到端（匿名点进答题、SW 激活、断网重载、真机 4G）尚未验收**，headless 打开平台页外壳被重定向到 modelscope.cn 且渲染为空，需真人浏览器确认。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
 
 **当前全量基线（2026-11-16 §7.AK 后实测）：`vitest run` 59 文件 / 602 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过，`public/audio` 1979 条 mp3 与 `manifest.json` 一致（`m_u_2.mp3` 已按兜底字「毪」强制重录，§7.AJ；`w_o_4.mp3` 已按词源字「卧」强制重录，§7.AK；均为纯产物改动，测试数与清单条数不变）。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。互动侦探案件档案板同时覆盖首页「今日悬案」与全部 9 案开局前的报案单（§7.AC + §7.AH）；案件地图解锁卡片贴场景贴纸、未解锁保留剪影（§7.AH）；`rí`（`r_i_2`，二声）补上真实录音（§7.AD）；结算页错题清单每行「再听」按钮（§7.AE）；用户 QA 的 7 个音节补齐或重录（§7.AF）；「我的」Tab「音频检查」页（§7.AG）。§7.AC/AD/AF/AG 四个已验收批次因共享 Home.tsx / index.css / 文档无法按批拆分，2026-11-14 以 `83b8108` 一次性补提交；§7.AH 单独提交。Docker 镜像 2026-11-18 用当前源码（含 §7.AE–AK）重建为 `2bbdd1eba846`（168 MB），容器冒烟确认已含 AJ/AK 新录音（§7.AL；上一轮 §7.AI 另含浏览器 23 项断言与停容器离线重载验收）。2026-11-19 用户复听判定把 59 条可疑更新为 **20 需重录 / 37 保留 / 2 待判定**（§7.AM，取代 11-06 的 32/27 版）；20 条已完成双源候选合成 + F0 筛选（拼音源 3 达标 / 小艺音色 11 达标 / 7 条双法不达标），对比复听页 `docs/audio-candidates.html` 就绪待用户判定，**生产音频、manifest 与镜像本批未动**。**
 
@@ -1277,6 +1279,50 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 ---
 
+### 7.AN 首次发布到魔搭创空间（2026-11-29，Docker SDK 实部署）
+
+**结果**：创空间 `shoucuohulu/tone-detective`（Docker SDK，免费 `platform/2v-cpu-8g-mem`，`app_port` 7860，可见性 `public`）构建成功、容器 `Running`。
+
+- 访问页：https://www.modelscope.cn/studios/shoucuohulu/tone-detective
+- 直连域名：https://shoucuohulu-tone-detective.ms.show（浏览器访问会被平台转回空间页）
+
+**创建方式**（无网页点击，走 OpenAPI）：`GET /openapi/v1/users/me` 取 owner → `POST /openapi/v1/studios`（`sdk_type: docker`、`visibility: private`、`hardware: platform/2v-cpu-8g-mem`、`display_name: 声调侦探`）。**实测免费硬件只有 `platform/2v-cpu-8g-mem`**，部署文档写的 `2v-cpu-16g-mem` 在本账号不可用。
+
+**推送流程**（`main` → 远端 `master`，魔搭默认分支是 `master`）：
+
+1. `git remote add modelscope https://oauth2:<token>@modelscope.cn/studios/<owner>/<repo>.git`（token 只在 URL 里，push 后立刻 `git remote remove modelscope`，已复查 `.git/config` 无残留）
+2. `git fetch modelscope master` → 远端只有 `README.md` + `.gitattributes`（平台生成，LFS 规则只覆盖模型/压缩包类，**不含 mp3**）
+3. `git merge modelscope/master --allow-unrelated-histories` → `README.md` add/add 冲突，`git checkout --ours README.md` 保留本地说明，`05b4435` 完成合并
+4. `git push modelscope main:master` 成功（`daea151..05b4435`，2284 文件 / 约 36 MB，未用 LFS）
+5. `POST /openapi/v1/studios/<owner>/<repo>/deploy` 触发构建，`logs/build` 轮询到 `run step successfully`（约 1 分钟，构建机在阿里云香港）
+
+**线上验收（curl，必须带桌面浏览器 UA）**：默认 `curl` UA 会被阿里云网关拦成 `403`（响应体提示「不支持通过 SDK Token 直接访问」），带 Chrome UA 后全部正常：
+
+| 路径 | 结果 |
+| --- | --- |
+| `/api/health` | 200 `{"ok":true,"npc":"fallback","report":"fallback"}` |
+| `/` | 200 `text/html` 772 B |
+| `/audio/manifest.json` | 200 42228 B |
+| `/sw.js` | 200 5449 B |
+| `/audio/word_mama.mp3` | 200 `audio/mpeg` 11232 B |
+| `/audio/nope.mp3`、`/assets/nope.js` | 404 `text/plain`（§7.X 行为保持） |
+| `/parent` | 200 HTML（SPA 回退） |
+| `assets/index-rwAlKirw.js`（带 `Accept-Encoding: gzip`） | 200 `Content-Encoding: gzip`，无 `X-Frame-Options` |
+
+镜像内 `dist` 资产哈希与本地 `npm run build` 产物一致（`index-rwAlKirw.js` / `index-C2BIUKOg.css`），说明平台构建用的就是当前源码。运行日志：`声调侦探已启动：http://0.0.0.0:7860`、`AI 陪练：未配置，使用本地提示`。
+
+**未验证 / 平台侧遗留**：
+
+- **浏览器端到端未完成**：headless Playwright 打开 `ms.show` 会被重定向到 `modelscope.cn/studios/...?mode=full`，该外壳页在无登录 headless 下 `body.innerText` 为空（只有 401 `users/login/info` 报错），无法在里面点进答题页。需要真人浏览器 / 手机确认匿名可玩、iframe 内无横滚、控制台无错。
+- Service Worker 在公网 HTTPS 下是否激活、断网重载是否可用未测。
+- 真机 4G 首屏耗时、平台反向代理与自带 gzip 是否双重压缩未测。
+- 未配置 `MODELSCOPE_API_KEY` / `GITHUB_TOKEN` / `GITHUB_REPO`，NPC 与「报错」均为 fallback；配置后需重新部署才生效。
+- 创空间简介、封面、Tags 仍是平台默认（`description` 为空、封面为默认图）。
+
+**本地基线**（发布前复跑）：`vitest run` 59 文件 / 602 用例全绿；`tsc --noEmit` + `vite build` 通过（94 模块，`index-rwAlKirw.js` 298.50 kB / gzip 107.70 kB，`phaser.esm` 1.69 MB / gzip 381.69 kB，CSS 66.35 kB / gzip 13.24 kB）。本批未改 `src/`、`server/`、录音与清单。
+
+---
+
 ## 8. 需求文档 vs 当前实现（重要）
 
 需求文档里的验收标准**并非全部完成**。下一次接手不要默认"文档写了就等于做了"。
@@ -1339,7 +1385,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
    - 页面、三关、纯逻辑与 HTTP 主路径均已覆盖；剩余为真实语音/真机/部署后环境；
    - 新逻辑与 bug 修复继续按 AGENTS.md 的 TDD 流程先失败后实现。
 2. 用真实 `MODELSCOPE_API_KEY` 联调 `/api/npc`，检查延迟、中文质量、是否泄题（唯一无法在本机完成的关键项）。
-3. 在魔搭创空间实际上传镜像并按平台要求启动，确认公网 iframe 嵌入。**镜像侧已就绪**：2026-11-18 用当前源码（含 §7.AE–AK：互动档案板、地图贴纸、结算再听、音频检查页、m_u_2 / w_o_4 新录音）重建 `tone-detective:latest`（`2bbdd1eba846`，168 MB，`dist` 25.3 MB，仍在部署文档建议的音频 ≤30 MB 内），容器冒烟确认新录音字节数与磁盘一致（见 §2.4 / §7.AL；浏览器 23 项断言见 §7.AI），上传前不必再重建。**本地首屏基线已测**（§7.AA / §7.AB）：启用 gzip 后冷加载合计传输 ≈118 KB（未压缩时 ≈359 KB）、热加载子资源全命中 SW（0 B）。剩下的都是平台侧：上传后在公网 HTTPS 下确认 Service Worker 已激活、做一次真实断网重载、记录公网首次加载耗时与压缩行为（168 MB 镜像的冷启动与 25 MB 静态资源首屏值得实测一次；服务端已自带 gzip，若平台反向代理再叠一层压缩需确认无双重压缩问题）。
+3. **创空间已于 2026-11-29 上线（§7.AN）**：`shoucuohulu/tone-detective`（Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860）构建成功、容器 `Running`、已转 public，HTTP 冒烟全绿。**剩余验收项**：匿名浏览器/手机能否直接点进答题（headless 打开平台页为空白，未能确认）、公网 HTTPS 下 Service Worker 激活与真实断网重载、真机 4G 首屏耗时与平台代理是否双重压缩；另外创空间简介/封面/Tags 仍是默认值，需手动补。**镜像侧已就绪**：2026-11-18 用当前源码（含 §7.AE–AK：互动档案板、地图贴纸、结算再听、音频检查页、m_u_2 / w_o_4 新录音）重建 `tone-detective:latest`（`2bbdd1eba846`，168 MB，`dist` 25.3 MB，仍在部署文档建议的音频 ≤30 MB 内），容器冒烟确认新录音字节数与磁盘一致（见 §2.4 / §7.AL；浏览器 23 项断言见 §7.AI），上传前不必再重建。**本地首屏基线已测**（§7.AA / §7.AB）：启用 gzip 后冷加载合计传输 ≈118 KB（未压缩时 ≈359 KB）、热加载子资源全命中 SW（0 B）。剩下的都是平台侧：上传后在公网 HTTPS 下确认 Service Worker 已激活、做一次真实断网重载、记录公网首次加载耗时与压缩行为（168 MB 镜像的冷启动与 25 MB 静态资源首屏值得实测一次；服务端已自带 gzip，若平台反向代理再叠一层压缩需确认无双重压缩问题）。
 4. 录音已生成（2026-11-05）：`npm run audio:plan && npm run audio:gen` 产出 1970 条，覆盖 770 个词与 1200 个可读单音节；声调轮廓脚本自动复核后仍有 59 个文件标记可疑（58 项检查）。**这 59 条的 2026-11-19 复听判定：20 需重录 / 37 保留 / 2 待判定（§7.AM，取代 11-06 的 32/27 版）**，重录清单 [scripts/audio-retake.txt](scripts/audio-retake.txt)。双源候选合成 + F0 筛选已完成（拼音源 3 / 小艺 11 / 7 双法不达标），待用户在对比复听页 `docs/audio-candidates.html` 判定；同字同音色 force、换语速修不了轮廓（第 10 节第 43、49 条，§7.AL），拼音源只修读错调类、小艺只修部分一声且引入第二套音色。改词库或选字后仍需重新生成（`server/audio-manifest.test.js` 会拦截清单与磁盘不一致）。复听入口：`npm run audio:review` 后打开 `docs/audio-review.html`（用法 §2.6）；候选对比入口 `npm run audio:candidates:review`。
 5. 案件地图已完成（2026-11-05）：`cases.ts` + `CaseMap` + `Progress.caseStars`，按 `final` / `initial` 组池，前一案 ≥1 星解锁下一案，专项按案件 2/4/6 解锁；案件剪影与案件专属徽章也已完成。
 
