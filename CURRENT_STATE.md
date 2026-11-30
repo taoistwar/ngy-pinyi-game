@@ -9,7 +9,7 @@
 
 ## 0. 一句话状态
 
-**最新一笔（2026-11-30）：音频真人录音迁移批次在途 + biē 复听定版（详见 §7.AO）**：`public/audio` 现有 **1213 条 mp3 已改动、未提交**，与两份清单精确对齐（`migrate-log.json` 1209 条真人录音，全部 `github-hugolpz/audio`；`plan.json` 47 条 TTS 重录计划；交集 43、并集 1213），`manifest.json` 未变动。**整批尚未逐条听感验收、未构建、未提交**。本批唯一定版是一条：用户复听在 11 个公开音频源中判定 `b_ie_1.mp3`（biē）弃用现用 hugolpz 版（有效语音仅 230 ms、前后静音 620 ms、音高 +1.78 半音带扬），改用 **yoyochinese** 真人录音（有效语音 420 ms、静音 30/100 ms、跨距 +0.74 平），按现网峰值中位 −1.8 dBFS 归一后入库，入库实测 0.586 s / −1.7 dBFS / 全库无重复；`b_ie_2.mp3`（bié）经复听**保留现用**。`vitest run` 59 文件 / 602 用例全绿。
+**最新一笔（2026-11-30）：音频真人录音迁移批次已上线 + biē 复听定版（详见 §7.AO）**：`public/audio` **1213 条 mp3 已替换**（`5e5c8b6` 1212 条 hugolpz 真人源 + `3293738` b_ie_1 改 yoyochinese），与两份清单精确对齐（`migrate-log.json` 1209 条真人录音，全部 `github-hugolpz/audio`；`plan.json` 47 条 TTS 重录计划；交集 43、并集 1213），`manifest.json` 未变动。**整批仍未逐条听感验收，但已于 2026-11-30 完成构建、提交并部署上线**（上线记录见 §7.AO 末尾）。本批唯一定版是一条：用户复听在 11 个公开音频源中判定 `b_ie_1.mp3`（biē）弃用现用 hugolpz 版（有效语音仅 230 ms、前后静音 620 ms、音高 +1.78 半音带扬），改用 **yoyochinese** 真人录音（有效语音 420 ms、静音 30/100 ms、跨距 +0.74 平），按现网峰值中位 −1.8 dBFS 归一后入库，入库实测 0.586 s / −1.7 dBFS / 全库无重复；`b_ie_2.mp3`（bié）经复听**保留现用**。`vitest run` 59 文件 / 602 用例全绿。
 
 **最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**线上已切到真实模型（2026-11-30）：`MODELSCOPE_API_KEY` + `LLM_MODEL=Qwen/Qwen3.8-Flash-Next` 已配置，`/api/health` 为 `npc:configured` / `report:configured`，实测 `/api/npc` 200（7–8 秒）、`/api/report` 201（issue #3，验证后已关闭）**；GitHub PAT 已由用户轮换为新的一枚。**浏览器端到端已由用户真机确认可用（2026-11-29）**，自动化侧仍无证据。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
 
@@ -1336,7 +1336,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 ### 7.AO 音频真人录音迁移批次（2026-11-30，在途）+ biē 复听定版
 
-**批次状态（未验收、未提交）**：`public/audio` 有 **1213 条 mp3 已改动**，与两份清单精确对齐——`migrate-log.json` 1209 条（`status` 全为 `OK`，来源目录全部 `github-hugolpz/audio`，取自汇总仓 `zispace/hanyu-pinyin-audio`）+ `plan.json` 47 条 TTS 重录计划，交集 43、并集正好 1213。`public/audio/manifest.json` 未变动（文件名集合不变，条数仍 1979）。**整批未逐条听感验收、未 `npm run build`、未提交。**
+**批次状态（已提交并上线，未逐条听感验收）**：`public/audio` 有 **1213 条 mp3 已替换**，与两份清单精确对齐——`migrate-log.json` 1209 条（`status` 全为 `OK`，来源目录全部 `github-hugolpz/audio`，取自汇总仓 `zispace/hanyu-pinyin-audio`）+ `plan.json` 47 条 TTS 重录计划，交集 43、并集正好 1213。`public/audio/manifest.json` 未变动（文件名集合不变，条数仍 1979）。**整批未逐条听感验收；2026-11-30 已 `npm run build` 通过、已按内容拆分提交并部署上线。**
 
 **本批唯一定版：biē（`b_ie_1.mp3`）**
 
@@ -1349,7 +1349,9 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 **复听基建（临时目录 `.qa-words/`，未跟踪、不入库）**：`fetch-bie.mjs`（11 源 × bie1/bie2 候选下载并转 24 kHz mp3）、`analyze-bie.py`（时长 / 有效语音 / 前后静音 / 峰值 / F0 跨距）、`norm-bie.py`（峰值归一至 −3 dBFS 的对比副本，避免响度偏袒）、`build-bie-review.py` → `bie-review.html`（双击可听、可「选它」、可复制结论）。22 条候选与这些脚本**不提交**。
 
-**遗留**：整批 1213 条仍需（1）听感抽查（本批只处理了 bie，且 bie 只定了 1 条），（2）`npm run build` + 全量测试，（3）按逻辑拆分提交。`b_ie_4`（biè）在 `SYLLABLES` 里合法但无录音、也不在 `plan.json`，走既有兜底字 / 语音合成路径，不在本批范围。
+**遗留**：整批 1213 条仍需**听感抽查**（本批只处理了 bie，且 bie 只定了 1 条）。`b_ie_4`（biè）在 `SYLLABLES` 里合法但无录音、也不在 `plan.json`，走既有兜底字 / 语音合成路径，不在本批范围。
+
+**上线记录（2026-11-30）**：`5e5c8b6`（1212 条替换）+ `3293738`（b_ie_1）+ `5ac5db5`（文档）共 3 个提交，本地复跑 `vitest run` **59 文件 / 602 用例全绿**（含 `server/audio-manifest.test.js` 的清单与磁盘一致性校验）、`npm run build` 通过（资产哈希未变，`index-rwAlKirw.js` 298.50 kB / gzip 107.70 kB，说明只有音频变化）；`git push main:master`（`c446e79..5ac5db5`）+ `POST /deploy` 重建，约 2 分钟后 `/api/health` → `npc:configured` / `report:configured`。**线上抽查字节数与磁盘逐条一致**：`b_ie_1.mp3` 4124、`zh_uo_1.mp3` 7227、`zh_uo_2.mp3` 7803、`m_a_2.mp3` 7223，`/audio/manifest.json` 200（42228 B，条数仍 1979），首页 200。`public/audio` 体积从 21.2 MB 降到 **17.4 MB**（真人录音普遍比 TTS 短），镜像随之变小。
 
 ---
 
