@@ -1584,6 +1584,7 @@ curl http://localhost:4344/api/health
 - [README.md](README.md)：玩法、运行、部署、AI 使用边界、已知限制。
 - [docs/游戏需求文档.md](docs/游戏需求文档.md)：完整产品需求、验收标准、MVP/V1.1/V2 范围。
 - [docs/部署文档.md](docs/部署文档.md)：魔搭创空间要求、Docker、上线清单、比赛时间与材料。
+- [docs/创作手记.md](docs/创作手记.md)：投稿「魔搭开发者实践」的创作手记正文（按 https://modelscope.cn/posts/437860 模板的 4 项头部 + 6 章结构写好，2026-11-30 落盘）。**发布前仍需补**：演示视频链接（头部空着）、Qoder 段的真实使用感受（现文按仓库历史记录归纳）。
 - [docs/screenshots/2026-11-05/](docs/screenshots/2026-11-05/)：断点可视化验收截图（首页 350/375/390、案件地图、徽章墙、三关、结算、家长报告）。
 - [docs/screenshots/2026-11-12/](docs/screenshots/2026-11-12/)：两轮截图验收——报案单 / 线索卡 / 装备卡 / 打地鼠棋盘（350/360/375/390px，`report.json`）+ 补弱项 10 题轮 / 家长报告速度分布（360/390px，`report-mastery-parent.json`），均为 Playwright + 系统 Chrome 在生产构建上实拍。
 - [docs/audio-review.html](docs/audio-review.html)：59 条可疑录音的人工复听清单页（由 `npm run audio:review` 生成，不要手改）。
