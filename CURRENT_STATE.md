@@ -1318,7 +1318,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - Service Worker 在公网 HTTPS 下是否激活、断网重载是否可用未测。
 - 真机 4G 首屏耗时、平台反向代理与自带 gzip 是否双重压缩未测。
 - 未配置 `MODELSCOPE_API_KEY`，NPC 仍是 fallback（`report` 已于 2026-11-29 二次部署后转 `configured`，见下）。
-- 创空间简介、封面、Tags 仍是平台默认（`description` 为空、封面为默认图）。
+- 创空间简介与 Tags 已于 2026-11-30 通过 `PATCH /settings` 写入（`description` 一句话介绍 + `tags: 教育/游戏/语音/儿童/React`）；**封面仍是平台默认图**——`cover_image` 只接受公网可访问的 HTTP(S) 直链，用仓库 `resolve/master/...` 地址会被 400 拒绝（`cover image URL must point to a public HTTP(S) address`），需在创空间设置页本地上传 [docs/screenshots/2026-11-30/studio-cover.png](docs/screenshots/2026-11-30/studio-cover.png)（820×400，本地生产构建 zoom 0.78 截图）。
 
 **二次部署：配置 GitHub 报错链路（2026-11-29）**：用户提供 fine-grained PAT（`taoistwar/ngy-pinyi-game`，Issues: Read and write，到期 2026-12-10），经 OpenAPI 写入创空间 —— 密文 `GITHUB_TOKEN`（`POST /secrets`，列表只回 key、值不可读回）、明文 `GITHUB_REPO=taoistwar/ngy-pinyi-game`（`POST /variables`）→ `POST /deploy` 重新构建，约 2 分钟后 `/api/health` 从 `report:"fallback"` 变为 `"configured"`。**真实链路已实测**：`POST /api/report`（合法 payload，`m_a_2` / má / 二声）返回 **201** + `{"issue":{"number":2,"url":"https://github.com/taoistwar/ngy-pinyi-game/issues/2"}}`，issue 标题 `[声音报错] má（m_a_2） · 二声`，验证后已 PATCH 为 `closed` 留档。`GITHUB_ISSUE_LABELS` 未配置，代码默认不打标签，不会因仓库缺标签而 422。注意：`Invoke-WebRequest` 在非交互 PowerShell 下必须加 `-UseBasicParsing`，否则报「朗读和提示功能不可用」且请求未发出。
 
