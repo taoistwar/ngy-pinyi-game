@@ -9,7 +9,7 @@
 
 ## 0. 一句话状态
 
-**最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**未配置 `MODELSCOPE_API_KEY`，NPC 走本地兜底**；`GITHUB_TOKEN` / `GITHUB_REPO` 配置后实测 `POST /api/report` → 201（issue #2，验证后关闭），但**该 GitHub PAT 已被用户删除（2026-11-29），创空间密文随之失效，「报错」按钮会回 502 `report_failed`**。**浏览器端到端已由用户真机确认可用（2026-11-29）**，自动化侧仍无证据。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
+**最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**线上已切到真实模型（2026-11-30）：`MODELSCOPE_API_KEY` + `LLM_MODEL=Qwen/Qwen3.8-Flash-Next` 已配置，`/api/health` 为 `npc:configured` / `report:configured`，实测 `/api/npc` 200（7–8 秒）、`/api/report` 201（issue #3，验证后已关闭）**；GitHub PAT 已由用户轮换为新的一枚。**浏览器端到端已由用户真机确认可用（2026-11-29）**，自动化侧仍无证据。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
 
 **当前全量基线（2026-11-16 §7.AK 后实测）：`vitest run` 59 文件 / 602 用例全绿，`tsc --noEmit` 0 错，`vite build` 通过，`public/audio` 1979 条 mp3 与 `manifest.json` 一致（`m_u_2.mp3` 已按兜底字「毪」强制重录，§7.AJ；`w_o_4.mp3` 已按词源字「卧」强制重录，§7.AK；均为纯产物改动，测试数与清单条数不变）。服务端已启用 gzip（§7.AB），本地冷加载首屏传输从未压缩的 ~359 KB 降到 ~118 KB。互动侦探案件档案板同时覆盖首页「今日悬案」与全部 9 案开局前的报案单（§7.AC + §7.AH）；案件地图解锁卡片贴场景贴纸、未解锁保留剪影（§7.AH）；`rí`（`r_i_2`，二声）补上真实录音（§7.AD）；结算页错题清单每行「再听」按钮（§7.AE）；用户 QA 的 7 个音节补齐或重录（§7.AF）；「我的」Tab「音频检查」页（§7.AG）。§7.AC/AD/AF/AG 四个已验收批次因共享 Home.tsx / index.css / 文档无法按批拆分，2026-11-14 以 `83b8108` 一次性补提交；§7.AH 单独提交。Docker 镜像 2026-11-18 用当前源码（含 §7.AE–AK）重建为 `2bbdd1eba846`（168 MB），容器冒烟确认已含 AJ/AK 新录音（§7.AL；上一轮 §7.AI 另含浏览器 23 项断言与停容器离线重载验收）。2026-11-19 用户复听判定把 59 条可疑更新为 **20 需重录 / 37 保留 / 2 待判定**（§7.AM，取代 11-06 的 32/27 版）；20 条已完成双源候选合成 + F0 筛选（拼音源 3 达标 / 小艺音色 11 达标 / 7 条双法不达标），对比复听页 `docs/audio-candidates.html` 就绪待用户判定，**生产音频、manifest 与镜像本批未动**。**
 
@@ -1322,6 +1322,14 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 **二次部署：配置 GitHub 报错链路（2026-11-29）**：用户提供 fine-grained PAT（`taoistwar/ngy-pinyi-game`，Issues: Read and write，到期 2026-12-10），经 OpenAPI 写入创空间 —— 密文 `GITHUB_TOKEN`（`POST /secrets`，列表只回 key、值不可读回）、明文 `GITHUB_REPO=taoistwar/ngy-pinyi-game`（`POST /variables`）→ `POST /deploy` 重新构建，约 2 分钟后 `/api/health` 从 `report:"fallback"` 变为 `"configured"`。**真实链路已实测**：`POST /api/report`（合法 payload，`m_a_2` / má / 二声）返回 **201** + `{"issue":{"number":2,"url":"https://github.com/taoistwar/ngy-pinyi-game/issues/2"}}`，issue 标题 `[声音报错] má（m_a_2） · 二声`，验证后已 PATCH 为 `closed` 留档。`GITHUB_ISSUE_LABELS` 未配置，代码默认不打标签，不会因仓库缺标签而 422。注意：`Invoke-WebRequest` 在非交互 PowerShell 下必须加 `-UseBasicParsing`，否则报「朗读和提示功能不可用」且请求未发出。
 
+**三次部署：NPC 接真实模型（2026-11-30）**：用户轮换 GitHub PAT 后，用新令牌重新配置并实测通过。
+
+- **覆盖已存在 key 的正确姿势**：`POST /secrets` 对同名 key 返回 `409 DuplicateEntity`，必须 `DELETE /secrets`（body `{"key":"GITHUB_TOKEN"}`）后再 `POST`；`variables` 同理。
+- 写入：密文 `GITHUB_TOKEN`（新 PAT）、`MODELSCOPE_API_KEY`（ms- 令牌）；明文 `GITHUB_REPO=taoistwar/ngy-pinyi-game`、`LLM_MODEL=Qwen/Qwen3.8-Flash-Next`、`AI_TIMEOUT_MS=8000`。
+- **模型可用性实测**（`POST https://api-inference.modelscope.cn/v1/chat/completions`）：`Qwen/Qwen2.5-7B-Instruct`、`Qwen/Qwen3-8B` 都返回 400 `has no provider supported`（旧默认模型已下线）；`GET /v1/models` 当前 38 个可选，实测 `Qwen/Qwen3.8-Flash-Next` 3.4s 最优、`Qwen/Qwen3.5-122B-A10B` 10.5s、`Qwen/Qwen3.5-35B-A3B` 17.5s（后两者都超过 8s 超时），`deepseek-ai/DeepSeek-V4.1-Flash` 直接 400。
+- **线上实测**：部署后 `/api/health` → `npc:configured` / `report:configured`；`/api/npc`（`m_a_2` / tone / hintLevel 1）200 / 7045ms → `{"emotion":"point","line":"跟着小火箭往上飞，声音要扬起来。","hintLevel":1,"highlight":"tone_curve"}`；换题（`l_i_4` / initial / hintLevel 2）200 / 7959ms → 提示合规（未泄题、未超 45 字）。`/api/report` 用新 PAT 返回 **201**，issue #3 建出后已关闭。
+- **延迟结论**：7–8 秒是当前模型的实际体验边界，贴 `AI_TIMEOUT_MS=8000`；再慢会 abort 并回退本地提示（`src/game/npc.ts` 有本地分层兜底，不会白等）。要更快只能换更小模型或接受流式，属后续优化。
+
 **本地基线**（发布前复跑）：`vitest run` 59 文件 / 602 用例全绿；`tsc --noEmit` + `vite build` 通过（94 模块，`index-rwAlKirw.js` 298.50 kB / gzip 107.70 kB，`phaser.esm` 1.69 MB / gzip 381.69 kB，CSS 66.35 kB / gzip 13.24 kB）。本批未改 `src/`、`server/`、录音与清单。
 
 ---
@@ -1344,7 +1352,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 断网时已缓存案件可玩 | Service Worker 预缓存应用外壳、JS、CSS 与音频清单；导航网络优先回退缓存，静态资源缓存优先，`/api` 不缓存；首次联网打开后断网重载可进入案件并答题 | 已完成（真机断网未验证） |
 | 三拼在"案件 6 后"启用 | 专项 C 在案件 6 后解锁并使用听音拼写；自由练习的"三拼"筛选仍可直接选 | 部分完成 |
 | 真实录音音频 | 1970 条 edge-tts 录音覆盖全部 770 个词与 1200 个可读单音节；无录音的 408 个组合仍走语音合成 | 已完成（真机听感未验收） |
-| LLM 动态提示 | 代码已接入，但只用 mock 验证过 | 未联调 |
+| LLM 动态提示 | 2026-11-30 线上已接真实模型（`Qwen/Qwen3.8-Flash-Next`，`/api/npc` 实测 200，单次 7–8 秒），配置见 §7.AN | 已联调（延迟偏高，超 `AI_TIMEOUT_MS=8000` 会回退本地提示） |
 | 案件地图、星级、徽章、每日侦查（MVP 列表） | 案件地图、星级、徽章（9 枚案件专属徽章 + 5 枚成就）、每日均有；未解锁案件显示剪影 | 已完成 |
 | 每日侦查要有游戏性 | 已升级为「今日悬案」：首页互动案件档案板（听报案 / 点嫌疑人 / 三步引导，§7.AC）+ 报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
 | 新增小游戏模式（游戏性加强第四项） | 「声调打地鼠」正式玩法：5 洞 3 牌、听一声敲同调、8 只一局、420ms 命中定格 + 倒计时条、收工评级；题库走 `adaptive`（吃范围筛选与错题加权），节奏按三档，成绩经 `App.finishMinigame` 写积分/徽章/attempts/sessions/mastery，不计每日打卡、不写案件星级 | 已完成（2026-11-10，见 §7.K）；专属徽章与按档位加牌未做 |

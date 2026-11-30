@@ -91,6 +91,8 @@ npm test
 | `REPORT_TIMEOUT_MS` | `6000` | 创建 issue 的超时时间，代码内限制 1–15 秒 |
 | `PORT` | `7860` | 服务端口；魔搭 Docker 创空间不可修改 |
 
+线上创空间实际配置的是 `LLM_MODEL=Qwen/Qwen3.8-Flash-Next`：`Qwen/Qwen2.5-7B-Instruct` 与 `Qwen/Qwen3-8B` 在魔搭 API-Inference 已无 provider（返回 400 `has no provider supported`）。实测单次提示 7–8 秒，接近服务端 `AI_TIMEOUT_MS`（线上设为 8000），超时会回退本地提示。
+
 没有配置 `MODELSCOPE_API_KEY` 时游戏仍可完整游玩，`/api/npc` 返回 503，前端使用本地提示。没有配置 `GITHUB_TOKEN` / `GITHUB_REPO` 时答题页的「报错」按钮会提示「报错失败」，答题本身不受影响。`GITHUB_TOKEN` 与 `MODELSCOPE_API_KEY` 一样只放服务端环境，不要加 `VITE_` 前缀。
 
 ## 部署到魔搭创空间
