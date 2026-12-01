@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SYLLABLE_BY_ID } from '../data/syllables'
+import { SYLLABLE_BY_ID, type Syllable } from '../data/syllables'
 import { WORDS } from '../data/words'
 
 type FakeAudio = {
@@ -115,9 +115,9 @@ describe('recording playback', () => {
     manifest([])
     const { playSyllable } = await import('./audio')
 
-    // s_e_3 (sě) has no recording and no usable single character, so it must not
-    // read the marked-pinyin string as English letters; it falls back to the tone contour.
-    await playSyllable(SYLLABLE_BY_ID.get('s_e_3')!, 1)
+    // 现在题库里已经没有「既无录音又无汉字」的音节（§7.AP 已剔除），但兜底分支
+    // 仍要守住：造一个查不到任何汉字的音节，确认它不会把带调拼音读成英文字母。
+    await playSyllable({ id: 'zz_a_1', base: 'zza', tone: 1 } as Syllable, 1)
 
     expect(speak).not.toHaveBeenCalled()
   })
@@ -148,9 +148,9 @@ describe('recording playback', () => {
     manifest([])
     const { playSyllable, lastPlaybackInfo } = await import('./audio')
 
-    await playSyllable(SYLLABLE_BY_ID.get('s_e_3')!, 1)
+    await playSyllable({ id: 'zz_a_1', base: 'zza', tone: 1 } as Syllable, 1)
 
-    expect(lastPlaybackInfo()).toMatchObject({ file: 's_e_3.mp3', source: 'tone' })
+    expect(lastPlaybackInfo()).toMatchObject({ file: 'zz_a_1.mp3', source: 'tone' })
   })
 
   it('speaks the fallback character when a syllable has a character but no recording', async () => {

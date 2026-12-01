@@ -39,7 +39,12 @@ describe('buildRound filters', () => {
     for (const question of tones) {
       expect(question.kind).toBe('tone')
       expect(question.target.whole).toBe(true)
-      expect(question.options.map((option) => option.tone)).toEqual([1, 2, 3, 4])
+      // 选项只来自该 base 实际存在的声调（如 ri 只剩 rì、si 只剩 sī/sǐ/sì），
+      // 所以不再恒等于 [1,2,3,4]：升序、含目标声调、同 base 即可。
+      const optionTones = question.options.map((option) => option.tone)
+      expect(optionTones).toEqual([...optionTones].sort((a, b) => a - b))
+      expect(optionTones).toContain(question.target.tone)
+      expect(question.options.every((option) => option.base === question.target.base)).toBe(true)
     }
   })
 

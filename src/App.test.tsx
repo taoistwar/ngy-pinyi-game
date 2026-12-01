@@ -75,7 +75,7 @@ describe('App', () => {
     const { container } = render(<App />)
 
     await tapTab(user, '练习')
-    expect(screen.getByText('1606')).toBeTruthy()
+    expect(screen.getByText('1321')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /单音节辨调/ }))
 
     drawTone(container, 2)

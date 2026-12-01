@@ -67,6 +67,8 @@ export const AUDIO_SKIP = new Set(['dei:3', 'jue:3', 'li:1', 'ning:3'])
 // speechSynthesis 兜底，并照常进 manifest（磁盘上有对应 mp3）。
 // nou:1 → 𱞆（心部 U+31786，扩展 H 区）：edge-tts 全部 8 个中文音色报
 // "No audio was received"，n_ou_1.mp3 用 2026-11-10 用户提供的真人 nōu 录音（wav 转 mp3）。
+// 2026-11-30（§7.AP）：nōu 同样「没有任何汉字能读」，已从题库剔除、n_ou_1.mp3 已删除，
+// 因此这条保护现在不生效（音节不在 SYLLABLES 里，录音计划也不会生成它）；保留以备回退。
 export const NO_EDGE_TTS = new Set(['nou:1'])
 
 export function audioTextFor(base: string, tone: Tone): string | undefined {
@@ -87,6 +89,9 @@ export function audioTextFor(base: string, tone: Tone): string | undefined {
 // 2026-11-13 QA 批次（用户报"没声音"）再补 4 组：sí（s_i_2）、kà（k_a_4）、tá（t_a_2）、
 // cē（c_e_1）——单音字扫描（pinyin-pro 基础 CJK + 扩展 A，§7.T 同口径）确认这四组
 // 在所有声调上都无单音字，edge-tts 合带调拼音串；浏览器兜底路径不变（仍走调型提示音）。
+// 2026-11-30（§7.AP）：这 6 个组合都「没有任何汉字能读」，已整体从题库剔除，
+// 对应 mp3 也从 public/audio 删除（1979 → 1972）。集合保留用于记录判定来源，
+// 将来若出现"合法但无字"的音节仍可复用这套拼音源机制。
 export const AUDIO_PINYIN_RECORDINGS = new Set([
   'se:3',
   'ri:2',

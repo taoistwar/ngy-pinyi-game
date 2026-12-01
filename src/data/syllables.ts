@@ -1,4 +1,5 @@
 import { markTone } from '../game/tone'
+import { NONEXISTENT_TONE_SYLLABLE_IDS } from './nonexistent-tone-syllables'
 
 export type Syllable = {
   id: string
@@ -143,12 +144,16 @@ function buildSyllable(base: string, tone: 1 | 2 | 3 | 4): Syllable {
 // - ruō（r_uo_1）：若/弱都读 ruò，普通话没有 ruō
 // - diú（d_iu_2）：丢读 diū，普通话没有 diú
 // 2026-11-10 用户确认删除这两个（syllables 402 base 不变，带调音节 1608 → 1606）。
+// 2026-11-30 起再加一条通用规则：**字典里没有任何汉字读它**的组合也一律剔除
+// （用户指出 dián、zē 这类音节出现在题目里却放不出声音）。名单在
+// `nonexistent-tone-syllables.ts`，由 CJK 基本区逐字取读音反查得到，1606 → 1321。
 const EXCLUDED_TONE_SYLLABLE_IDS = new Set(['r_uo_1', 'd_iu_2'])
 
 export const SYLLABLES: Syllable[] = Object.values(VALID_SYLLABLES)
   .flat()
   .flatMap((base) => ([1, 2, 3, 4] as const).map((tone) => buildSyllable(base, tone)))
   .filter((syllable) => !EXCLUDED_TONE_SYLLABLE_IDS.has(syllable.id))
+  .filter((syllable) => !NONEXISTENT_TONE_SYLLABLE_IDS.has(syllable.id))
 
 export const SYLLABLE_BY_ID = new Map(SYLLABLES.map((s) => [s.id, s]))
 
