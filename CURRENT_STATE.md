@@ -9,7 +9,7 @@
 
 ## 0. 一句话状态
 
-**最新一笔（2026-11-30）：音频真人录音迁移批次已上线 + biē 复听定版（详见 §7.AO）**：`public/audio` **1213 条 mp3 已替换**（`5e5c8b6` 1212 条 hugolpz 真人源 + `3293738` b_ie_1 改 yoyochinese），与两份清单精确对齐（`migrate-log.json` 1209 条真人录音，全部 `github-hugolpz/audio`；`plan.json` 47 条 TTS 重录计划；交集 43、并集 1213），`manifest.json` 未变动。**整批仍未逐条听感验收，但已于 2026-11-30 完成构建、提交并部署上线**（上线记录见 §7.AO 末尾）。本批唯一定版是一条：用户复听在 11 个公开音频源中判定 `b_ie_1.mp3`（biē）弃用现用 hugolpz 版（有效语音仅 230 ms、前后静音 620 ms、音高 +1.78 半音带扬），改用 **yoyochinese** 真人录音（有效语音 420 ms、静音 30/100 ms、跨距 +0.74 平），按现网峰值中位 −1.8 dBFS 归一后入库，入库实测 0.586 s / −1.7 dBFS / 全库无重复；`b_ie_2.mp3`（bié）经复听**保留现用**。`vitest run` 59 文件 / 602 用例全绿。
+**最新一笔（2026-11-30）：音频真人录音迁移批次已上线 + biē 复听定版（详见 §7.AO）**：`public/audio` **1213 条 mp3 已替换**（`5e5c8b6` 1212 条 hugolpz 真人源 + `3293738` b_ie_1 改 yoyochinese），与两份清单精确对齐（`migrate-log.json` 1209 条真人录音，全部 `github-hugolpz/audio`；`plan.json` 47 条 TTS 重录计划；交集 43、并集 1213），`manifest.json` 未变动。**整批仍未逐条听感验收，但已于 2026-11-30 完成构建、提交并部署上线**（上线记录见 §7.AO 末尾）。本批唯一定版是一条：用户复听在 11 个公开音频源中判定 `b_ie_1.mp3`（biē）弃用现用 hugolpz 版（有效语音仅 230 ms、前后静音 620 ms、音高 +1.78 半音带扬），改用 **yoyochinese** 真人录音（有效语音 420 ms、静音 30/100 ms、跨距 +0.74 平），按现网峰值中位 −1.8 dBFS 归一后入库，入库实测 0.586 s / −1.7 dBFS / 全库无重复；`b_ie_2.mp3`（bié）经复听**保留现用**。同日晚些用户定了新规则并把执行面拉开（详见 **§7.AP**）：**「字典里没有任何汉字能读」的 285 个声调组合整体剔除，带调音节 1606 → 1321**，dián、zē 这类音节今后不再进题库；其中 8 条原本已有录音（`rí`、`sě`、`nōu` 等，含刚补的 `d_ian_2`）一并从磁盘与 `manifest.json` 删除，清单 1979 → **1972**。紧接着按 §7.AO 的流程给「有汉字但字符表没收录」的 115 条补了真录音（111 条 hugolpz + 4 条换源），`public/audio` 1972 → **2087** 条（770 词 + 1317 音节），全库无重复内容。`vitest run` 59 文件 / **603** 用例全绿，`tsc --noEmit` 0 错。
 
 **最新一笔（2026-11-29）：已发布到魔搭创空间 `shoucuohulu/tone-detective`（详见 §7.AN）**：Docker SDK / 免费 `platform/2v-cpu-8g-mem` / 7860，代码经 `git push main:master` 上传（合并平台初始 commit，保留本地 README），平台构建成功（09:11）、容器 `Running`，已从 private 转 public；线上 HTTP 冒烟全绿（`/` 200、`/audio/manifest.json` 200 42228 B、`/sw.js` 200、`/audio/word_mama.mp3` 200 11232 B、缺失静态 404、`/parent` SPA 回退 200、JS gzip 生效、无 `X-Frame-Options`、`/api/health` 返回 `npc` / `report` 均为 fallback）。**线上已切到真实模型（2026-11-30）：`MODELSCOPE_API_KEY` + `LLM_MODEL=Qwen/Qwen3.8-Flash-Next` 已配置，`/api/health` 为 `npc:configured` / `report:configured`，实测 `/api/npc` 200（7–8 秒）、`/api/report` 201（issue #3，验证后已关闭）**；GitHub PAT 已由用户轮换为新的一枚。**浏览器端到端已由用户真机确认可用（2026-11-29）**，自动化侧仍无证据。发布前本地复跑 `vitest run` 59 文件 / 602 用例全绿、`npm run build` 通过。
 
@@ -155,9 +155,9 @@ Vitest 已接入，当前基线 **53 个测试文件、538 个测试**（2026-11
 ## 1. 不可破坏的约束
 
 1. **内容必须全量覆盖**
-   - 23 声母、24 韵母、402 个有效基本音节；带调音节共 1606 个（每个基本音节各覆盖 1–4 声，剔除 2 个现代汉语不存在的声调组合 `ruō` r_uo_1、`diú` d_iu_2）。
+   - 23 声母、24 韵母、402 个有效基本音节；带调音节共 **1321** 个（每个基本音节各覆盖 1–4 声；剔除现代汉语里不存在的声调组合——2 个手工确认的 `ruō`、`diú`，与 285 个「字典里没有任何汉字读它」的组合，名单见 `src/data/nonexistent-tone-syllables.ts`，§7.AP）。
    - 16 个整体认读音节、零声母、三拼音节都要能出题。
-   - 不得只练 `ma`，不得出现非法组合（如 `b + ü`）。
+   - 不得只练 `ma`，不得出现非法组合（如 `b + ü`），**也不得出现没有任何汉字读它的音节**（dián、zē 这类出题时放不出声音）。
    - 用户曾明确纠正过"只覆盖一个音节"的做法，这是硬要求。
 
 2. **API Key 只在服务端**
@@ -396,9 +396,9 @@ python scripts/generate_audio.py --only scripts/audio-retake.txt   # 只重录�
 ### 4.1 音节
 
 - `VALID_SYLLABLES`（[syllables.ts:44](src/data/syllables.ts#L44)）按声母列出全部有效基本音节，共 **402** 个。
-- 每个基本音节固定生成 4 个声调，但剔除 2 个现代标准汉语里不存在的声调组合（`ruō` r_uo_1、`diú` d_iu_2，见 `EXCLUDED_TONE_SYLLABLE_IDS`），共 **1606** 个带调音节（[syllables.ts:140](src/data/syllables.ts#L140)）。
-- `COVERAGE`（[syllables.ts:172](src/data/syllables.ts#L172)）自动计算 23 / 24 / 402 / 1606，首页直接使用，不要在 UI 里另写死数字。
-- 注意：1606 = 402 × 4 = 1608 减去 2 个不存在的 `ruō`/`diú`，表示"合法音调组合齐全"，不代表每个组合都有常用汉字；TTS 找不到汉字时会直接读带调拼音。
+- 每个基本音节固定生成 4 个声调，再剔除两类不存在的组合：`EXCLUDED_TONE_SYLLABLE_IDS`（手工确认的 `ruō` r_uo_1、`diú` d_iu_2）与 `NONEXISTENT_TONE_SYLLABLE_IDS`（[nonexistent-tone-syllables.ts](src/data/nonexistent-tone-syllables.ts)，285 条，CJK 基本区逐字取全部读音后仍无任何汉字能读它），共 **1321** 个带调音节。
+- `COVERAGE`（[syllables.ts](src/data/syllables.ts)）自动计算 23 / 24 / 402 / 1321，首页直接使用，不要在 UI 里另写死数字。
+- 1321 = 402 × 4 = 1608 减去 287 个不存在的组合。剩下的每个组合都至少有一个汉字能读（可能是生僻字），所以**不会再出现“出题但放不出声”**；录音缺失时用该汉字走语音合成，仍有调型提示音兜底。
 
 ### 4.2 标调
 
@@ -1336,7 +1336,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 
 ### 7.AO 音频真人录音迁移批次（2026-11-30，在途）+ biē 复听定版
 
-**批次状态（已提交并上线，未逐条听感验收）**：`public/audio` 有 **1213 条 mp3 已替换**，与两份清单精确对齐——`migrate-log.json` 1209 条（`status` 全为 `OK`，来源目录全部 `github-hugolpz/audio`，取自汇总仓 `zispace/hanyu-pinyin-audio`）+ `plan.json` 47 条 TTS 重录计划，交集 43、并集正好 1213。`public/audio/manifest.json` 未变动（文件名集合不变，条数仍 1979）。**整批未逐条听感验收；2026-11-30 已 `npm run build` 通过、已按内容拆分提交并部署上线。**
+**批次状态（已提交并上线，未逐条听感验收）**：`public/audio` 有 **1213 条 mp3 已替换**，与两份清单精确对齐——`migrate-log.json` 1209 条（`status` 全为 `OK`，来源目录全部 `github-hugolpz/audio`，取自汇总仓 `zispace/hanyu-pinyin-audio`）+ `plan.json` 47 条 TTS 重录计划，交集 43、并集正好 1213。该迁移批次**未改** `public/audio/manifest.json`（文件名集合不变，条数仍 1979）；随后 dián 补录使其变为 **1980**（见下）。**整批未逐条听感验收；2026-11-30 已 `npm run build` 通过、已按内容拆分提交并部署上线。**
 
 **本批唯一定版：biē（`b_ie_1.mp3`）**
 
@@ -1347,11 +1347,48 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 - `b_ie_2.mp3`（bié）经同一批复听**判定保留现用**（hugolpz，跨距 +4.56 上扬，二声方向正确）。
 - 验收：`vitest run` 59 文件 / 602 用例全绿（WSL `node v24.22.1` + 仓库内 `node_modules/vitest`）。文件名未变故 `manifest.json` 与 `server/audio-manifest.test.js` 均不受影响。
 
-**复听基建（临时目录 `.qa-words/`，未跟踪、不入库）**：`fetch-bie.mjs`（11 源 × bie1/bie2 候选下载并转 24 kHz mp3）、`analyze-bie.py`（时长 / 有效语音 / 前后静音 / 峰值 / F0 跨距）、`norm-bie.py`（峰值归一至 −3 dBFS 的对比副本，避免响度偏袒）、`build-bie-review.py` → `bie-review.html`（双击可听、可「选它」、可复制结论）。22 条候选与这些脚本**不提交**。
+**补齐缺失录音：dián（`d_ian_2.mp3`）——已推翻，见 §7.AP**
 
-**遗留**：整批 1213 条仍需**听感抽查**（本批只处理了 bie，且 bie 只定了 1 条）。`b_ie_4`（biè）在 `SYLLABLES` 里合法但无录音、也不在 `plan.json`，走既有兜底字 / 语音合成路径，不在本批范围。
+- 当时的判断：`dián` 是拼音表里的合法组合但没有汉字，`characterFor('dian', 2)` 与 `recordingTextFor` 都给不出文本，既不在 `plan.json` 也没有 mp3，答题只落到调型提示音，于是去汇总仓找了录音。
+- 调研结果（留着备查）：`zispace/hanyu-pinyin-audio` 里 `dian2` 有 **10 条**（digmandarin / davinfifield / hugolpz / shikangkai 男女声 / lost-theory / mandarintemple / studycli / yabla / yoyochinese，gitcode 无此条）；其中 `github-hugolpz/audio/dian2` 与现用 diān/diǎn/diàn **逐字节同源**（MD5 相等），曾据此写入 `d_ian_2.mp3` 并把清单加到 1980。
+- **作废原因**：用户随即指出这类音节本来就不该出现在题目里（§7.AP）。`d_ian_2.mp3` 已删除，名单与清单改为 1321 / 1972。
+
+**复听基建（临时目录 `.qa-words/`，未跟踪、不入库）**：`fetch-bie.mjs`（11 源 × bie1/bie2 候选下载并转 24 kHz mp3）、`analyze-bie.py`（时长 / 有效语音 / 前后静音 / 峰值 / F0 跨距）、`norm-bie.py`（峰值归一至 −3 dBFS 的对比副本，避免响度偏袒）、`build-bie-review.py` → `bie-review.html`（双击可听、可「选它」、可复制结论）。22 条候选与这些脚本**不提交**。上述文件在 2026-11-30 18:23 被清空（目录仍在、文件全无），随后按 dián 的需要重写为 `find-syllable.py`：`python find-syllable.py dian2` 会缓存仓库文件树（`hpa-tree.json`）、按文件名收集全部来源、转 24 kHz mp3 并打印时长 / 有效语音 / 前后静音 / F0 均值与跨距。
+
+**遗留**：整批 1213 条仍需**听感抽查**（本批只处理了 bie 的 1 条与 dián）。`b_ie_4`（biè）在 `SYLLABLES` 里合法但无录音、也不在 `plan.json`，走既有兜底字 / 语音合成路径，不在本批范围。
 
 **上线记录（2026-11-30）**：`5e5c8b6`（1212 条替换）+ `3293738`（b_ie_1）+ `5ac5db5`（文档）共 3 个提交，本地复跑 `vitest run` **59 文件 / 602 用例全绿**（含 `server/audio-manifest.test.js` 的清单与磁盘一致性校验）、`npm run build` 通过（资产哈希未变，`index-rwAlKirw.js` 298.50 kB / gzip 107.70 kB，说明只有音频变化）；`git push main:master`（`c446e79..5ac5db5`）+ `POST /deploy` 重建，约 2 分钟后 `/api/health` → `npc:configured` / `report:configured`。**线上抽查字节数与磁盘逐条一致**：`b_ie_1.mp3` 4124、`zh_uo_1.mp3` 7227、`zh_uo_2.mp3` 7803、`m_a_2.mp3` 7223，`/audio/manifest.json` 200（42228 B，条数仍 1979），首页 200。`public/audio` 体积从 21.2 MB 降到 **17.4 MB**（真人录音普遍比 TTS 短），镜像随之变小。
+
+### 7.AP 剔除「字典里没有任何汉字」的 285 个声调组合（2026-11-30，1606 → 1321）
+
+**触发**：用户指出 dián 没有对应音频、zē 出现在案件地图里却「播放声音时什么也没有」——这类音节本来就不该出现在题目中，要求同类组合一律不进题库。
+
+**为什么会出现**：题库按「有效音节 × 4 声」机械生成（402 × 4 = 1608，再减 2），其中大量组合在现代标准汉语里根本不存在（`dian` 的二声、`ze` 的一声…）。它们既没有规范汉字也没有常用词，`characterFor` 给不出字 → `recordingTextFor` 返回 undefined → 既不进录音计划也没有 mp3 → 播放时落到调型提示音（§7.H 规定不读拼音串），孩子听到的就是"没有声音"。
+
+**判定方法（这次不靠手感）**：扫描 CJK 基本区 U+4E00–U+9FA5 每个字，用 `pinyin-pro` 的 `multiple` 取**全部**读音（不是首读音，否则「着 zháo」「切 qiē」「舍 shě」会被误判成不存在），按 base+tone 建集合后反查题库：
+
+- **285 条**组合在整个基本区找不到任何汉字 → 剔除，名单在 `src/data/nonexistent-tone-syllables.ts`；
+- **117 条**组合确实有汉字、但 `characterFor` 查不到（数据缺映射，如 qiē=切、zháo=着、shě=捨、nàn=难）→ 保留，但它们目前既无录音也无兜底字，同样会落到提示音，属下一个要补的洞。
+
+**规则边界**：判定口径是「字典里有没有**任何**汉字」，不是「有没有常用字」。像 `nōu` 的 𱞆、`lǎi` 的 䂾 这类生僻字仍算"有字"（至少能合成发音）；要做更严的常用字门槛，得先引入字频表，本轮没做。
+
+**改动清单**：
+
+- `src/data/nonexistent-tone-syllables.ts`（新增，57 行）：285 条 id 的 `ReadonlySet`，含来源、重新扫描时机说明。
+- `src/data/syllables.ts`：`SYLLABLES` 追加 `.filter(id => !NONEXISTENT_TONE_SYLLABLE_IDS.has(id))`；`BASES` 仍 402（脚本核对：没有基本音节被掏空）。
+- 删除 8 条孤儿录音（这些 id 已不在题库，留着会让 `audio-catalog` 出现 "unknown"）：`d_ian_2`、`t_a_2`、`n_ou_1`、`k_a_4`、`r_i_2`、`c_e_1`、`s_e_3`、`s_i_2`；`manifest.json` 1979 → **1972**。**`r_i_2`（§7.AD）、`s_e_3`（§7.T）、`n_ou_1`（§7.P）是此前专门补的录音**，按新规则一并撤掉；要恢复可从 `5df37c1` 之前的提交取回。
+- 测试：`syllables.test.ts` 覆盖数 1606 → 1321、整体认读 64 → 59，新增「剔除无汉字组合」用例（点名 dián/zē/bán/fǒ/rī/rí/rǐ/sě/nōu 已不在，反向锁定 qiē/zháo/shě/nàn/lǎ/pǎi/hǎ/biè/lǎi/rì 必须保留）；`adaptive.test.ts` 的声调选项断言由「恒等于 [1,2,3,4]」改为「升序、含目标声调、同 base」（`ri` 只剩 rì，`diu` 只剩 diū）；`audio-playback.test.ts` 两处改用合成音节对象（"既无录音又无汉字"的音节已不存在，兜底分支仍要守住）；`App.test.tsx`/`Home.test.tsx` 的覆盖数字改 1321。
+- 文档：`AGENTS.md` §6、`README.md`、`docs/游戏需求文档.md`、`docs/部署文档.md`、`docs/创作手记.md` 的数字与规则同步。
+
+**验证**：`vitest run` 59 文件 / **603** 用例全绿（新增 1 例）；`tsc --noEmit` 0 错；脚本核对 285 条中没有一个基本音节被掏空（402 个 base 全留），16 个整体认读 base 剩 59 条带调音节。**未验证**：真机/浏览器实听；线上需重新部署才生效（当前部署仍是 1606 条那版）。
+
+**后续（同日完成）：115 条按 §7.AO 流程补真录音**（`lǎ` l_a_3、`lǎi` l_ai_3 本来就有录音，未动）——这些组合其实有汉字，只是我们的字符表没收录（qiē 切、zháo 着、shě 舍、nàn 难、lǎ 拉、pǎi 排、hǎ 哈、biè 别…），所以之前同样"有题无声"。
+
+- **取源**：优先 `github-hugolpz`（与全库 1209 条音节录音同一人声），缺失或声调不符时依次换 yabla → mandarintemple → yoyochinese → davinfifield → studycli → shikangkai-f/m → losttheory → gitcode → digmandarin。转码参数与全库一致（24 kHz / 单声道 / 48 kbps，不加增益）。
+- **核验**：每条算 F0 轮廓，按 `scripts/check_tone_contours.py` 的口径判（一声 span > −2.0、二声 > +1.5、四声 < −2.5、三声取同 base 各声调均值最低）。第一轮 79 条通过、38 条待判（三声比较误按韵母取同组，已修）；修好后 38 条全部有来源可换。
+- **额外复核**：4 条三声的 hugolpz 版轮廓陡降（−12～−9 半音，比既有生产文件最陡的 −5.7 还陡），改用其它库的平三声：`zh_uai_3`(yabla)、`zh_ui_3`(mandarintemple)、`s_ai_3`(mandarintemple)、`s_uan_3`(mandarintemple)。**代价是这 4 条不再是 hugolpz 那个人声**，属"声调正确优先于音色统一"的取舍。另外 `lǎ`/`lǎi` 的既有录音（hugolpz，−9.3 / −10.7）同样偏陡，但那是迁移批次已在用的文件，本轮没动，留待人耳判定。
+- **结果**：115 条全部入库（111 条 hugolpz + 4 条换源），`public/audio` 1972 → **2087** 条（770 词 + 1317 音节），全库 MD5 无重复内容。
+- **遗留**：`m_eng_1`（mēng 擝）有效语音仅 240 ms，偏短但可用；4 个 `AUDIO_SKIP` 音节（`děi`/`juě`/`lī`/`nǐng`）仍无录音、走语音合成；这 117 条依然没有 `characterFor` 映射，播放完全依赖 manifest 命中，录音缺失时会掉回调型提示音。**未做**：人耳听感验收（只做了 F0 客观筛选），线上要重新部署才生效。
 
 ---
 
@@ -1372,7 +1409,7 @@ issue 标题形如 `[声音报错] má（m_a_2） · 二声`，正文含题目�
 | 连击 3 题 NPC 欢呼 | 首答连对 2 题起显示"连对 N 题"，每 3 题触发一次 NPC 欢呼；答错/超时清零 | 已完成 |
 | 断网时已缓存案件可玩 | Service Worker 预缓存应用外壳、JS、CSS 与音频清单；导航网络优先回退缓存，静态资源缓存优先，`/api` 不缓存；首次联网打开后断网重载可进入案件并答题 | 已完成（真机断网未验证） |
 | 三拼在"案件 6 后"启用 | 专项 C 在案件 6 后解锁并使用听音拼写；自由练习的"三拼"筛选仍可直接选 | 部分完成 |
-| 真实录音音频 | 1970 条 edge-tts 录音覆盖全部 770 个词与 1200 个可读单音节；无录音的 408 个组合仍走语音合成 | 已完成（真机听感未验收） |
+| 真实录音音频 | 2087 条录音覆盖全部 770 个词与 1317 / 1321 个音节（音节取自公开真人录音库，词语 edge-tts）；剩下 4 个 `AUDIO_SKIP` 音节走浏览器语音合成，287 个「没有汉字能读」的组合已从题库剔除（§7.AP） | 已完成（真机听感未验收） |
 | LLM 动态提示 | 2026-11-30 线上已接真实模型（`Qwen/Qwen3.8-Flash-Next`，`/api/npc` 实测 200，单次 7–8 秒），配置见 §7.AN | 已联调（延迟偏高，超 `AI_TIMEOUT_MS=8000` 会回退本地提示） |
 | 案件地图、星级、徽章、每日侦查（MVP 列表） | 案件地图、星级、徽章（9 枚案件专属徽章 + 5 枚成就）、每日均有；未解锁案件显示剪影 | 已完成 |
 | 每日侦查要有游戏性 | 已升级为「今日悬案」：首页互动案件档案板（听报案 / 点嫌疑人 / 三步引导，§7.AC）+ 报案单 + 3 名嫌疑人 + 5 题辨调 + 线索卡 + 指认凶手 + 结案文案，9 个故事按日期轮换；不写案件星级 | 已完成（新增玩法） |
